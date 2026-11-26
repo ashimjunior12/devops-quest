@@ -1,0 +1,8 @@
+# build output (CI rebuilds it); index.html stays committed so the game opens without building
+dist/
+_site/
+page.js
+node_modules/
+.env
+*.log
+.DS_Store

@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Bundle src/ into one self-contained page.
+dist/devops-quest.html -> page body (for publishing as an artifact)
+index.html             -> full HTML document (open locally / any static host)
+The Playground's starter project and solutions (playground/) are embedded as PG_FILES."""
+import json
+from pathlib import Path
+root = Path(__file__).parent
+src = root / "src"
+
+def tree(d):
+    d = root / "playground" / d
+    return {p.relative_to(d).as_posix(): p.read_text() for p in sorted(d.rglob("*")) if p.is_file()}
+
+pg = json.dumps({"starter": tree("starter"), "solution": tree("solution")}, ensure_ascii=False).replace("</", "<\\/")
+shell = (src / "shell.html").read_text()
+css = (src / "style.css").read_text()
+order = ["core.js", "games.js", "engines2.js", "levels-act1.js", "levels-act2.js", "levels-act3.js", "levels-act4.js",
+         "levels-pro.js", "tracks.js", "rewards.js", "pages.js", "playground.js", "app.js"]
+js = f"const PG_FILES = {pg};\n" + "\n".join((src / f).read_text() for f in order)
+import datetime
+stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+page = shell.replace("/*CSS*/", css).replace("/*JS*/", js).replace("/*BUILD*/", stamp)
+(root / "dist").mkdir(exist_ok=True)
+(root / "dist" / "devops-quest.html").write_text(page)
+head, body = page.split("</style>", 1)
+doc = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+       '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
+       + head + "</style>\n</head>\n<body>\n" + body + "\n</body>\n</html>\n")
+(root / "index.html").write_text(doc)
+print("built", len(page), "bytes")

@@ -1,0 +1,81 @@
+# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)
+# Secrets needed (repo → Settings → Secrets and variables → Actions):
+#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings
+# Variables needed:
+#   LIVE_URL                e.g. https://catshop-mini.onrender.com
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  build:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # push to ghcr.io with the built-in token
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"   # registry names must be lowercase
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Tell Render to deploy this exact image
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}
+        run: |
+          ENCODED=$(jq -rn --arg v "$IMAGE" '$v|@uri')
+          curl --fail --silent --show-error -X POST "${HOOK}&imgURL=${ENCODED}"
+      - name: Smoke test (wait until the new version is live)
+        env:
+          URL: ${{ vars.LIVE_URL }}
+        run: |
+          for i in $(seq 1 40); do
+            v=$(curl -fs "$URL/health" | jq -r .version || true)
+            echo "try $i: live version = ${v:-none}"
+            [ "$v" = "$GITHUB_SHA" ] && echo "✅ $GITHUB_SHA is live" && exit 0
+            sleep 15
+          done
+          echo "❌ new version never went live" && exit 1

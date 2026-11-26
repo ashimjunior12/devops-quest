@@ -1,0 +1,67 @@
+# Build DevOps Quest from src/, test it, and publish it to GitHub Pages.
+# Pull requests: build + test only. Pushes to main: build + test + deploy.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Test the Playground starter app
+        working-directory: playground/starter
+        run: npm test
+
+      - name: Build the page
+        run: python3 build.py
+
+      - name: Smoke test the built page
+        run: |
+          # the page must contain the game, and its JavaScript must parse
+          grep -q "DevOps Quest" index.html
+          python3 -c "import re,sys; h=open('index.html').read(); open('page.js','w').write(re.search(r'<script>(.*)</script>', h, re.S).group(1))"
+          node --check page.js
+          echo "OK: page builds and its JavaScript is valid"
+
+      - name: Prepare the site folder
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+          cp index.html _site/404.html
+          touch _site/.nojekyll
+          if [ -f CNAME ]; then cp CNAME _site/CNAME; fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write      # publish to GitHub Pages
+      id-token: write   # prove the deploy came from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

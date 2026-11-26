@@ -1,0 +1,15 @@
+{
+  "name": "catshop-mini",
+  "version": "1.0.0",
+  "description": "A tiny web shop to practise CI/CD from scratch to the cloud",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
