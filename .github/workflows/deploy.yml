@@ -1,5 +1,9 @@
-# Build DevOps Quest from src/, test it, and publish it to GitHub Pages.
+# Build DevOps Quest from src/, test it, and publish it to Cloudflare Pages.
 # Pull requests: build + test only. Pushes to main: build + test + deploy.
+#
+# One-time setup (repo → Settings → Secrets and variables → Actions → New repository secret):
+#   CLOUDFLARE_API_TOKEN   an API token with the permission  Account › Cloudflare Pages › Edit
+#   CLOUDFLARE_ACCOUNT_ID  your Cloudflare account ID
 name: deploy
 
 on:
@@ -12,12 +16,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  PROJECT: devops-quest   # becomes https://devops-quest.pages.dev (or a variant if the name is taken)
+
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v5
 
@@ -36,32 +46,23 @@ jobs:
         run: |
           # the page must contain the game, and its JavaScript must parse
           grep -q "DevOps Quest" index.html
-          python3 -c "import re,sys; h=open('index.html').read(); open('page.js','w').write(re.search(r'<script>(.*)</script>', h, re.S).group(1))"
+          python3 -c "import re; h=open('index.html').read(); open('page.js','w').write(re.search(r'<script>(.*)</script>', h, re.S).group(1))"
           node --check page.js
           echo "OK: page builds and its JavaScript is valid"
 
-      - name: Prepare the site folder
+      - name: Prepare the site folder (only the page, not the source code)
         run: |
           mkdir -p _site
           cp index.html _site/index.html
-          cp index.html _site/404.html
-          touch _site/.nojekyll
-          if [ -f CNAME ]; then cp CNAME _site/CNAME; fi
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
+      - name: Deploy skipped (Cloudflare secrets not set yet)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repo secrets to enable deploys."
 
-  deploy:
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write      # publish to GitHub Pages
-      id-token: write   # prove the deploy came from this workflow
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Create the Cloudflare Pages project (first run only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || echo "Project already exists, continuing."
+
+      - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@4 pages deploy _site --project-name="$PROJECT" --branch=main --commit-hash="$GITHUB_SHA"

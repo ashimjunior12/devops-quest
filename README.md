@@ -28,10 +28,11 @@ Progress is saved in the browser's localStorage. Older saves still work: finishe
     docker run -d -p 8080:80 --name quest devops-quest
     # then follow the Deploy Playbook (📘 Playbook tab) to put it on a real server with HTTPS + CI/CD
 
-## Hosting (GitHub Pages)
+## Hosting (Cloudflare Pages)
 Every push to `main` runs `.github/workflows/deploy.yml`: it tests the Playground starter app, builds the page from `src/`,
-checks that the page's JavaScript is valid, and publishes it to GitHub Pages. Pull requests run the same checks without deploying.
+checks that the page's JavaScript is valid, and uploads only the built page to Cloudflare Pages with `wrangler`.
+Pull requests run the same checks without deploying. The repo can stay private.
 
-- Live at `https://<your-github-user>.github.io/<repo>/` once Pages is enabled (Settings → Pages → Source: **GitHub Actions**).
-- Custom domain: put the name (e.g. `devops-quest.is-a.dev`) in a file called `CNAME` at the repo root and push.
-  The workflow copies it into the site, and GitHub serves the page on that name with HTTPS.
+One-time setup: add two repo secrets, `CLOUDFLARE_API_TOKEN` (permission: Account › Cloudflare Pages › Edit) and
+`CLOUDFLARE_ACCOUNT_ID`. Until they exist, the deploy step is skipped with a notice. The site is served at
+`https://devops-quest.pages.dev`; add a custom domain in the Cloudflare dashboard (Workers & Pages → devops-quest → Custom domains).
