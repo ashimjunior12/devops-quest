@@ -50,10 +50,13 @@ jobs:
           node --check page.js
           echo "OK: page builds and its JavaScript is valid"
 
-      - name: Prepare the site folder (only the page, not the source code)
+      - name: Check the site folder (the page + app files, not the source code)
         run: |
-          mkdir -p _site
-          cp index.html _site/index.html
+          # build.py fills _site/ with index.html and public/ (manifest, service worker, icons)
+          for f in index.html sw.js manifest.webmanifest icon-192.png icon-512.png; do test -f "_site/$f"; done
+          node --check _site/sw.js
+          python3 -c "import json; json.load(open('_site/manifest.webmanifest'))"
+          ls -la _site
 
       - name: Deploy skipped (Cloudflare secrets not set yet)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN == ''

@@ -2,6 +2,7 @@
 """Bundle src/ into one self-contained page.
 dist/devops-quest.html -> page body (for publishing as an artifact)
 index.html             -> full HTML document (open locally / any static host)
+_site/                 -> index.html + public/ (manifest, service worker, icons): the folder that gets hosted
 The Playground's starter project and solutions (playground/) are embedded as PG_FILES."""
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ pg = json.dumps({"starter": tree("starter"), "solution": tree("solution")}, ensu
 shell = (src / "shell.html").read_text()
 css = (src / "style.css").read_text()
 order = ["core.js", "games.js", "engines2.js", "levels-act1.js", "levels-act2.js", "levels-act3.js", "levels-act4.js",
-         "levels-pro.js", "tracks.js", "rewards.js", "pages.js", "playground.js", "app.js"]
+         "levels-pro.js", "tracks.js", "rewards.js", "extras.js", "pages.js", "playground.js", "app.js"]
 js = f"const PG_FILES = {pg};\n" + "\n".join((src / f).read_text() for f in order)
 import datetime
 stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -28,4 +29,10 @@ doc = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
        '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
        + head + "</style>\n</head>\n<body>\n" + body + "\n</body>\n</html>\n")
 (root / "index.html").write_text(doc)
+# _site/ = what gets hosted: the page plus the app files (manifest, service worker, icons)
+import shutil
+site = root / "_site"
+shutil.rmtree(site, ignore_errors=True)
+shutil.copytree(root / "public", site)
+shutil.copy(root / "index.html", site / "index.html")
 print("built", len(page), "bytes")

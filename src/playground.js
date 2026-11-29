@@ -358,7 +358,7 @@ function pgXp(m) { return Store.data.pg.peek[m.id] ? Math.round(m.xp / 2) : m.xp
 function completeMission(m, how) {
   const pg = Store.data.pg;
   if (pg.done[m.id]) return;
-  pg.done[m.id] = how; PG_OPEN_ID = undefined; const gain = pgXp(m); Store.data.xp += gain; Store.save();
+  pg.done[m.id] = how; PG_OPEN_ID = undefined; const gain = pgXp(m); addXp(gain);
   Sfx.play("win"); Confetti.fire();
   toast(`${m.title}: done! +${gain} XP`);
   touchStreak(); announceAchievements(); App.renderStats();
@@ -409,7 +409,7 @@ function renderPlayground() {
     h("ul", { class: "checklist pb-checklist" }, PG_BONUS.map(([id, , label]) => {
       const box = h("input", { type: "checkbox", id: "pgb-" + id, onchange: () => {
         const had = !!pg.bonus[id]; pg.bonus[id] = box.checked;
-        if (box.checked && !had && !pg.bonusXp?.[id]) { pg.bonusXp = pg.bonusXp || {}; pg.bonusXp[id] = 1; Store.data.xp += 50; toast("+50 XP"); Sfx.play("pop"); App.renderStats(); }
+        if (box.checked && !had && !pg.bonusXp?.[id]) { pg.bonusXp = pg.bonusXp || {}; pg.bonusXp[id] = 1; addXp(50); toast("+50 XP"); Sfx.play("pop"); }
         Store.save();
       } });
       box.checked = !!pg.bonus[id];

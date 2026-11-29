@@ -58,6 +58,7 @@ function quizRound(api, qs, done) {
   const s = api.stage;
   function show() {
     const q = qs[i]; s.innerHTML = "";
+    QBank.seen(q);
     api.say(q.say || "Pick the best answer!", "think");
     const card = h("div", { class: "card quiz pop" },
       h("div", { class: "eyebrow" }, `Question ${i + 1} of ${qs.length}`),
@@ -80,6 +81,7 @@ function quizRound(api, qs, done) {
             nb.focus({ preventScroll: true });
           } else {
             b.classList.add("wrong"); b.disabled = true;
+            QBank.miss(q);
             api.bad(q.hint || "Not quite. Read it again and try another answer!");
           }
         }
@@ -799,6 +801,7 @@ function bossFight(api, qs, done, opts = {}) {
       return victory();
     }
     const q = order[i];
+    QBank.seen(q);
     area.innerHTML = "";
     api.say("Quick! Answer before the timer runs out! ⏱️", "think");
     const bar = h("i");
@@ -814,7 +817,7 @@ function bossFight(api, qs, done, opts = {}) {
         mon.classList.remove("hit"); void mon.offsetWidth; mon.classList.add("hit");
         hpFill.style.width = (hp / HP * 100) + "%"; hpText.textContent = `${NAME} ${hp}/${HP}`;
         api.good(q.why);
-      } else api.bad(ok === null ? `Too slow! ${q.why}` : `Ouch! ${q.why}`);
+      } else { QBank.miss(q); api.bad(ok === null ? `Too slow! ${q.why}` : `Ouch! ${q.why}`); }
       i++;
       if (!api.alive) return;
       if (hp <= 0) api.timeout(victory, 1300);

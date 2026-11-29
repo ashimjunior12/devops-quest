@@ -32,7 +32,7 @@ function gameStats() {
     const st = Store.data.levels[lv.id];
     if (st && st.status === "done") { done++; stars += st.stars; if (st.stars === 3) perfect++; if (["bboss", "iboss", "launch"].includes(lv.id)) bosses++; }
   });
-  return { done, perfect, stars, bosses, streak: Store.data.streak || 0, bestCombo: Store.data.bestCombo || 0 };
+  return { done, perfect, stars, bosses, streak: Math.max(Store.data.streak || 0, Store.data.bestStreak || 0), bestCombo: Store.data.bestCombo || 0 };
 }
 // Returns newly unlocked achievements (and saves them).
 function checkAchievements() {
@@ -51,12 +51,68 @@ function achievementToast(a) {
   setTimeout(() => el.remove(), 3200);
 }
 const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayOffset = n => { const d = new Date(); d.setDate(d.getDate() + n); return todayStr(d); };
 function touchStreak() {
-  const today = todayStr(), y = new Date(); y.setDate(y.getDate() - 1);
+  const today = todayStr();
   if (Store.data.lastDay === today) return;
-  Store.data.streak = Store.data.lastDay === todayStr(y) ? (Store.data.streak || 0) + 1 : 1;
+  Store.data.streak = Store.data.lastDay === dayOffset(-1) ? (Store.data.streak || 0) + 1 : 1;
+  Store.data.bestStreak = Math.max(Store.data.bestStreak || 0, Store.data.streak);
   Store.data.lastDay = today; Store.save();
+  checkMilestone(Store.data.streak);
 }
+
+/* ===================== daily tracking (goal, history, quests) ===================== */
+const DAY_GOALS = [
+  { xp: 30, name: "Casual", desc: "The daily question, or one replay" },
+  { xp: 60, name: "Regular", desc: "About one new level" },
+  { xp: 120, name: "Serious", desc: "A level plus extra practice" }
+];
+const dayGoal = () => Store.data.goal || 60;
+// One entry per day: { xp, learned: [level ids], q: 1 if the daily question was answered, bonus: 1 if the quest chest was opened }
+function dayLog(d = todayStr(), create = true) {
+  const hs = Store.data.history || (Store.data.history = {});
+  if (!hs[d] && create) {
+    hs[d] = { xp: 0, learned: [] };
+    Object.keys(hs).sort().slice(0, -90).forEach(k => delete hs[k]); // keep ~3 months
+  }
+  return hs[d] || null;
+}
+// The streak as it stands right now: it breaks if neither today nor yesterday had any learning.
+function liveStreak() {
+  const ld = Store.data.lastDay;
+  return ld === todayStr() || ld === dayOffset(-1) ? Store.data.streak || 0 : 0;
+}
+const learnedToday = () => (dayLog(todayStr(), false)?.xp || 0) > 0;
+function dayActive(d) {
+  const e = Store.data.history?.[d];
+  if ((e?.xp || 0) > 0) return true;
+  if (e?.frozen) return false;
+  // saves from before history existed: infer the days covered by the current streak
+  const ld = Store.data.lastDay, n = liveStreak();
+  if (!ld || !n) return false;
+  const diff = Math.round((new Date(ld + "T12:00") - new Date(d + "T12:00")) / 864e5);
+  return diff >= 0 && diff < n;
+}
+// Every XP gain goes through here so today's log, the streak and the goal stay in sync.
+function addXp(n, { level } = {}) {
+  const log = dayLog(), before = log.xp, goal = dayGoal();
+  if (level && !log.learned.includes(level)) log.learned.push(level);
+  if (n > 0) { Store.data.xp += n; log.xp += n; touchStreak(); }
+  Store.save();
+  if (before < goal && log.xp >= goal) setTimeout(() => { toast(`🎯 Daily goal reached! ${liveStreak()}-day streak 🔥`); Confetti.fire(); }, 1400);
+  if (typeof App !== "undefined" && App.renderStats) App.renderStats();
+  syncReminderState();
+}
+function dailyQuests() {
+  const log = dayLog(todayStr(), false) || { xp: 0, learned: [] }, goal = dayGoal();
+  const qDone = Store.data.daily?.day === todayStr();
+  return [
+    { id: "level", icon: "🎮", label: "Finish a level", have: Math.min(1, log.learned.length), need: 1 },
+    { id: "question", icon: "❓", label: "Answer the daily question", have: qDone ? 1 : 0, need: 1 },
+    { id: "goal", icon: "🎯", label: `Earn ${goal} XP today`, have: Math.min(goal, log.xp), need: goal }
+  ];
+}
+const QUEST_BONUS = 25, QUEST_COINS = 20;
 function gearUnlocked(id) {
   if (id === "none") return true;
   if (TRACKS.some(t => t.reward.gear === id && Store.data.rewards[t.id])) return true;
@@ -84,7 +140,7 @@ function openChest(key, onClose) {
   const reveal = () => {
     if (first) {
       Store.data.rewards[key] = Date.now();
-      Store.data.xp += rw.xp; Store.save();
+      addXp(rw.xp);
       Sfx.play("win"); Confetti.fire();
     }
     const gearOn = Store.data.gear === rw.gear;

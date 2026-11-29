@@ -109,13 +109,18 @@ const Run = {
     if (!old || old.status !== "done") gain += 50;
     if (stars > oldStars) gain += (stars - oldStars) * 50;
     if (gain) { comboBonus = Math.min(maxCombo, 10) * 5; gain += comboBonus; }
+    const practice = !gain;
+    if (practice) gain = PRACTICE_XP; // replays still count toward today's goal
+    const perfect = stars === 3 && this.api && this.api.hearts === this.api.maxHearts ? PERFECT_XP : 0;
+    gain += perfect;
+    const coins = !old || old.status !== "done" ? 10 : 0;
+    if (coins) addCoins(coins);
     Store.data.levels[lv.id] = { status: "done", stars: Math.max(stars, oldStars) };
     Store.data.bestCombo = Math.max(Store.data.bestCombo || 0, maxCombo);
-    Store.data.xp += gain; Store.save();
-    touchStreak();
+    addXp(gain, { level: lv.id });
     const rankAfter = rankOf(Store.data.xp);
     Sfx.play("win"); Confetti.fire();
-    this.showResult(stars, gain, { comboBonus, maxCombo, rankUp: rankAfter.i > rankBefore.i ? rankAfter : null });
+    this.showResult(stars, gain, { practice, perfect, coins, comboBonus, maxCombo, rankUp: rankAfter.i > rankBefore.i ? rankAfter : null });
     announceAchievements();
   },
   showResult(stars, gain, extra = {}) {
@@ -132,8 +137,10 @@ const Run = {
       h("div", { class: "eyebrow" }, `${t.name} · Level ${lv.pos + 1} · ${lv.title}`),
       h("h2", {}, titles[stars]),
       h("div", { class: "big-stars", "aria-label": `${stars} of 3 stars` }, [1, 2, 3].map(n => h("span", { class: n <= stars ? "" : "off" }, "★"))),
-      h("div", { class: "xp-gain" }, gain ? `+${gain} XP` : "No new XP (you already had these stars)",
-        extra.comboBonus ? h("small", {}, ` (incl. ×${extra.maxCombo} combo bonus)`) : null),
+      h("div", { class: "xp-gain" }, extra.practice ? `+${gain} practice XP` : `+${gain} XP`,
+        extra.comboBonus ? h("small", {}, ` (incl. ×${extra.maxCombo} combo bonus)`) : null,
+        extra.perfect ? h("small", { class: "perfect-tag" }, ` 💯 No hearts lost +${extra.perfect}`) : null,
+        extra.coins ? h("small", {}, ` · +🪙 ${extra.coins}`) : null),
       extra.rankUp ? h("div", { class: "rankup pop" }, h("div", {}, h("small", {}, "RANK UP!"), h("b", {}, extra.rankUp.name)),
         extra.rankUp.gear ? h("small", {}, `New gear: ${GEAR[extra.rankUp.gear].name}`) : null) : null,
       h("div", { class: "recap-title" }, "What you learned"),
@@ -175,6 +182,7 @@ function closeOverlay() {
 }
 
 /* ===================== app ===================== */
+const PRACTICE_XP = 10, PERFECT_XP = 10;
 const SCREENS = ["home", "map", "level", "playground", "playbook", "glossary"];
 const App = {
   screen: "home", track: TRACKS[0],
@@ -211,7 +219,10 @@ const App = {
   renderStats() {
     const rk = rankOf(Store.data.xp);
     $("#stat-xp").textContent = Store.data.xp;
-    $("#stat-streak").textContent = Store.data.streak || 0;
+    const sp = $("#stat-streak").parentElement, lit = learnedToday();
+    $("#stat-streak").textContent = liveStreak();
+    sp.classList.toggle("streak-off", !lit);
+    sp.title = lit ? "You learned something today! Streak safe." : liveStreak() ? "Learn something today to keep your streak" : "Learn something today to start a streak";
     $("#rank-ic").textContent = rk.icon; $("#rank-name").textContent = rk.name;
     $("#btn-sound").textContent = Store.data.sound ? "🔊" : "🔇";
     $("#btn-sound").setAttribute("aria-pressed", String(Store.data.sound));
@@ -224,75 +235,156 @@ const App = {
   /* ---------- home ---------- */
   renderHome() {
     const root = $("#home"); root.innerHTML = "";
-    const rk = rankOf(Store.data.xp), name = Store.data.name;
+    const name = Store.data.name;
     const last = trackById(Store.data.lastTrack);
     const lastCur = last ? this.currentIdx(last) : -1;
     const recommend = TRACKS.find(t => !trackComplete(t)) || TRACKS[2];
     const recCur = this.currentIdx(recommend);
-    const main = last && lastCur >= 0
-      ? h("button", { class: "btn btn-go", type: "button", onclick: () => Run.start(lastCur) }, `▶ Continue: ${LEVELS[lastCur].title}`)
-      : h("button", { class: "btn btn-go", type: "button", onclick: () => this.show("map", recommend.id) }, `▶ Start the ${recommend.name} track`);
+    const nextIdx = last && lastCur >= 0 ? lastCur : recCur;
+    const log = dayLog(todayStr(), false) || { xp: 0, learned: [] };
+    const goal = dayGoal(), streak = liveStreak(), lit = log.xp > 0, goalMet = log.xp >= goal;
+    const isNew = !Store.data.xp && !Object.keys(Store.data.levels).length;
 
-    // 1) compact hero
-    root.append(h("section", { class: "hero2 card" },
-      h("div", { class: "pip hero2-pip", html: pipSVG() }),
-      h("div", { class: "hero2-text" },
-        h("div", { class: "eyebrow" }, name ? `Welcome back, ${name}` : "Hi, I'm Pip"),
-        h("h1", {}, "Learn DevOps by doing"),
-        h("p", {}, "Short lessons, quick games, and real labs. Pick a track, finish it, open its reward chest."),
-        h("div", { class: "hero2-actions" }, main, recCur < 0 && !(last && lastCur >= 0) ? null : null)),
-      h("button", { class: "hero2-rank", type: "button", onclick: () => this.openProfile(), "aria-label": "Open your profile" },
-        h("b", {}, rk.name),
-        h("div", { class: "progress" }, h("i", { style: `width:${Math.round(rk.pct * 100)}%` })),
-        h("small", {}, rk.next ? `${rk.next.xp - Store.data.xp} XP to ${rk.next.name}` : "Max rank"))));
+    // ---- what Pip says depends on today's state ----
+    let mood = "normal", eyebrow, title, line;
+    if (goalMet) { mood = "happy"; eyebrow = "Today: done ✓"; title = "You learned something new today!"; line = `Daily goal smashed. Your streak is ${streak} day${streak === 1 ? "" : "s"}. See you tomorrow, or keep going for bonus XP.`; }
+    else if (lit) { mood = "happy"; eyebrow = "Today: in progress"; title = "Nice, you're learning today!"; line = `${goal - log.xp} more XP to hit your daily goal.`; }
+    else if (isNew) { eyebrow = "Hi, I'm Pip 👋"; title = "Learn DevOps by playing"; line = "Short lessons, quick games and real labs. Your first level takes about 5 minutes."; }
+    else if (streak) { mood = "sad"; eyebrow = "Streak at risk!"; title = "You haven't learned anything today"; line = `One quick level keeps your 🔥 ${streak}-day streak alive.`; }
+    else { mood = "think"; eyebrow = name ? `Welcome back, ${name}` : "Welcome back"; title = "Ready to learn something new?"; line = "Finish one level today to start a new streak."; }
 
-    // 2) tracks
-    root.append(h("h2", { class: "home-sub" }, "Choose your path"));
+    const cta = nextIdx >= 0
+      ? h("button", { class: "btn btn-go btn-big", type: "button", onclick: () => Run.start(nextIdx) },
+          isNew ? "▶ Start my first level" : `▶ ${lit ? "Keep going" : "Continue"}: ${LEVELS[nextIdx].title}`)
+      : h("button", { class: "btn btn-go btn-big", type: "button", onclick: () => this.show("map", recommend.id) }, `▶ Open the ${recommend.name} map`);
+
+    const learned = log.learned.map(id => LEVELS.find(l => l.id === id)).filter(Boolean);
+    const pip = h("div", { class: "pip today-pip", html: pipSVG() });
+    const today = h("section", { class: "card today" + (goalMet ? " met" : lit ? " lit" : "") },
+      pip,
+      h("div", { class: "today-text" },
+        h("div", { class: "eyebrow" }, eyebrow),
+        h("h1", {}, title),
+        h("p", {}, line),
+        learned.length || log.practice ? h("div", { class: "learned" }, h("small", {}, "Learned today:"),
+          learned.map(lv => h("span", { class: "learned-chip" }, `${lv.icon} ${lv.title}`)),
+          log.practice ? h("span", { class: "learned-chip" }, `💪 Practice ×${log.practice}`) : null) : null,
+        h("div", { class: "today-actions" }, cta)));
+    setTimeout(() => setPipMood(pip, mood), 50);
+
+    // ---- streak + goal ----
+    const R = 34, C = 2 * Math.PI * R, pct = Math.min(1, log.xp / goal);
+    const week = h("div", { class: "week", role: "list", "aria-label": "Last 7 days" });
+    for (let k = -6; k <= 0; k++) {
+      const d = dayOffset(k), on = dayActive(d), dt = new Date(d + "T12:00"), ice = !on && !!Store.data.history?.[d]?.frozen;
+      week.append(h("div", { class: "wday" + (on ? " on" : "") + (ice ? " ice" : "") + (k === 0 ? " is-today" : ""), role: "listitem", title: `${dt.toDateString()}: ${on ? "learned something" : ice ? "streak freeze used" : "no learning"}` },
+        h("span", { class: "wdot" }, on ? "🔥" : ice ? "🧊" : k === 0 ? "?" : ""),
+        h("small", {}, "SMTWTFS"[dt.getDay()])));
+    }
+    const streakCard = h("section", { class: "card streak-card" },
+      h("div", { class: "streak-top" },
+        h("div", { class: "streak-num" + (lit ? "" : " off") }, h("span", { class: "flame" }, "🔥"),
+          h("div", {}, h("b", {}, streak), h("small", {}, `day streak`), Store.data.bestStreak > streak ? h("small", { class: "best" }, `best: ${Store.data.bestStreak}`) : null)),
+        h("button", { class: "ring", type: "button", title: "Change your daily goal", "aria-label": `Daily goal: ${log.xp} of ${goal} XP. Change goal`, onclick: () => this.openGoal() },
+          h("span", { html: `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="ring-bg"/><circle cx="40" cy="40" r="${R}" class="ring-fg" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/></svg>` }),
+          h("span", { class: "ring-txt" }, goalMet ? h("b", {}, "✓") : h("b", {}, log.xp), h("small", {}, `/${goal} XP`)))),
+      week,
+      h("div", { class: "shop" },
+        h("span", { class: "shop-have", title: "Streak freezes protect your streak if you miss a day" }, `🧊 ${Store.data.freezes || 0}/${FREEZE_MAX}`),
+        h("span", { class: "shop-have", title: "Coins: earn them from new levels, quest chests, stories and milestones" }, `🪙 ${Store.data.coins || 0}`),
+        h("button", { class: "btn btn-small", type: "button", disabled: (Store.data.freezes || 0) >= FREEZE_MAX,
+          onclick: () => { buyFreeze(); this.renderHome(); } }, (Store.data.freezes || 0) >= FREEZE_MAX ? "Freezes full" : `Buy freeze · 🪙${FREEZE_COST}`)),
+      h("div", { class: "streak-links" },
+        h("button", { class: "link-btn", type: "button", onclick: () => this.openGoal() },
+          `🎯 ${(DAY_GOALS.find(g => g.xp === goal) || {}).name || "Custom"} · ${goal} XP`),
+        h("button", { class: "link-btn", type: "button", onclick: () => openStats() }, "📊 Stats")));
+
+    root.append(h("div", { class: "home-top" }, today, streakCard));
+
+    // ---- daily quests + daily question ----
+    const qs = dailyQuests(), allDone = qs.every(q => q.have >= q.need), opened = !!log.bonus;
+    const questCard = h("section", { class: "card quests" },
+      h("div", { class: "quests-head" }, h("h3", {}, "Daily quests"), h("small", {}, "New ones every day")),
+      h("ul", { class: "quest-list" }, qs.map(q => {
+        const ok = q.have >= q.need;
+        return h("li", { class: "quest" + (ok ? " ok" : "") },
+          h("span", { class: "quest-ic" }, ok ? "✓" : q.icon),
+          h("div", { class: "quest-body" }, h("b", {}, q.label),
+            h("div", { class: "qbar" }, h("i", { style: `width:${q.have / q.need * 100}%` }), h("small", {}, `${q.have}/${q.need}`))));
+      })),
+      h("button", { class: "quest-chest" + (allDone && !opened ? " ready" : "") + (opened ? " opened" : ""), type: "button", disabled: !allDone || opened,
+        onclick: () => {
+          const l = dayLog(); if (l.bonus) return; l.bonus = 1; addXp(QUEST_BONUS); addCoins(QUEST_COINS);
+          Sfx.play("win"); Confetti.fire(); toast(`Quest chest opened! +${QUEST_BONUS} XP, +🪙 ${QUEST_COINS}`); checkMonthly(); this.renderHome();
+        } },
+        h("span", {}, opened ? "🪙" : "🎁"),
+        h("small", {}, opened ? `+${QUEST_BONUS} XP collected` : allDone ? `Open: +${QUEST_BONUS} XP, 🪙 ${QUEST_COINS}` : "Finish all 3")),
+      (() => { const n = Math.min(MONTH_GOAL, monthProgress()), got = !!Store.data.monthly?.[monthKey()];
+        return h("div", { class: "month" + (got ? " got" : ""), title: `Open the quest chest on ${MONTH_GOAL} days this month to earn the ${monthName()} badge` },
+          h("span", {}, got ? "🏅" : "🗓️"),
+          h("div", { class: "month-body" }, h("b", {}, got ? `${monthName()} badge earned!` : `${monthName()} challenge`),
+            h("div", { class: "qbar" }, h("i", { style: `width:${n / MONTH_GOAL * 100}%` }), h("small", {}, `${n}/${MONTH_GOAL} quest days`)))); })());
+    root.append(h("div", { class: "home-row" }, questCard, this.dailyCard()));
+
+    // ---- tracks ----
+    root.append(h("h2", { class: "home-sub" }, "Your paths"));
     const grid = h("div", { class: "tracks" });
     TRACKS.forEach((t, ti) => {
       const done = t.levels.filter(id => Store.data.levels[id]).length, total = t.levels.length;
       const complete = trackComplete(t), claimed = !!Store.data.rewards[t.id];
       const cur = this.currentIdx(t);
       const go = () => { Sfx.play("pop"); Store.data.lastTrack = t.id; Store.save(); this.show("map", t.id); };
-      grid.append(h("article", { class: `tcard t-${t.theme}` + (t === recommend && !claimed ? " rec" : ""), style: `--tc:${t.color}` },
-        h("div", { class: "tscene", "aria-hidden": "true" }, h("span", { class: "tscene-big" }, t.icon)),
+      const rec = t === recommend && !claimed;
+      grid.append(h("article", { class: `tcard t-${t.theme}` + (rec ? " rec" : ""), style: `--tc:${t.color}` },
+        h("button", { class: "tscene", type: "button", onclick: go, "aria-label": `Open the ${t.name} map` },
+          h("span", { class: "tscene-big" }, t.icon),
+          rec ? h("span", { class: "tbadge" }, done ? "In progress" : ti === 0 ? "Start here" : "Up next") : claimed ? h("span", { class: "tbadge got" }, `${t.reward.badge} Done`) : null),
         h("div", { class: "tbody" },
-          h("div", { class: "tmeta" }, h("span", {}, `Track ${ti + 1} · ${total} levels`),
-            t === recommend && !claimed ? h("span", { class: "tbadge" }, done ? "In progress" : ti === 0 ? "Start here" : "Up next") : null),
+          h("div", { class: "tmeta" }, `Track ${ti + 1} · ${total} levels`),
           h("h3", {}, t.name),
           h("p", { class: "tfor" }, t.forWho),
-          h("p", { class: "ttopics" }, t.tagline),
-          h("div", { class: "lvl-dots", "aria-label": `${done} of ${total} levels done` }, t.idx.map((i, k) => {
-            const s = this.status(i), lv = LEVELS[i];
-            return h("span", { class: "lvl-dot" + (s ? " " + s.status : "") + (i === cur ? " cur" : ""), title: `${k + 1}. ${lv.title}` });
-          }), h("small", {}, `${done}/${total}`)),
-          h("div", { class: "tfoot" },
-            h("span", { class: "treward-mini", title: `${t.reward.badgeName} + ${GEAR[t.reward.gear].name} + ${t.reward.xp} XP` },
-              claimed ? "Reward earned" : `Reward: badge, Pip hat, +${t.reward.xp} XP`),
-            complete && !claimed
-              ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "Open reward")
-              : h("button", { class: "btn " + (t === recommend ? "btn-go" : ""), type: "button", onclick: go }, done === 0 ? "Start" : cur >= 0 ? "Continue" : "Open map")))));
+          h("details", { class: "ttopics" }, h("summary", {}, "What you'll learn"), h("p", {}, t.tagline)),
+          h("div", { class: "tprog" },
+            h("div", { class: "progress" }, h("i", { style: `width:${done / total * 100}%` })),
+            h("small", {}, `${done}/${total}`)),
+          complete && !claimed
+            ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "🎁 Open reward")
+            : h("button", { class: "btn " + (rec ? "btn-go" : ""), type: "button", onclick: go }, done === 0 ? "Start" : cur >= 0 ? "Continue" : "Open map"))));
     });
     root.append(grid);
 
-    // 3) secondary: daily challenge + playground
+    // ---- playground + trophies: two quiet strips ----
     const nDone = pgDone();
-    root.append(h("h2", { class: "home-sub" }, "More to do"),
-      h("div", { class: "home-more" },
-        this.dailyCard(),
-        h("article", { class: "card pg-mini" },
-          h("div", { class: "eyebrow" }, "Playground"),
-          h("h3", {}, "Ship a real app to a live URL"),
-          h("p", {}, "Write the Dockerfile and CI/CD yourself, deploy to the cloud. The page checks your work for real."),
-          h("div", { class: "pg-mini-foot" },
-            h("div", { class: "progress" }, h("i", { style: `width:${nDone / PG_MISSIONS.length * 100}%` })),
-            h("small", {}, `${nDone}/${PG_MISSIONS.length} missions`)),
-          h("a", { class: "btn", href: "#playground" }, nDone ? "Continue" : "Open Playground"))));
-
-    // 4) one quiet line to the trophy room
     const badges = Object.keys(Store.data.rewards).length, ach = Object.keys(Store.data.ach).length;
-    root.append(h("button", { class: "trophy-line", type: "button", onclick: () => this.openProfile() },
-      h("span", {}, `Trophy room · ${badges}/${TRACKS.length + 1} badges · ${ach}/${ACHIEVEMENTS.length} achievements`), h("b", {}, "Open →")));
+    const nMiss = QBank.mistakes().length, nStories = STORIES.filter(s => Store.data.stories?.[s.id]).length;
+    root.append(h("div", { class: "home-strips" },
+      h("button", { class: "strip strip-hot", type: "button", onclick: () => openPractice() },
+        h("span", { class: "strip-ic" }, "💪"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Practice"), h("small", {}, nMiss ? `${nMiss} mistake${nMiss === 1 ? "" : "s"} to review` : "Quick 5-question review")),
+        h("b", { class: "strip-go" }, "→")),
+      h("button", { class: "strip", type: "button", onclick: () => openStories() },
+        h("span", { class: "strip-ic" }, "📖"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Incident stories"), h("small", {}, `What would you do? · ${nStories}/${STORIES.length} solved`)),
+        h("b", { class: "strip-go" }, "→")),
+      h("a", { class: "strip", href: "#playground" },
+        h("span", { class: "strip-ic" }, "🧪"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Playground: ship a real app"), h("small", {}, `Dockerfile, CI/CD, live URL · ${nDone}/${PG_MISSIONS.length} missions`)),
+        h("b", { class: "strip-go" }, "→")),
+      h("button", { class: "strip", type: "button", onclick: () => this.openProfile() },
+        h("span", { class: "strip-ic" }, "🏆"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Trophy room"), h("small", {}, `${badges}/${TRACKS.length + 1} badges · ${ach}/${ACHIEVEMENTS.length} achievements`)),
+        h("b", { class: "strip-go" }, "→"))));
+  },
+  openGoal() {
+    const cur = dayGoal();
+    openOverlay(h("div", { class: "card modal" },
+      h("div", { class: "eyebrow" }, "Daily goal"),
+      h("h2", {}, "How much a day?"),
+      h("p", {}, "Hit your goal to fill the ring. Learn anything at all to keep your streak going."),
+      h("div", { class: "goal-opts" }, DAY_GOALS.map(g => h("button", { class: "goal-opt" + (g.xp === cur ? " on" : ""), type: "button",
+        onclick: () => { Store.data.goal = g.xp; Store.save(); Sfx.play("pop"); closeOverlay(); this.renderHome(); toast(`Daily goal: ${g.name} (${g.xp} XP)`); } },
+        h("b", {}, g.name), h("span", {}, `${g.xp} XP`), h("small", {}, g.desc)))),
+      h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", onclick: closeOverlay }, "Keep it"))));
   },
   dailyCard() {
     const { day, i } = dailyPick(), q = DAILY_QS[i];
@@ -302,9 +394,10 @@ const App = {
     const box = h("div", { class: "daily-opts" });
     const note = h("p", { class: "daily-note" });
     const finish = ok => {
-      Store.data.daily = { day, ok }; if (ok) Store.data.xp += 30;
-      Store.save(); touchStreak(); this.renderStats();
-      ok ? (Sfx.play("good"), toast("Daily question done! +30 XP")) : Sfx.play("bad");
+      Store.data.daily = { day, ok };
+      addXp(ok ? 30 : 5); // trying still counts as learning something today
+      if (this.screen === "home") setTimeout(() => this.renderHome(), 2600);
+      ok ? (Sfx.play("good"), toast("Daily question done! +30 XP")) : (Sfx.play("bad"), toast("+5 XP for trying"));
       announceAchievements();
     };
     shuffle(q.options.map((tx, k) => ({ tx, k }))).forEach(o => {
@@ -365,9 +458,18 @@ const App = {
           h("div", { class: "progress" }, h("i", { style: `width:${Math.round(rk.pct * 100)}%` })),
           h("small", {}, rk.next ? `${rk.next.xp - xp} XP to ${rk.next.name}` : "Max rank!"))),
       h("div", { class: "profile-stats" },
-        [["Levels", `${gs.done}/${LEVELS.length}`], ["Stars", `${gs.stars}/${LEVELS.length * 3}`], ["Streak", `${Store.data.streak || 0} days`], ["Missions", `${pgDone()}/${PG_MISSIONS.length}`]]
+        [["Levels", `${gs.done}/${LEVELS.length}`], ["Stars", `${gs.stars}/${LEVELS.length * 3}`], ["Streak", `${liveStreak()} days`], ["Missions", `${pgDone()}/${PG_MISSIONS.length}`], ["Coins", `🪙 ${Store.data.coins || 0}`]]
           .map(([l, v]) => h("div", {}, h("b", {}, v), h("small", {}, l)))),
       h("h3", { class: "profile-h" }, "Badges"), shelf,
+      h("h3", { class: "profile-h" }, "Streak & monthly badges"),
+      h("div", { class: "mini-badges" },
+        MILESTONES.map(n => { const got = !!Store.data.milestones?.[n];
+          return h("span", { class: "mini-badge" + (got ? " got" : ""), title: got ? `${n}-day streak reached` : `Reach a ${n}-day streak` }, h("b", {}, got ? "🔥" : "🔒"), h("small", {}, `${n} days`)); }),
+        Object.keys(Store.data.monthly || {}).sort().map(ym => h("span", { class: "mini-badge got", title: `${monthName(ym)} challenge complete` }, h("b", {}, "🏅"), h("small", {}, `${monthName(ym).slice(0, 3)} ${ym.slice(2, 4)}`)))),
+      h("div", { class: "profile-tools" },
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openStats() }, "📊 Stats"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openAppSettings() }, "📲 App & reminders"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openBackup() }, "💾 Backup")),
       h("details", { class: "profile-more" }, h("summary", {}, `Achievements (${Object.keys(Store.data.ach).length}/${ACHIEVEMENTS.length})`), achList),
       h("details", { class: "profile-more" }, h("summary", {}, "All ranks"),
         h("ol", { class: "ranks" }, RANKS.map((r, i) => h("li", { class: i < rk.i ? "past" : i === rk.i ? "me" : "" },
@@ -510,6 +612,7 @@ const App = {
   },
   init() {
     Store.load();
+    applyFreezes();
     // drop progress from levels that no longer exist
     const ids = new Set(LEVELS.map(l => l.id));
     Object.keys(Store.data.levels).forEach(k => { if (!ids.has(k)) delete Store.data.levels[k]; });
@@ -528,6 +631,7 @@ const App = {
     let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (this.screen === "map") this.renderMap(); }, 150); });
     if (Store.data.lastTrack && trackById(Store.data.lastTrack)) this.track = trackById(Store.data.lastTrack);
     this.route();
+    syncReminderState(); eveningNudge();
   }
 };
 App.init();

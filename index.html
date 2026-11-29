@@ -6,6 +6,8 @@
 <title>DevOps Quest</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGxpbmUgeDE9IjMyIiB5MT0iMTIiIHgyPSIzMiIgeTI9IjUiIHN0cm9rZT0iIzFmMjU0NyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjUiIHI9IjQiIGZpbGw9IiNmZmQ0NDciIHN0cm9rZT0iIzFmMjU0NyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHJlY3QgeD0iNSIgeT0iMTIiIHdpZHRoPSI1NCIgaGVpZ2h0PSI0OCIgcng9IjE4IiBmaWxsPSIjOGE2Y2ZmIiBzdHJva2U9IiMxZjI1NDciIHN0cm9rZS13aWR0aD0iMyIvPjxyZWN0IHg9IjEyIiB5PSIyMSIgd2lkdGg9IjQwIiBoZWlnaHQ9IjI5IiByeD0iMTEiIGZpbGw9IiNlOWZiZmYiIHN0cm9rZT0iIzFmMjU0NyIgc3Ryb2tlLXdpZHRoPSIyLjUiLz48ZWxsaXBzZSBjeD0iMjQiIGN5PSIzMyIgcng9IjMuNiIgcnk9IjQuOCIgZmlsbD0iIzFmMjU0NyIvPjxlbGxpcHNlIGN4PSI0MCIgY3k9IjMzIiByeD0iMy42IiByeT0iNC44IiBmaWxsPSIjMWYyNTQ3Ii8+PHBhdGggZD0iTTI2IDQyIFEzMiA0NyAzOCA0MiIgc3Ryb2tlPSIjMWYyNTQ3IiBzdHJva2Utd2lkdGg9IjIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+">
 <meta name="theme-color" content="#8a6cff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Learn DevOps by playing: Beginner, Intermediate and Pro tracks with cartoon levels, boss fights, rewards, and a real CI/CD-to-cloud Playground.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1213,6 +1215,200 @@ body[data-theme="night"] .build-stamp{color:#cfd3ff}
 .sheet-links{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .modal h2{font-size:clamp(1.4rem,4.5vw,1.8rem)}
 
+/* ===================== home v3: today, streak, quests ===================== */
+.pill.streak-off{filter:grayscale(1);opacity:.75}
+.home-top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:22px}
+.today{display:grid;grid-template-columns:110px minmax(0,1fr);gap:20px;align-items:center;padding:22px 24px;position:relative;overflow:hidden}
+.today::after{content:"";position:absolute;inset:auto -40px -60px auto;width:180px;height:180px;border-radius:50%;background:var(--sky-2);z-index:0;opacity:.6}
+.today.lit::after{background:var(--warn-bg)} .today.met::after{background:var(--good-bg);opacity:1}
+.today > *{position:relative;z-index:1}
+.today-pip{width:110px}
+.today h1{font-size:clamp(1.6rem,3.6vw,2.2rem);margin:2px 0 4px;line-height:1.1}
+.today p{margin:0 0 12px;font-weight:600;color:var(--ink-soft);max-width:56ch}
+.today.met .eyebrow{color:#2a9a4a}
+.today-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-big{font-size:1.2rem;padding:.7em 1.3em;max-width:100%}
+.learned{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
+.learned small{font:800 .8rem var(--font-display);color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em}
+.learned-chip{background:var(--good-bg);border:2px solid var(--ink);border-radius:999px;padding:1px 10px;font:800 .85rem var(--font-display)}
+
+.streak-card{display:flex;flex-direction:column;gap:12px;padding:18px}
+.streak-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.streak-num{display:flex;align-items:center;gap:8px}
+.streak-num .flame{font-size:2.6rem;line-height:1;animation:floaty 2.4s ease-in-out infinite}
+.streak-num.off .flame{filter:grayscale(1);opacity:.55;animation:none}
+.streak-num b{display:block;font:800 2rem/1 var(--font-display)}
+.streak-num small{font:800 .8rem var(--font-display);color:var(--ink-soft)}
+.ring{position:relative;width:84px;height:84px;border:0;background:none;padding:0;cursor:pointer;flex:none}
+.ring svg{width:84px;height:84px;transform:rotate(-90deg);display:block}
+.ring-bg{fill:#fff;stroke:#e4e8f5;stroke-width:9}
+.ring-fg{fill:none;stroke:var(--orange);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.2,.9,.3,1)}
+.ring-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ring-txt b{font:800 1.35rem/1 var(--font-display)}
+.ring-txt small{font:800 .7rem var(--font-display);color:var(--ink-soft)}
+.today.met ~ .streak-card .ring-fg{stroke:var(--grass)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:var(--card-2);border:2px solid var(--ink);border-radius:14px;padding:8px 6px}
+.wday{display:flex;flex-direction:column;align-items:center;gap:3px}
+.wdot{width:30px;height:30px;border-radius:50%;border:2px solid #c9cfe6;background:#fff;display:grid;place-items:center;font-size:.95rem;font-weight:800;color:var(--ink-soft)}
+.wday.on .wdot{border-color:var(--ink);background:var(--warn-bg)}
+.wday.is-today .wdot{border:2px dashed var(--ink)}
+.wday.is-today.on .wdot{border-style:solid;background:var(--orange)}
+.wday small{font:800 .72rem var(--font-display);color:var(--ink-soft)}
+.wday.is-today small{color:var(--ink)}
+.goal-link{align-self:center;font-size:.85rem}
+
+.home-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;margin-top:16px}
+.quests{display:flex;flex-direction:column;gap:10px}
+.quests-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.quests-head h3{font-size:1.2rem;margin:0}
+.quests-head small{font-weight:700;color:var(--ink-soft);font-size:.8rem}
+.quest-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.quest{display:flex;gap:10px;align-items:center}
+.quest-ic{width:36px;height:36px;flex:none;border-radius:12px;border:2px solid var(--ink);background:var(--card-2);display:grid;place-items:center;font:800 1rem var(--font-display)}
+.quest.ok .quest-ic{background:var(--grass)}
+.quest-body{flex:1;min-width:0}
+.quest-body b{display:block;font:800 .95rem/1.2 var(--font-display)}
+.quest.ok .quest-body b{color:var(--ink-soft);text-decoration:line-through;text-decoration-thickness:2px}
+.qbar{position:relative;height:16px;border:2px solid var(--ink);border-radius:999px;background:#eef0f7;overflow:hidden;margin-top:4px}
+.qbar i{display:block;height:100%;background:var(--sun);transition:width .6s}
+.quest.ok .qbar i{background:var(--grass)}
+.qbar small{position:absolute;inset:0;display:grid;place-items:center;font:800 .68rem/1 var(--font-display)}
+.quest-chest{display:flex;align-items:center;gap:10px;justify-content:center;border:2px dashed var(--ink-soft);border-radius:14px;background:#fff;padding:6px 10px;font:inherit;cursor:default;color:var(--ink-soft)}
+.quest-chest span{font-size:1.6rem;filter:grayscale(1);opacity:.6}
+.quest-chest small{font:800 .9rem var(--font-display)}
+.quest-chest.ready{border:var(--line) solid var(--ink);background:var(--sun);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);animation:bounce 1.3s ease-in-out infinite}
+.quest-chest.ready span,.quest-chest.opened span{filter:none;opacity:1}
+.quest-chest.opened{border-style:solid;background:var(--good-bg);color:var(--ink)}
+
+.home-sub{margin:30px 0 12px;font-size:1.45rem}
+.tscene{display:block;width:100%;border:0;border-bottom:var(--line) solid var(--ink);padding:0;cursor:pointer;font:inherit;height:96px}
+.tscene .tbadge{position:absolute;top:10px;left:10px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 10px;font:800 .75rem var(--font-display);text-transform:uppercase;letter-spacing:.04em;box-shadow:0 2px 0 var(--ink)}
+.tscene .tbadge.got{background:var(--good-bg)}
+.tcard.rec .tscene .tbadge{background:var(--sun)}
+.tbody{gap:6px;padding:14px 16px 16px}
+.tbody > .btn{margin-top:auto;align-self:stretch}
+.tmeta{display:block}
+.ttopics{margin:0;font-size:.85rem;color:var(--ink-soft);font-weight:600}
+.ttopics summary{cursor:pointer;font:800 .85rem var(--font-display);color:var(--ink-soft);width:max-content}
+.ttopics p{margin:4px 0 0;line-height:1.4}
+.tprog{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.tprog .progress{flex:1;height:12px;border-width:2px;margin:0}
+.tprog .progress i{display:block;height:100%;background:var(--tc)}
+.tprog small{font:800 .8rem var(--font-display);color:var(--ink-soft)}
+
+.home-strips{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.strip{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.9);border:2px solid var(--ink);border-radius:16px;padding:10px 14px;cursor:pointer;font:inherit;color:var(--ink);text-align:left;text-decoration:none;box-shadow:0 3px 0 var(--ink);transition:transform .12s}
+.strip:hover{background:#fff;transform:translateY(-2px)}
+.strip-ic{font-size:1.7rem;line-height:1}
+.strip-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.strip-txt b{font:800 1rem/1.2 var(--font-display)}
+.strip-txt small{font-weight:700;color:var(--ink-soft);font-size:.82rem}
+.strip-go{font:800 1.3rem var(--font-display)}
+
+.goal-opts{display:grid;gap:10px;margin:14px 0}
+.goal-opt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:var(--line) solid var(--ink);border-radius:14px;padding:10px 14px;background:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ink);font:inherit}
+.goal-opt b{font:800 1.1rem var(--font-display)}
+.goal-opt span{font:800 1rem var(--font-display);color:var(--ink-soft)}
+.goal-opt small{grid-column:1/-1;color:var(--ink-soft);font-weight:700}
+.goal-opt.on{background:var(--warn-bg)}
+.goal-opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+
+@media (max-width:860px){
+  .home-top{grid-template-columns:minmax(0,1fr)}
+  .home-row{grid-template-columns:minmax(0,1fr)}
+  .tcard{display:flex}
+  .tscene{height:80px;min-height:0;border-right:0}
+}
+@media (max-width:620px){
+  .today{grid-template-columns:minmax(0,1fr);text-align:center;padding:18px}
+  .today-pip{width:84px;margin:0 auto}
+  .today p{margin-inline:auto}
+  .today-actions,.learned{justify-content:center}
+  .btn-big{width:100%}
+  .home-strips{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.streak-num .flame,.quest-chest.ready{animation:none!important}}
+.streak-num small{display:block} .streak-num small.best{font-weight:700;opacity:.8}
+.home-row > .daily{display:flex;flex-direction:column}
+
+/* ===================== extras: shop, month, strips, practice, stats, stories ===================== */
+.wday.ice .wdot{border-color:var(--ink);background:#dff3ff}
+.shop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shop-have{font:800 .95rem var(--font-display);background:var(--card-2);border:2px solid var(--ink);border-radius:999px;padding:1px 10px}
+.shop .btn{margin-left:auto;font-size:.82rem}
+.streak-links{display:flex;justify-content:space-between;gap:8px}
+.streak-links .link-btn{font-size:.85rem}
+.month{display:flex;gap:10px;align-items:center;border-top:2px dashed #e1e5f2;padding-top:10px}
+.month > span{font-size:1.6rem;line-height:1}
+.month-body{flex:1;min-width:0}
+.month-body b{font:800 .9rem var(--font-display)}
+.month .qbar i{background:var(--grape)}
+.month.got .qbar i{background:var(--grass)}
+.home-strips{grid-template-columns:repeat(2,minmax(0,1fr))}
+.strip-hot{background:var(--warn-bg)}
+.perfect-tag{color:#2a9a4a}
+.mini-badges{display:flex;flex-wrap:wrap;gap:8px}
+.mini-badge{display:flex;flex-direction:column;align-items:center;min-width:58px;border:2px dashed #c9cfe6;border-radius:12px;padding:4px 6px;color:var(--ink-soft)}
+.mini-badge.got{border:2px solid var(--ink);background:var(--warn-bg);color:var(--ink)}
+.mini-badge b{font-size:1.2rem;line-height:1.2}
+.mini-badge small{font:800 .7rem var(--font-display)}
+.profile-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.milestone-toast{border-color:var(--orange)}
+.practice .quiz-q,.story .quiz-q{margin:10px 0}
+.practice-bar{margin:8px 0 4px}
+.practice-bar i{background:var(--grass)}
+.notebook{margin:12px 0;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;background:var(--card-2);text-align:left}
+.notebook summary{cursor:pointer;font:800 1rem var(--font-display)}
+.notebook ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto}
+.notebook li{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.notebook li b{font-size:.95rem}
+.nb-ans{font-weight:800;color:#2a9a4a;font-size:.9rem}
+.notebook li small{color:var(--ink-soft);font-weight:600}
+.notebook .nb-meta{font:800 .72rem var(--font-display);text-transform:uppercase;letter-spacing:.04em}
+.story-text{font-size:1.05rem;font-weight:600;text-align:left;background:var(--card-2);border:2px solid var(--ink);border-radius:14px;padding:12px 14px;margin:10px 0}
+.story-opts .opt code,.story-text code{font-family:var(--font-mono);font-size:.88em;background:rgba(31,37,71,.08);padding:0 4px;border-radius:5px}
+.story-list{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.story-pick{display:flex;gap:12px;align-items:center;text-align:left;border:var(--line) solid var(--ink);border-radius:14px;background:#fff;padding:10px 12px;cursor:pointer;box-shadow:0 4px 0 var(--ink);font:inherit}
+.story-pick:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.story-pick.done{background:var(--good-bg)}
+.story-pick > span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.story-pick b{font:800 1rem var(--font-display)}
+.story-pick small{color:var(--ink-soft);font-weight:700}
+.story-ic{font-size:1.8rem}
+.story-st{font:800 1.2rem var(--font-display)}
+.backup-box{width:100%;font:500 .8rem var(--font-mono);border:2px solid var(--ink);border-radius:12px;padding:8px;resize:vertical;margin:6px 0}
+.stats{position:relative}
+.stats .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bars{position:relative;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;height:150px;align-items:end;border-bottom:2px solid var(--ink-soft);padding-top:14px}
+.goal-line{position:absolute;left:0;right:0;bottom:var(--goal);border-top:2px dashed #b9c0dc;pointer-events:none}
+.goal-line small{position:absolute;right:0;top:-18px;font:800 .7rem var(--font-display);color:var(--ink-soft)}
+.bar-col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;outline-offset:2px;border-radius:6px;position:relative;padding-bottom:18px}
+.bar-col i{display:block;width:70%;max-width:22px;min-height:0;background:var(--orange);border-radius:4px 4px 0 0}
+.bar-col i.met{background:#f2922e}
+.bar-col small{position:absolute;bottom:0;font:800 .68rem var(--font-display);color:var(--ink-soft)}
+.bar-col.is-today small{color:var(--ink)}
+.bar-col:hover,.bar-col:focus-visible{background:rgba(31,37,71,.06)}
+.heat-wrap{display:flex;gap:6px;justify-content:center}
+.heat-days{display:grid;grid-template-rows:repeat(7,14px);gap:3px}
+.heat-days small{font:800 .62rem/14px var(--font-display);color:var(--ink-soft)}
+.heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:3px}
+.hcell{display:inline-block;width:14px;height:14px;border-radius:3px;outline-offset:1px}
+.hcell.frozen{box-shadow:inset 0 0 0 2px #5cc8ff}
+.hcell.future{background:transparent}
+.heat .hcell:hover,.heat .hcell:focus-visible{outline:2px solid var(--ink)}
+.heat-legend{display:flex;gap:4px;align-items:center;justify-content:center;margin-top:8px}
+.heat-legend small{font:800 .72rem var(--font-display);color:var(--ink-soft);margin:0 4px}
+.chart-tip{position:absolute;z-index:3;width:140px;background:var(--ink);color:#fff;font:700 .78rem/1.3 var(--font-body);padding:5px 8px;border-radius:8px;text-align:center;pointer-events:none}
+.stats-table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px}
+.stats-table th,.stats-table td{border-bottom:1px solid #e1e5f2;padding:4px 6px;text-align:left}
+.stats-table td:not(:first-child),.stats-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:620px){
+  .stats .profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .heat{grid-auto-columns:11px;grid-template-rows:repeat(7,11px);gap:2px}
+  .heat-days{grid-template-rows:repeat(7,11px);gap:2px} .heat-days small{line-height:11px}
+  .heat .hcell{width:11px;height:11px}
+}
+
 </style>
 </head>
 <body>
@@ -1284,7 +1480,7 @@ body[data-theme="night"] .build-stamp{color:#cfd3ff}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-11-26 22:50</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-11-29 23:10</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -1513,6 +1709,7 @@ function quizRound(api, qs, done) {
   const s = api.stage;
   function show() {
     const q = qs[i]; s.innerHTML = "";
+    QBank.seen(q);
     api.say(q.say || "Pick the best answer!", "think");
     const card = h("div", { class: "card quiz pop" },
       h("div", { class: "eyebrow" }, `Question ${i + 1} of ${qs.length}`),
@@ -1535,6 +1732,7 @@ function quizRound(api, qs, done) {
             nb.focus({ preventScroll: true });
           } else {
             b.classList.add("wrong"); b.disabled = true;
+            QBank.miss(q);
             api.bad(q.hint || "Not quite. Read it again and try another answer!");
           }
         }
@@ -2254,6 +2452,7 @@ function bossFight(api, qs, done, opts = {}) {
       return victory();
     }
     const q = order[i];
+    QBank.seen(q);
     area.innerHTML = "";
     api.say("Quick! Answer before the timer runs out! ⏱️", "think");
     const bar = h("i");
@@ -2269,7 +2468,7 @@ function bossFight(api, qs, done, opts = {}) {
         mon.classList.remove("hit"); void mon.offsetWidth; mon.classList.add("hit");
         hpFill.style.width = (hp / HP * 100) + "%"; hpText.textContent = `${NAME} ${hp}/${HP}`;
         api.good(q.why);
-      } else api.bad(ok === null ? `Too slow! ${q.why}` : `Ouch! ${q.why}`);
+      } else { QBank.miss(q); api.bad(ok === null ? `Too slow! ${q.why}` : `Ouch! ${q.why}`); }
       i++;
       if (!api.alive) return;
       if (hp <= 0) api.timeout(victory, 1300);
@@ -4117,7 +4316,7 @@ function gameStats() {
     const st = Store.data.levels[lv.id];
     if (st && st.status === "done") { done++; stars += st.stars; if (st.stars === 3) perfect++; if (["bboss", "iboss", "launch"].includes(lv.id)) bosses++; }
   });
-  return { done, perfect, stars, bosses, streak: Store.data.streak || 0, bestCombo: Store.data.bestCombo || 0 };
+  return { done, perfect, stars, bosses, streak: Math.max(Store.data.streak || 0, Store.data.bestStreak || 0), bestCombo: Store.data.bestCombo || 0 };
 }
 // Returns newly unlocked achievements (and saves them).
 function checkAchievements() {
@@ -4136,12 +4335,68 @@ function achievementToast(a) {
   setTimeout(() => el.remove(), 3200);
 }
 const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayOffset = n => { const d = new Date(); d.setDate(d.getDate() + n); return todayStr(d); };
 function touchStreak() {
-  const today = todayStr(), y = new Date(); y.setDate(y.getDate() - 1);
+  const today = todayStr();
   if (Store.data.lastDay === today) return;
-  Store.data.streak = Store.data.lastDay === todayStr(y) ? (Store.data.streak || 0) + 1 : 1;
+  Store.data.streak = Store.data.lastDay === dayOffset(-1) ? (Store.data.streak || 0) + 1 : 1;
+  Store.data.bestStreak = Math.max(Store.data.bestStreak || 0, Store.data.streak);
   Store.data.lastDay = today; Store.save();
+  checkMilestone(Store.data.streak);
 }
+
+/* ===================== daily tracking (goal, history, quests) ===================== */
+const DAY_GOALS = [
+  { xp: 30, name: "Casual", desc: "The daily question, or one replay" },
+  { xp: 60, name: "Regular", desc: "About one new level" },
+  { xp: 120, name: "Serious", desc: "A level plus extra practice" }
+];
+const dayGoal = () => Store.data.goal || 60;
+// One entry per day: { xp, learned: [level ids], q: 1 if the daily question was answered, bonus: 1 if the quest chest was opened }
+function dayLog(d = todayStr(), create = true) {
+  const hs = Store.data.history || (Store.data.history = {});
+  if (!hs[d] && create) {
+    hs[d] = { xp: 0, learned: [] };
+    Object.keys(hs).sort().slice(0, -90).forEach(k => delete hs[k]); // keep ~3 months
+  }
+  return hs[d] || null;
+}
+// The streak as it stands right now: it breaks if neither today nor yesterday had any learning.
+function liveStreak() {
+  const ld = Store.data.lastDay;
+  return ld === todayStr() || ld === dayOffset(-1) ? Store.data.streak || 0 : 0;
+}
+const learnedToday = () => (dayLog(todayStr(), false)?.xp || 0) > 0;
+function dayActive(d) {
+  const e = Store.data.history?.[d];
+  if ((e?.xp || 0) > 0) return true;
+  if (e?.frozen) return false;
+  // saves from before history existed: infer the days covered by the current streak
+  const ld = Store.data.lastDay, n = liveStreak();
+  if (!ld || !n) return false;
+  const diff = Math.round((new Date(ld + "T12:00") - new Date(d + "T12:00")) / 864e5);
+  return diff >= 0 && diff < n;
+}
+// Every XP gain goes through here so today's log, the streak and the goal stay in sync.
+function addXp(n, { level } = {}) {
+  const log = dayLog(), before = log.xp, goal = dayGoal();
+  if (level && !log.learned.includes(level)) log.learned.push(level);
+  if (n > 0) { Store.data.xp += n; log.xp += n; touchStreak(); }
+  Store.save();
+  if (before < goal && log.xp >= goal) setTimeout(() => { toast(`🎯 Daily goal reached! ${liveStreak()}-day streak 🔥`); Confetti.fire(); }, 1400);
+  if (typeof App !== "undefined" && App.renderStats) App.renderStats();
+  syncReminderState();
+}
+function dailyQuests() {
+  const log = dayLog(todayStr(), false) || { xp: 0, learned: [] }, goal = dayGoal();
+  const qDone = Store.data.daily?.day === todayStr();
+  return [
+    { id: "level", icon: "🎮", label: "Finish a level", have: Math.min(1, log.learned.length), need: 1 },
+    { id: "question", icon: "❓", label: "Answer the daily question", have: qDone ? 1 : 0, need: 1 },
+    { id: "goal", icon: "🎯", label: `Earn ${goal} XP today`, have: Math.min(goal, log.xp), need: goal }
+  ];
+}
+const QUEST_BONUS = 25, QUEST_COINS = 20;
 function gearUnlocked(id) {
   if (id === "none") return true;
   if (TRACKS.some(t => t.reward.gear === id && Store.data.rewards[t.id])) return true;
@@ -4169,7 +4424,7 @@ function openChest(key, onClose) {
   const reveal = () => {
     if (first) {
       Store.data.rewards[key] = Date.now();
-      Store.data.xp += rw.xp; Store.save();
+      addXp(rw.xp);
       Sfx.play("win"); Confetti.fire();
     }
     const gearOn = Store.data.gear === rw.gear;
@@ -4311,6 +4566,405 @@ function wordOfDay(offset = 0) {
   const { day } = dailyPick(); let hsh = 7;
   for (const c of day) hsh = (hsh * 17 + c.charCodeAt(0)) >>> 0;
   return GLOSSARY[(hsh + offset) % GLOSSARY.length];
+}
+
+/* ===================== EXTRAS: practice, mistakes, coins & freezes, milestones, monthly challenge,
+   stats, incident stories, backup/restore, install + reminders. Everything runs in the browser. ===================== */
+
+/* ---------- question bank: every quiz question you see is remembered, every miss goes to the notebook ---------- */
+const QBank = {
+  key(q) { let x = 7; for (const c of String(q.q)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x.toString(36); },
+  entry(q) {
+    const lv = typeof Run !== "undefined" && Run.idx >= 0 ? LEVELS[Run.idx] : null;
+    return { q: String(q.q), options: q.options.slice(), why: q.why || "", mono: !!q.mono, lv: lv ? lv.id : "" };
+  },
+  seen(q) {
+    if (!q || !Array.isArray(q.options) || q.options.length < 2) return;
+    const s = Store.data.qseen || (Store.data.qseen = {}), k = this.key(q);
+    if (!s[k]) { s[k] = this.entry(q); Store.save(); }
+  },
+  miss(q) {
+    if (!q || !Array.isArray(q.options)) return;
+    const m = Store.data.mistakes || (Store.data.mistakes = {}), k = this.key(q);
+    m[k] = Object.assign(m[k] || this.entry(q), { right: 0, t: Date.now() });
+    Store.save();
+  },
+  mistakes() { return Object.entries(Store.data.mistakes || {}).map(([k, v]) => ({ k, ...v })).sort((a, b) => b.t - a.t); },
+  // 5 questions: mistakes first, then questions you've seen, then the daily-question pool
+  pool(n = 5) {
+    const out = [], have = new Set();
+    const add = (k, v) => { if (out.length < n && !have.has(k)) { have.add(k); out.push({ k, ...v }); } };
+    shuffle(this.mistakes()).slice(0, 3).forEach(m => add(m.k, m));
+    shuffle(Object.entries(Store.data.qseen || {})).forEach(([k, v]) => add(k, v));
+    shuffle(DAILY_QS).forEach(q => add(this.key(q), { q: q.q, options: q.options, why: q.why, lv: "" }));
+    return out;
+  }
+};
+
+/* ---------- coins, streak freezes, milestones ---------- */
+const FREEZE_COST = 50, FREEZE_MAX = 2;
+const MILESTONES = [3, 7, 14, 30, 50, 100, 365];
+function addCoins(n) { Store.data.coins = (Store.data.coins || 0) + n; Store.save(); }
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5);
+// Runs on load: if you missed days and own enough freezes, they're used up and the streak survives.
+function applyFreezes() {
+  const ld = Store.data.lastDay, streak = Store.data.streak || 0;
+  if (!ld || !streak) return;
+  const missed = daysBetween(ld, todayStr()) - 1, have = Store.data.freezes || 0;
+  if (missed < 1 || missed > have) return;
+  for (let k = 1; k <= missed; k++) dayLog(dayOffset(-k)).frozen = 1;
+  Store.data.freezes = have - missed;
+  Store.data.lastDay = dayOffset(-1);
+  Store.save();
+  setTimeout(() => toast(`🧊 ${missed === 1 ? "A streak freeze" : missed + " streak freezes"} saved your ${streak}-day streak!`), 900);
+}
+function buyFreeze() {
+  if ((Store.data.freezes || 0) >= FREEZE_MAX) return toast(`You can hold ${FREEZE_MAX} freezes at most.`);
+  if ((Store.data.coins || 0) < FREEZE_COST) return toast(`You need 🪙 ${FREEZE_COST}. Earn coins from levels, quests and stories.`);
+  Store.data.coins -= FREEZE_COST; Store.data.freezes = (Store.data.freezes || 0) + 1; Store.save();
+  Sfx.play("pop"); toast("🧊 Streak freeze ready! It's used automatically if you miss a day.");
+}
+// Called from touchStreak whenever the streak grows.
+function checkMilestone(n) {
+  if (!MILESTONES.includes(n)) return;
+  const ms = Store.data.milestones || (Store.data.milestones = {});
+  if (ms[n]) return;
+  ms[n] = Date.now();
+  const coins = Math.max(20, n * 3); addCoins(coins);
+  setTimeout(() => {
+    Confetti.fire(); Sfx.play("win");
+    const el = h("div", { class: "ach-toast milestone-toast", role: "status" }, h("span", { class: "ach-ic" }, "🔥"),
+      h("div", {}, h("small", {}, "Streak milestone!"), h("b", {}, `${n} days in a row! +🪙 ${coins}`)));
+    document.body.append(el);
+    setTimeout(() => el.classList.add("out"), 4200); setTimeout(() => el.remove(), 4800);
+  }, 1800);
+}
+
+/* ---------- monthly challenge: open the quest chest on N days this month ---------- */
+const MONTH_GOAL = 15;
+const monthKey = (d = todayStr()) => d.slice(0, 7);
+const monthName = (ym = monthKey()) => new Date(ym + "-15T12:00").toLocaleString("en", { month: "long" });
+function monthProgress(ym = monthKey()) {
+  return Object.entries(Store.data.history || {}).filter(([d, v]) => d.startsWith(ym) && v.bonus).length;
+}
+function checkMonthly() {
+  const ym = monthKey(), mo = Store.data.monthly || (Store.data.monthly = {});
+  if (mo[ym] || monthProgress(ym) < MONTH_GOAL) return;
+  mo[ym] = Date.now(); addCoins(100); Store.save();
+  setTimeout(() => { Confetti.fire(); toast(`🗓️ ${monthName(ym)} challenge complete! Badge earned, +🪙 100`); }, 1200);
+}
+
+/* ---------- practice session (in an overlay) ---------- */
+function openPractice() {
+  const ms = QBank.mistakes(), canPlay = QBank.pool().length >= 3;
+  const book = h("details", { class: "notebook", open: ms.length > 0 && ms.length <= 4 },
+    h("summary", {}, `📓 Mistakes notebook (${ms.length})`),
+    ms.length ? h("ul", {}, ms.map(m => h("li", {},
+      h("b", {}, m.q), h("span", { class: "nb-ans" }, `✓ ${m.options[0]}`), m.why ? h("small", {}, m.why) : null,
+      h("small", { class: "nb-meta" }, `${m.right || 0}/2 right in practice${m.lv && LEVEL_INDEX[m.lv] != null ? " · from " + LEVELS[LEVEL_INDEX[m.lv]].title : ""}`))))
+      : h("p", {}, "Empty! Questions you get wrong in levels land here, and leave once you get them right twice in practice."));
+  openOverlay(h("div", { class: "card modal practice" },
+    h("div", { class: "eyebrow" }, "Practice"),
+    h("h2", {}, "💪 Quick review"),
+    h("p", {}, ms.length ? `5 questions. ${ms.length === 1 ? "Your mistake comes" : `Your ${Math.min(3, ms.length)} newest mistakes come`} first. +5 XP per right answer, +10 XP for finishing.` : "5 questions from levels you've played. +5 XP per right answer, +10 XP for finishing."),
+    book,
+    h("div", { class: "modal-actions" },
+      h("button", { class: "btn", type: "button", onclick: closeOverlay }, "Later"),
+      h("button", { class: "btn btn-go", type: "button", disabled: !canPlay, onclick: () => runPractice(QBank.pool()) }, canPlay ? "Start practice" : "Play a level first"))));
+}
+function runPractice(qs) {
+  let i = 0, right = 0;
+  const step = () => {
+    const q = qs[i];
+    const box = h("div", { class: "quiz-opts" }), note = h("p", { class: "daily-note" }), foot = h("div", { class: "modal-actions" });
+    const card = h("div", { class: "card modal practice" },
+      h("div", { class: "eyebrow" }, `Practice · ${i + 1} of ${qs.length}` + (Store.data.mistakes?.[q.k] ? " · from your notebook" : "")),
+      h("div", { class: "qbar practice-bar" }, h("i", { style: `width:${i / qs.length * 100}%` })),
+      h("h3", { class: "quiz-q" }, q.q), box, note, foot);
+    shuffle(q.options.map((t, k) => ({ t, k }))).forEach(o => box.append(h("button", { class: "opt" + (q.mono ? " mono" : ""), type: "button", onclick: e => {
+      [...box.children].forEach(x => (x.disabled = true));
+      const m = Store.data.mistakes || (Store.data.mistakes = {});
+      if (o.k === 0) {
+        right++; e.currentTarget.classList.add("right"); Sfx.play("good");
+        let extra = "";
+        if (m[q.k]) { m[q.k].right = (m[q.k].right || 0) + 1; if (m[q.k].right >= 2) { delete m[q.k]; extra = " Mastered! It's out of your notebook. 🎉"; } }
+        note.innerHTML = `<b>${pickOne(CHEERS)}</b> ${esc(q.why || "")}${extra}`;
+      } else {
+        e.currentTarget.classList.add("wrong"); Sfx.play("bad");
+        [...box.children].find(x => x.textContent === q.options[0])?.classList.add("right");
+        m[q.k] = Object.assign(m[q.k] || { q: q.q, options: q.options, why: q.why || "", mono: !!q.mono, lv: q.lv || "" }, { right: 0, t: Date.now() });
+        note.innerHTML = `<b>Not quite.</b> ${esc(q.why || "")} It's in your notebook for next time.`;
+      }
+      Store.save();
+      foot.append(h("button", { class: "btn btn-go", type: "button", onclick: () => { i++; i < qs.length ? step() : end(); } }, i + 1 < qs.length ? "Next →" : "Finish"));
+      foot.lastChild.focus({ preventScroll: true });
+    } }, o.t)));
+    openOverlay(card);
+  };
+  const end = () => {
+    const gain = right * 5 + 10;
+    const log = dayLog(); log.practice = (log.practice || 0) + 1;
+    Store.data.practiceTotal = (Store.data.practiceTotal || 0) + 1;
+    addXp(gain); Sfx.play("win"); if (right === qs.length) Confetti.fire();
+    openOverlay(h("div", { class: "card modal" },
+      h("div", { class: "eyebrow" }, "Practice done"),
+      h("h2", {}, right === qs.length ? "Perfect review! 🌟" : right >= qs.length / 2 ? "Nice work! 💪" : "Good effort!"),
+      h("div", { class: "xp-gain" }, `${right}/${qs.length} right · +${gain} XP`),
+      h("p", {}, `${QBank.mistakes().length} question${QBank.mistakes().length === 1 ? "" : "s"} left in your notebook.`),
+      h("div", { class: "modal-actions" },
+        h("button", { class: "btn", type: "button", onclick: () => runPractice(QBank.pool()) }, "Again"),
+        h("button", { class: "btn btn-go", type: "button", onclick: () => { closeOverlay(); if (App.screen === "home") App.renderHome(); } }, "Done"))));
+  };
+  step();
+}
+
+/* ---------- stats: totals, XP per day (bars) and a learning calendar (heatmap) ---------- */
+const HEAT = ["#eef0f7", "#ffe0b8", "#ffbd73", "#f2922e", "#c4650c"]; // one hue, light → dark
+const heatStep = xp => xp <= 0 ? 0 : xp < 30 ? 1 : xp < 60 ? 2 : xp < 120 ? 3 : 4;
+function openStats() {
+  const hs = Store.data.history || {};
+  const days = Object.values(hs).filter(v => v.xp > 0).length;
+  const lessons = Object.values(hs).reduce((n, v) => n + (v.learned?.length || 0), 0);
+  const tip = h("div", { class: "chart-tip", hidden: true, role: "status" });
+  const showTip = (el, text) => {
+    const r = el.getBoundingClientRect(), pr = el.closest(".stats").getBoundingClientRect();
+    tip.textContent = text; tip.hidden = false;
+    tip.style.left = Math.min(pr.width - 150, Math.max(6, r.left - pr.left + r.width / 2 - 70)) + "px";
+    tip.style.top = (r.top - pr.top - 38) + "px";
+  };
+  const hover = (el, text) => {
+    el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", text);
+    el.addEventListener("mouseenter", () => showTip(el, text)); el.addEventListener("focus", () => showTip(el, text));
+    el.addEventListener("mouseleave", () => (tip.hidden = true)); el.addEventListener("blur", () => (tip.hidden = true));
+    return el;
+  };
+  const fmt = d => new Date(d + "T12:00").toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
+
+  // XP per day, last 14 days
+  const last14 = Array.from({ length: 14 }, (_, k) => { const d = dayOffset(k - 13); return { d, xp: hs[d]?.xp || 0, frozen: !!hs[d]?.frozen }; });
+  const max = Math.max(dayGoal(), ...last14.map(x => x.xp));
+  const bars = h("div", { class: "bars", style: `--goal:${dayGoal() / max * 100}%` },
+    h("span", { class: "goal-line" }, h("small", {}, `goal ${dayGoal()}`)),
+    last14.map(x => hover(h("div", { class: "bar-col" + (x.d === todayStr() ? " is-today" : "") },
+      h("i", { class: x.xp >= dayGoal() ? "met" : "", style: `height:${x.xp / max * 100}%` }),
+      h("small", {}, x.frozen ? "🧊" : "SMTWTFS"[new Date(x.d + "T12:00").getDay()])),
+      `${fmt(x.d)}: ${x.xp} XP${x.frozen ? " (streak freeze)" : ""}`)));
+
+  // learning calendar, last 12 weeks (columns = weeks, rows = Sun..Sat)
+  const start = new Date(); start.setDate(start.getDate() - 7 * 11 - start.getDay());
+  const heat = h("div", { class: "heat" });
+  for (let k = 0; k < 84; k++) {
+    const dt = new Date(start); dt.setDate(start.getDate() + k);
+    const d = todayStr(dt), v = hs[d], future = d > todayStr();
+    heat.append(future ? h("span", { class: "hcell future" }) :
+      hover(h("span", { class: "hcell" + (v?.frozen ? " frozen" : ""), style: `background:${HEAT[heatStep(v?.xp || 0)]}` }),
+        `${fmt(d)}: ${v?.xp || 0} XP${v?.frozen ? " (streak freeze)" : ""}`));
+  }
+  const table = h("table", { class: "stats-table" }, h("thead", {}, h("tr", {}, h("th", {}, "Day"), h("th", {}, "XP"), h("th", {}, "Levels"), h("th", {}, "Practice"))),
+    h("tbody", {}, Object.keys(hs).sort().reverse().slice(0, 30).map(d => h("tr", {}, h("td", {}, fmt(d)), h("td", {}, hs[d].xp), h("td", {}, hs[d].learned?.length || 0), h("td", {}, hs[d].practice || 0)))));
+
+  openOverlay(h("div", { class: "card modal stats" },
+    h("div", { class: "eyebrow" }, "Your learning"),
+    h("h2", {}, "📊 Stats"),
+    h("div", { class: "profile-stats" }, [["Days learned", days], ["Current streak", liveStreak()], ["Best streak", Math.max(Store.data.bestStreak || 0, liveStreak())], ["Levels played", lessons], ["Practice runs", Store.data.practiceTotal || 0], ["Total XP", Store.data.xp]]
+      .map(([l, v]) => h("div", {}, h("b", {}, v), h("small", {}, l)))),
+    h("h3", { class: "profile-h" }, "XP per day · last 14 days"), bars,
+    h("h3", { class: "profile-h" }, "Learning calendar · last 12 weeks"),
+    h("div", { class: "heat-wrap" }, h("div", { class: "heat-days" }, ["", "M", "", "W", "", "F", ""].map(x => h("small", {}, x))), heat),
+    h("div", { class: "heat-legend" }, h("small", {}, "Less"), HEAT.map(c => h("span", { class: "hcell", style: `background:${c}` })), h("small", {}, "More"), h("small", { class: "heat-ice" }, "🧊 = freeze")),
+    h("details", { class: "profile-more" }, h("summary", {}, "Show as a table"), Object.keys(hs).length ? table : h("p", {}, "No days logged yet.")),
+    tip,
+    h("div", { class: "modal-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: closeOverlay }, "Close"))));
+}
+
+/* ---------- incident stories: short choose-the-right-move scenarios ---------- */
+const STORY_XP = 40, STORY_COINS = 15;
+const STORIES = [
+  { id: "down", icon: "🚨", title: "3 AM: CatShop is down", blurb: "Your phone buzzes. The site shows 502 errors.", steps: [
+    { text: "📟 <b>3:04 AM.</b> An alert wakes you up: <i>CatShop error rate 60%</i>. Customers see “502 Bad Gateway”. What do you do first?",
+      choices: [
+        { t: "Open the monitoring dashboard and check what changed recently", ok: true, why: "Look before you touch. Dashboards and the change log tell you where to start." },
+        { t: "Restart every server right away", why: "Restarting can wipe the evidence (logs, memory) and often doesn't fix the real cause." },
+        { t: "Email the whole company that the site is down", why: "Tell people, yes, but through the incident channel. First find out what's going on." }] },
+    { text: "📈 The dashboard shows errors jumped at <b>2:51 AM</b>. The deploy log shows <b>v2.14 went out at 2:50 AM</b>. What now?",
+      choices: [
+        { t: "Roll back to v2.13", ok: true, why: "Fix the customer impact first. Roll back now, debug tomorrow with coffee." },
+        { t: "Debug v2.14's code live on the production servers", why: "Slow and risky at 3 AM while customers are failing. Restore service first." },
+        { t: "Wait 30 minutes to see if it fixes itself", why: "Errors that start right after a deploy almost never go away on their own." }] },
+    { text: "✅ After the rollback, errors drop to 0%. The site is healthy. What's the last step?",
+      choices: [
+        { t: "Write a blameless postmortem and add a test or canary that would catch it", ok: true, why: "Learn from it as a team, and make the pipeline catch it next time." },
+        { t: "Find out who wrote the bug", why: "Blame makes people hide mistakes. Ask what let the bug through, not who." },
+        { t: "Nothing, it's fixed", why: "Then it happens again. Every incident should make the system stronger." }] }] },
+  { id: "disk", icon: "💾", title: "No space left on device", blurb: "The app crashed and the logs mention a full disk.", steps: [
+    { text: "💥 CatShop's API crashed. Its last log line says <code>No space left on device</code>. What do you run first?",
+      choices: [
+        { t: "<code>df -h</code> to see which disk is full", ok: true, why: "df shows free space per filesystem. Confirm the problem before fixing it." },
+        { t: "Reboot the server", why: "A full disk is still full after a reboot. The app will crash again." },
+        { t: "<code>rm -rf /tmp /var</code> to free space fast", why: "/var holds databases, logs and package data. This could destroy the server." }] },
+    { text: "🔍 <code>df -h</code> shows <b>/</b> at 100%. <code>du -sh /var/log/*</code> shows <b>app.log is 38 GB</b>. How do you free space safely?",
+      choices: [
+        { t: "Empty it with <code>truncate -s 0 /var/log/app.log</code> (save a copy first if you need it)", ok: true, why: "Truncating frees the space even while the app keeps the file open. Deleting an open file doesn't free space until the process restarts." },
+        { t: "Delete the database files, they're big too", why: "That's your customers' data! Never free space by deleting things you don't understand." },
+        { t: "Order a bigger disk and wait for it", why: "A bigger disk helps later. Right now the app is down, and the log will fill any disk eventually." }] },
+    { text: "😮‍💨 The app is back. How do you stop this from happening again?",
+      choices: [
+        { t: "Set up logrotate and an alert at 80% disk usage", ok: true, why: "Rotation keeps logs small. The alert warns you days before the disk fills." },
+        { t: "Remember to check the disk every Monday", why: "Humans forget. Automate it and alert on it." },
+        { t: "Turn off logging", why: "Then the next incident is a mystery. Keep logs, just rotate them." }] }] },
+  { id: "secret", icon: "🔑", title: "A secret leaked on GitHub", blurb: "A cloud access key was pushed to a public repo.", steps: [
+    { text: "😱 A teammate pushed a commit with a <b>cloud access key</b> to a <b>public</b> GitHub repo 10 minutes ago. What's the first move?",
+      choices: [
+        { t: "Revoke the key in the cloud console right now, then make a new one", ok: true, why: "Bots scan GitHub for keys within minutes. Only revoking the key makes it useless." },
+        { t: "Delete the commit and force-push", why: "Too late. Bots and forks may already have it, and the key still works." },
+        { t: "Make the repo private", why: "It was public, so assume it's already copied. The key still works until you revoke it." }] },
+    { text: "🔒 The old key is revoked. What do you check next?",
+      choices: [
+        { t: "The cloud audit logs (like AWS CloudTrail) for anything that key did", ok: true, why: "Find out if someone used it: new servers, new users, data downloads." },
+        { t: "Nothing, the key is dead now", why: "Attackers often create their own keys or servers while they have access. Check the logs." },
+        { t: "Ask the teammate to promise not to do it again", why: "Promises don't scale. You still need to know if the key was abused." }] },
+    { text: "🛡️ The logs are clean. Phew! How do you prevent the next leak?",
+      choices: [
+        { t: "Turn on secret scanning and a pre-commit hook, and keep keys in a secrets manager", ok: true, why: "Tools catch keys before they're pushed, and apps read secrets at runtime instead of from code." },
+        { t: "Put a note in the README: “don't commit keys”", why: "Everyone has a bad day. Automated checks catch what people miss." },
+        { t: "Make every repo private", why: "Private repos leak too (laptops, forks, logs). Keep keys out of code entirely." }] }] }
+];
+function openStories() {
+  const done = Store.data.stories || {};
+  openOverlay(h("div", { class: "card modal" },
+    h("div", { class: "eyebrow" }, "Incident stories"),
+    h("h2", {}, "📖 What would you do?"),
+    h("p", {}, `Real situations DevOps engineers face. Pick the best move at each step. +${STORY_XP} XP and 🪙 ${STORY_COINS} the first time you finish one.`),
+    h("div", { class: "story-list" }, STORIES.map(s => h("button", { class: "story-pick" + (done[s.id] ? " done" : ""), type: "button", onclick: () => runStory(s) },
+      h("span", { class: "story-ic" }, s.icon),
+      h("span", {}, h("b", {}, s.title), h("small", {}, s.blurb)),
+      h("span", { class: "story-st" }, done[s.id] ? "✓" : "▶")))),
+    h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", onclick: closeOverlay }, "Close"))));
+}
+function runStory(s) {
+  let i = 0, first = 0;
+  const step = () => {
+    const st = s.steps[i]; let wrong = 0;
+    const box = h("div", { class: "quiz-opts story-opts" }), note = h("p", { class: "daily-note" }), foot = h("div", { class: "modal-actions" });
+    shuffle(st.choices).forEach(c => box.append(h("button", { class: "opt", type: "button", html: c.t, onclick: e => {
+      const b = e.currentTarget;
+      if (c.ok) {
+        if (!wrong) first++;
+        b.classList.add("right"); [...box.children].forEach(x => (x.disabled = true)); Sfx.play("good");
+        note.innerHTML = `<b>Good call!</b> ${c.why}`;
+        foot.append(h("button", { class: "btn btn-go", type: "button", onclick: () => { i++; i < s.steps.length ? step() : end(); } }, i + 1 < s.steps.length ? "What happens next →" : "Finish"));
+        foot.lastChild.focus({ preventScroll: true });
+      } else { wrong++; b.classList.add("wrong"); b.disabled = true; Sfx.play("bad"); note.innerHTML = `<b>Hmm.</b> ${c.why} Try another move.`; }
+    } })));
+    openOverlay(h("div", { class: "card modal story" },
+      h("div", { class: "eyebrow" }, `${s.icon} ${s.title} · step ${i + 1} of ${s.steps.length}`),
+      h("p", { class: "story-text", html: st.text }), box, note, foot));
+  };
+  const end = () => {
+    const firstTime = !(Store.data.stories || {})[s.id];
+    (Store.data.stories || (Store.data.stories = {}))[s.id] = Date.now();
+    const gain = firstTime ? STORY_XP : PRACTICE_XP;
+    if (firstTime) addCoins(STORY_COINS);
+    const log = dayLog(); log.practice = (log.practice || 0) + 1;
+    addXp(gain); Sfx.play("win"); Confetti.fire();
+    openOverlay(h("div", { class: "card modal" },
+      h("div", { class: "eyebrow" }, "Incident resolved"),
+      h("h2", {}, first === s.steps.length ? "Flawless! You'd be great on call 😎" : "Incident resolved! 🎉"),
+      h("div", { class: "xp-gain" }, `${first}/${s.steps.length} best moves on the first try · +${gain} XP${firstTime ? ` · +🪙 ${STORY_COINS}` : ""}`),
+      h("div", { class: "modal-actions" },
+        h("button", { class: "btn", type: "button", onclick: openStories }, "More stories"),
+        h("button", { class: "btn btn-go", type: "button", onclick: () => { closeOverlay(); if (App.screen === "home") App.renderHome(); } }, "Done"))));
+  };
+  step();
+}
+
+/* ---------- backup & restore (progress lives in this browser only) ---------- */
+function backupCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(Store.data)))); }
+function restoreCode(code) {
+  const d = JSON.parse(decodeURIComponent(escape(atob(String(code).trim()))));
+  if (!d || typeof d !== "object" || typeof d.xp !== "number" || typeof d.levels !== "object") throw new Error("not a DevOps Quest backup");
+  Store.data = Object.assign(Store.fresh(), d);
+  Store.data.pg = Object.assign(Store.fresh().pg, d.pg || {});
+  Store.save();
+}
+function openBackup() {
+  const out = h("textarea", { class: "backup-box", readonly: true, rows: 3, "aria-label": "Your backup code" });
+  out.value = backupCode();
+  const inp = h("textarea", { class: "backup-box", rows: 3, placeholder: "Paste a backup code here", "aria-label": "Backup code to restore" });
+  const msg = h("p", { class: "daily-note" });
+  openOverlay(h("div", { class: "card modal" },
+    h("div", { class: "eyebrow" }, "Backup & restore"),
+    h("h2", {}, "💾 Move your progress"),
+    h("p", {}, "Your progress is saved in this browser only. Copy this code to keep it safe, or paste it on another device."),
+    out,
+    h("div", { class: "modal-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: async () => {
+      try { await navigator.clipboard.writeText(out.value); toast("Backup code copied!"); } catch (e) { out.select(); toast("Select the code and copy it."); }
+    } }, "Copy backup code")),
+    h("h3", { class: "profile-h" }, "Restore"), inp,
+    h("div", { class: "modal-actions" }, h("button", { class: "btn btn-coral", type: "button", onclick: () => {
+      try { restoreCode(inp.value); closeOverlay(); App.refreshPips(); App.show("home"); toast("Progress restored!"); }
+      catch (e) { msg.innerHTML = "<b>That code didn't work.</b> Make sure you pasted the whole thing."; }
+    } }, "Replace my progress with this code")),
+    msg,
+    h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", onclick: () => App.openProfile() }, "Back"))));
+}
+
+/* ---------- install as an app + daily reminders (service worker; free, no server) ---------- */
+let installPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; });
+const canSW = () => "serviceWorker" in navigator && location.protocol.startsWith("http");
+if (canSW()) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+// The service worker can't read localStorage, so the bits it needs go into Cache Storage.
+async function syncReminderState() {
+  if (!canSW() || !("caches" in window)) return;
+  try {
+    const c = await caches.open("dq-state");
+    await c.put("__state", new Response(JSON.stringify({ remind: !!Store.data.remind, lastDay: Store.data.lastDay, streak: liveStreak() }), { headers: { "content-type": "application/json" } }));
+  } catch (e) {}
+}
+async function setReminders(on) {
+  if (!on) { Store.data.remind = false; Store.save(); syncReminderState(); return "off"; }
+  if (!("Notification" in window)) return "unsupported";
+  const p = await Notification.requestPermission();
+  if (p !== "granted") return "denied";
+  Store.data.remind = true; Store.save(); await syncReminderState();
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (reg.periodicSync) { await reg.periodicSync.register("streak-reminder", { minInterval: 6 * 3600e3 }); return "on"; }
+  } catch (e) {}
+  return "page-only";
+}
+// While the page is open in the evening, a gentle nudge if nothing was learned today.
+function eveningNudge() {
+  if (!Store.data.remind || learnedToday() || new Date().getHours() < 18 || Store.data.nudged === todayStr()) return;
+  Store.data.nudged = todayStr(); Store.save();
+  setTimeout(() => toast(liveStreak() ? `🔥 Don't lose your ${liveStreak()}-day streak! One quick level is enough.` : "🌙 Still time to learn something today!"), 2500);
+}
+function openAppSettings() {
+  const status = h("p", { class: "daily-note" });
+  const remindBtn = h("button", { class: "btn " + (Store.data.remind ? "" : "btn-go"), type: "button", onclick: async () => {
+    const r = await setReminders(!Store.data.remind);
+    status.innerHTML = { on: "<b>Reminders on.</b> Pip will nudge you in the evening if you haven't learned anything yet.",
+      "page-only": "<b>Reminders on.</b> Your browser only allows them while DevOps Quest is open. Install the app (Chrome/Edge) for background reminders.",
+      off: "Reminders off.", denied: "<b>Notifications are blocked.</b> Allow them in your browser's site settings, then try again.",
+      unsupported: "This browser doesn't support notifications." }[r];
+    remindBtn.textContent = Store.data.remind ? "Turn reminders off" : "Turn on daily reminders";
+    remindBtn.classList.toggle("btn-go", !Store.data.remind);
+  } }, Store.data.remind ? "Turn reminders off" : "Turn on daily reminders");
+  const installBtn = installPrompt ? h("button", { class: "btn btn-go", type: "button", onclick: async () => {
+    installPrompt.prompt(); const r = await installPrompt.userChoice; installPrompt = null;
+    installBtn.disabled = true; installBtn.textContent = r.outcome === "accepted" ? "Installed ✓" : "Install";
+  } }, "📲 Install DevOps Quest") : null;
+  openOverlay(h("div", { class: "card modal" },
+    h("div", { class: "eyebrow" }, "App & reminders"),
+    h("h2", {}, "📲 Make it a daily habit"),
+    h("p", {}, installBtn ? "Install DevOps Quest like an app: its own icon, full screen, and it works offline." :
+      "To install: open the browser menu and pick “Install app” or “Add to Home Screen”. On iPhone, use Share → Add to Home Screen."),
+    installBtn ? h("div", { class: "modal-actions" }, installBtn) : null,
+    h("h3", { class: "profile-h" }, "🔔 Streak reminders"),
+    h("p", {}, "A friendly evening nudge from Pip on days you haven't learned anything yet."),
+    h("div", { class: "modal-actions" }, remindBtn), status,
+    h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", onclick: () => App.openProfile() }, "Back"))));
 }
 
 /* ===================== DEPLOY PLAYBOOK ===================== */
@@ -4937,7 +5591,7 @@ function renderPlaybook() {
     const s = PLAYBOOK[k];
     done[s.id] = true; savePbSteps(done); Sfx.play("good");
     if (!Store.data.pbXp) Store.data.pbXp = {};
-    if (!Store.data.pbXp[s.id]) { Store.data.pbXp[s.id] = 1; Store.data.xp += 20; Store.save(); App.renderStats(); toast(`Step ${k} done! +20 XP`); }
+    if (!Store.data.pbXp[s.id]) { Store.data.pbXp[s.id] = 1; addXp(20); toast(`Step ${k} done! +20 XP`); }
     if (nDone() === PLAYBOOK.length) { Confetti.fire(); Sfx.play("win"); toast("You finished the whole Playbook!"); }
     const nx = PLAYBOOK.findIndex((x, j) => j > k && !done[x.id]);
     if (nx >= 0) go(nx); else { st.tab = "check"; st.open = -1; paintAll(); }
@@ -5352,7 +6006,7 @@ function pgXp(m) { return Store.data.pg.peek[m.id] ? Math.round(m.xp / 2) : m.xp
 function completeMission(m, how) {
   const pg = Store.data.pg;
   if (pg.done[m.id]) return;
-  pg.done[m.id] = how; PG_OPEN_ID = undefined; const gain = pgXp(m); Store.data.xp += gain; Store.save();
+  pg.done[m.id] = how; PG_OPEN_ID = undefined; const gain = pgXp(m); addXp(gain);
   Sfx.play("win"); Confetti.fire();
   toast(`${m.title}: done! +${gain} XP`);
   touchStreak(); announceAchievements(); App.renderStats();
@@ -5403,7 +6057,7 @@ function renderPlayground() {
     h("ul", { class: "checklist pb-checklist" }, PG_BONUS.map(([id, , label]) => {
       const box = h("input", { type: "checkbox", id: "pgb-" + id, onchange: () => {
         const had = !!pg.bonus[id]; pg.bonus[id] = box.checked;
-        if (box.checked && !had && !pg.bonusXp?.[id]) { pg.bonusXp = pg.bonusXp || {}; pg.bonusXp[id] = 1; Store.data.xp += 50; toast("+50 XP"); Sfx.play("pop"); App.renderStats(); }
+        if (box.checked && !had && !pg.bonusXp?.[id]) { pg.bonusXp = pg.bonusXp || {}; pg.bonusXp[id] = 1; addXp(50); toast("+50 XP"); Sfx.play("pop"); }
         Store.save();
       } });
       box.checked = !!pg.bonus[id];
@@ -5597,13 +6251,18 @@ const Run = {
     if (!old || old.status !== "done") gain += 50;
     if (stars > oldStars) gain += (stars - oldStars) * 50;
     if (gain) { comboBonus = Math.min(maxCombo, 10) * 5; gain += comboBonus; }
+    const practice = !gain;
+    if (practice) gain = PRACTICE_XP; // replays still count toward today's goal
+    const perfect = stars === 3 && this.api && this.api.hearts === this.api.maxHearts ? PERFECT_XP : 0;
+    gain += perfect;
+    const coins = !old || old.status !== "done" ? 10 : 0;
+    if (coins) addCoins(coins);
     Store.data.levels[lv.id] = { status: "done", stars: Math.max(stars, oldStars) };
     Store.data.bestCombo = Math.max(Store.data.bestCombo || 0, maxCombo);
-    Store.data.xp += gain; Store.save();
-    touchStreak();
+    addXp(gain, { level: lv.id });
     const rankAfter = rankOf(Store.data.xp);
     Sfx.play("win"); Confetti.fire();
-    this.showResult(stars, gain, { comboBonus, maxCombo, rankUp: rankAfter.i > rankBefore.i ? rankAfter : null });
+    this.showResult(stars, gain, { practice, perfect, coins, comboBonus, maxCombo, rankUp: rankAfter.i > rankBefore.i ? rankAfter : null });
     announceAchievements();
   },
   showResult(stars, gain, extra = {}) {
@@ -5620,8 +6279,10 @@ const Run = {
       h("div", { class: "eyebrow" }, `${t.name} · Level ${lv.pos + 1} · ${lv.title}`),
       h("h2", {}, titles[stars]),
       h("div", { class: "big-stars", "aria-label": `${stars} of 3 stars` }, [1, 2, 3].map(n => h("span", { class: n <= stars ? "" : "off" }, "★"))),
-      h("div", { class: "xp-gain" }, gain ? `+${gain} XP` : "No new XP (you already had these stars)",
-        extra.comboBonus ? h("small", {}, ` (incl. ×${extra.maxCombo} combo bonus)`) : null),
+      h("div", { class: "xp-gain" }, extra.practice ? `+${gain} practice XP` : `+${gain} XP`,
+        extra.comboBonus ? h("small", {}, ` (incl. ×${extra.maxCombo} combo bonus)`) : null,
+        extra.perfect ? h("small", { class: "perfect-tag" }, ` 💯 No hearts lost +${extra.perfect}`) : null,
+        extra.coins ? h("small", {}, ` · +🪙 ${extra.coins}`) : null),
       extra.rankUp ? h("div", { class: "rankup pop" }, h("div", {}, h("small", {}, "RANK UP!"), h("b", {}, extra.rankUp.name)),
         extra.rankUp.gear ? h("small", {}, `New gear: ${GEAR[extra.rankUp.gear].name}`) : null) : null,
       h("div", { class: "recap-title" }, "What you learned"),
@@ -5663,6 +6324,7 @@ function closeOverlay() {
 }
 
 /* ===================== app ===================== */
+const PRACTICE_XP = 10, PERFECT_XP = 10;
 const SCREENS = ["home", "map", "level", "playground", "playbook", "glossary"];
 const App = {
   screen: "home", track: TRACKS[0],
@@ -5699,7 +6361,10 @@ const App = {
   renderStats() {
     const rk = rankOf(Store.data.xp);
     $("#stat-xp").textContent = Store.data.xp;
-    $("#stat-streak").textContent = Store.data.streak || 0;
+    const sp = $("#stat-streak").parentElement, lit = learnedToday();
+    $("#stat-streak").textContent = liveStreak();
+    sp.classList.toggle("streak-off", !lit);
+    sp.title = lit ? "You learned something today! Streak safe." : liveStreak() ? "Learn something today to keep your streak" : "Learn something today to start a streak";
     $("#rank-ic").textContent = rk.icon; $("#rank-name").textContent = rk.name;
     $("#btn-sound").textContent = Store.data.sound ? "🔊" : "🔇";
     $("#btn-sound").setAttribute("aria-pressed", String(Store.data.sound));
@@ -5712,75 +6377,156 @@ const App = {
   /* ---------- home ---------- */
   renderHome() {
     const root = $("#home"); root.innerHTML = "";
-    const rk = rankOf(Store.data.xp), name = Store.data.name;
+    const name = Store.data.name;
     const last = trackById(Store.data.lastTrack);
     const lastCur = last ? this.currentIdx(last) : -1;
     const recommend = TRACKS.find(t => !trackComplete(t)) || TRACKS[2];
     const recCur = this.currentIdx(recommend);
-    const main = last && lastCur >= 0
-      ? h("button", { class: "btn btn-go", type: "button", onclick: () => Run.start(lastCur) }, `▶ Continue: ${LEVELS[lastCur].title}`)
-      : h("button", { class: "btn btn-go", type: "button", onclick: () => this.show("map", recommend.id) }, `▶ Start the ${recommend.name} track`);
+    const nextIdx = last && lastCur >= 0 ? lastCur : recCur;
+    const log = dayLog(todayStr(), false) || { xp: 0, learned: [] };
+    const goal = dayGoal(), streak = liveStreak(), lit = log.xp > 0, goalMet = log.xp >= goal;
+    const isNew = !Store.data.xp && !Object.keys(Store.data.levels).length;
 
-    // 1) compact hero
-    root.append(h("section", { class: "hero2 card" },
-      h("div", { class: "pip hero2-pip", html: pipSVG() }),
-      h("div", { class: "hero2-text" },
-        h("div", { class: "eyebrow" }, name ? `Welcome back, ${name}` : "Hi, I'm Pip"),
-        h("h1", {}, "Learn DevOps by doing"),
-        h("p", {}, "Short lessons, quick games, and real labs. Pick a track, finish it, open its reward chest."),
-        h("div", { class: "hero2-actions" }, main, recCur < 0 && !(last && lastCur >= 0) ? null : null)),
-      h("button", { class: "hero2-rank", type: "button", onclick: () => this.openProfile(), "aria-label": "Open your profile" },
-        h("b", {}, rk.name),
-        h("div", { class: "progress" }, h("i", { style: `width:${Math.round(rk.pct * 100)}%` })),
-        h("small", {}, rk.next ? `${rk.next.xp - Store.data.xp} XP to ${rk.next.name}` : "Max rank"))));
+    // ---- what Pip says depends on today's state ----
+    let mood = "normal", eyebrow, title, line;
+    if (goalMet) { mood = "happy"; eyebrow = "Today: done ✓"; title = "You learned something new today!"; line = `Daily goal smashed. Your streak is ${streak} day${streak === 1 ? "" : "s"}. See you tomorrow, or keep going for bonus XP.`; }
+    else if (lit) { mood = "happy"; eyebrow = "Today: in progress"; title = "Nice, you're learning today!"; line = `${goal - log.xp} more XP to hit your daily goal.`; }
+    else if (isNew) { eyebrow = "Hi, I'm Pip 👋"; title = "Learn DevOps by playing"; line = "Short lessons, quick games and real labs. Your first level takes about 5 minutes."; }
+    else if (streak) { mood = "sad"; eyebrow = "Streak at risk!"; title = "You haven't learned anything today"; line = `One quick level keeps your 🔥 ${streak}-day streak alive.`; }
+    else { mood = "think"; eyebrow = name ? `Welcome back, ${name}` : "Welcome back"; title = "Ready to learn something new?"; line = "Finish one level today to start a new streak."; }
 
-    // 2) tracks
-    root.append(h("h2", { class: "home-sub" }, "Choose your path"));
+    const cta = nextIdx >= 0
+      ? h("button", { class: "btn btn-go btn-big", type: "button", onclick: () => Run.start(nextIdx) },
+          isNew ? "▶ Start my first level" : `▶ ${lit ? "Keep going" : "Continue"}: ${LEVELS[nextIdx].title}`)
+      : h("button", { class: "btn btn-go btn-big", type: "button", onclick: () => this.show("map", recommend.id) }, `▶ Open the ${recommend.name} map`);
+
+    const learned = log.learned.map(id => LEVELS.find(l => l.id === id)).filter(Boolean);
+    const pip = h("div", { class: "pip today-pip", html: pipSVG() });
+    const today = h("section", { class: "card today" + (goalMet ? " met" : lit ? " lit" : "") },
+      pip,
+      h("div", { class: "today-text" },
+        h("div", { class: "eyebrow" }, eyebrow),
+        h("h1", {}, title),
+        h("p", {}, line),
+        learned.length || log.practice ? h("div", { class: "learned" }, h("small", {}, "Learned today:"),
+          learned.map(lv => h("span", { class: "learned-chip" }, `${lv.icon} ${lv.title}`)),
+          log.practice ? h("span", { class: "learned-chip" }, `💪 Practice ×${log.practice}`) : null) : null,
+        h("div", { class: "today-actions" }, cta)));
+    setTimeout(() => setPipMood(pip, mood), 50);
+
+    // ---- streak + goal ----
+    const R = 34, C = 2 * Math.PI * R, pct = Math.min(1, log.xp / goal);
+    const week = h("div", { class: "week", role: "list", "aria-label": "Last 7 days" });
+    for (let k = -6; k <= 0; k++) {
+      const d = dayOffset(k), on = dayActive(d), dt = new Date(d + "T12:00"), ice = !on && !!Store.data.history?.[d]?.frozen;
+      week.append(h("div", { class: "wday" + (on ? " on" : "") + (ice ? " ice" : "") + (k === 0 ? " is-today" : ""), role: "listitem", title: `${dt.toDateString()}: ${on ? "learned something" : ice ? "streak freeze used" : "no learning"}` },
+        h("span", { class: "wdot" }, on ? "🔥" : ice ? "🧊" : k === 0 ? "?" : ""),
+        h("small", {}, "SMTWTFS"[dt.getDay()])));
+    }
+    const streakCard = h("section", { class: "card streak-card" },
+      h("div", { class: "streak-top" },
+        h("div", { class: "streak-num" + (lit ? "" : " off") }, h("span", { class: "flame" }, "🔥"),
+          h("div", {}, h("b", {}, streak), h("small", {}, `day streak`), Store.data.bestStreak > streak ? h("small", { class: "best" }, `best: ${Store.data.bestStreak}`) : null)),
+        h("button", { class: "ring", type: "button", title: "Change your daily goal", "aria-label": `Daily goal: ${log.xp} of ${goal} XP. Change goal`, onclick: () => this.openGoal() },
+          h("span", { html: `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="ring-bg"/><circle cx="40" cy="40" r="${R}" class="ring-fg" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/></svg>` }),
+          h("span", { class: "ring-txt" }, goalMet ? h("b", {}, "✓") : h("b", {}, log.xp), h("small", {}, `/${goal} XP`)))),
+      week,
+      h("div", { class: "shop" },
+        h("span", { class: "shop-have", title: "Streak freezes protect your streak if you miss a day" }, `🧊 ${Store.data.freezes || 0}/${FREEZE_MAX}`),
+        h("span", { class: "shop-have", title: "Coins: earn them from new levels, quest chests, stories and milestones" }, `🪙 ${Store.data.coins || 0}`),
+        h("button", { class: "btn btn-small", type: "button", disabled: (Store.data.freezes || 0) >= FREEZE_MAX,
+          onclick: () => { buyFreeze(); this.renderHome(); } }, (Store.data.freezes || 0) >= FREEZE_MAX ? "Freezes full" : `Buy freeze · 🪙${FREEZE_COST}`)),
+      h("div", { class: "streak-links" },
+        h("button", { class: "link-btn", type: "button", onclick: () => this.openGoal() },
+          `🎯 ${(DAY_GOALS.find(g => g.xp === goal) || {}).name || "Custom"} · ${goal} XP`),
+        h("button", { class: "link-btn", type: "button", onclick: () => openStats() }, "📊 Stats")));
+
+    root.append(h("div", { class: "home-top" }, today, streakCard));
+
+    // ---- daily quests + daily question ----
+    const qs = dailyQuests(), allDone = qs.every(q => q.have >= q.need), opened = !!log.bonus;
+    const questCard = h("section", { class: "card quests" },
+      h("div", { class: "quests-head" }, h("h3", {}, "Daily quests"), h("small", {}, "New ones every day")),
+      h("ul", { class: "quest-list" }, qs.map(q => {
+        const ok = q.have >= q.need;
+        return h("li", { class: "quest" + (ok ? " ok" : "") },
+          h("span", { class: "quest-ic" }, ok ? "✓" : q.icon),
+          h("div", { class: "quest-body" }, h("b", {}, q.label),
+            h("div", { class: "qbar" }, h("i", { style: `width:${q.have / q.need * 100}%` }), h("small", {}, `${q.have}/${q.need}`))));
+      })),
+      h("button", { class: "quest-chest" + (allDone && !opened ? " ready" : "") + (opened ? " opened" : ""), type: "button", disabled: !allDone || opened,
+        onclick: () => {
+          const l = dayLog(); if (l.bonus) return; l.bonus = 1; addXp(QUEST_BONUS); addCoins(QUEST_COINS);
+          Sfx.play("win"); Confetti.fire(); toast(`Quest chest opened! +${QUEST_BONUS} XP, +🪙 ${QUEST_COINS}`); checkMonthly(); this.renderHome();
+        } },
+        h("span", {}, opened ? "🪙" : "🎁"),
+        h("small", {}, opened ? `+${QUEST_BONUS} XP collected` : allDone ? `Open: +${QUEST_BONUS} XP, 🪙 ${QUEST_COINS}` : "Finish all 3")),
+      (() => { const n = Math.min(MONTH_GOAL, monthProgress()), got = !!Store.data.monthly?.[monthKey()];
+        return h("div", { class: "month" + (got ? " got" : ""), title: `Open the quest chest on ${MONTH_GOAL} days this month to earn the ${monthName()} badge` },
+          h("span", {}, got ? "🏅" : "🗓️"),
+          h("div", { class: "month-body" }, h("b", {}, got ? `${monthName()} badge earned!` : `${monthName()} challenge`),
+            h("div", { class: "qbar" }, h("i", { style: `width:${n / MONTH_GOAL * 100}%` }), h("small", {}, `${n}/${MONTH_GOAL} quest days`)))); })());
+    root.append(h("div", { class: "home-row" }, questCard, this.dailyCard()));
+
+    // ---- tracks ----
+    root.append(h("h2", { class: "home-sub" }, "Your paths"));
     const grid = h("div", { class: "tracks" });
     TRACKS.forEach((t, ti) => {
       const done = t.levels.filter(id => Store.data.levels[id]).length, total = t.levels.length;
       const complete = trackComplete(t), claimed = !!Store.data.rewards[t.id];
       const cur = this.currentIdx(t);
       const go = () => { Sfx.play("pop"); Store.data.lastTrack = t.id; Store.save(); this.show("map", t.id); };
-      grid.append(h("article", { class: `tcard t-${t.theme}` + (t === recommend && !claimed ? " rec" : ""), style: `--tc:${t.color}` },
-        h("div", { class: "tscene", "aria-hidden": "true" }, h("span", { class: "tscene-big" }, t.icon)),
+      const rec = t === recommend && !claimed;
+      grid.append(h("article", { class: `tcard t-${t.theme}` + (rec ? " rec" : ""), style: `--tc:${t.color}` },
+        h("button", { class: "tscene", type: "button", onclick: go, "aria-label": `Open the ${t.name} map` },
+          h("span", { class: "tscene-big" }, t.icon),
+          rec ? h("span", { class: "tbadge" }, done ? "In progress" : ti === 0 ? "Start here" : "Up next") : claimed ? h("span", { class: "tbadge got" }, `${t.reward.badge} Done`) : null),
         h("div", { class: "tbody" },
-          h("div", { class: "tmeta" }, h("span", {}, `Track ${ti + 1} · ${total} levels`),
-            t === recommend && !claimed ? h("span", { class: "tbadge" }, done ? "In progress" : ti === 0 ? "Start here" : "Up next") : null),
+          h("div", { class: "tmeta" }, `Track ${ti + 1} · ${total} levels`),
           h("h3", {}, t.name),
           h("p", { class: "tfor" }, t.forWho),
-          h("p", { class: "ttopics" }, t.tagline),
-          h("div", { class: "lvl-dots", "aria-label": `${done} of ${total} levels done` }, t.idx.map((i, k) => {
-            const s = this.status(i), lv = LEVELS[i];
-            return h("span", { class: "lvl-dot" + (s ? " " + s.status : "") + (i === cur ? " cur" : ""), title: `${k + 1}. ${lv.title}` });
-          }), h("small", {}, `${done}/${total}`)),
-          h("div", { class: "tfoot" },
-            h("span", { class: "treward-mini", title: `${t.reward.badgeName} + ${GEAR[t.reward.gear].name} + ${t.reward.xp} XP` },
-              claimed ? "Reward earned" : `Reward: badge, Pip hat, +${t.reward.xp} XP`),
-            complete && !claimed
-              ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "Open reward")
-              : h("button", { class: "btn " + (t === recommend ? "btn-go" : ""), type: "button", onclick: go }, done === 0 ? "Start" : cur >= 0 ? "Continue" : "Open map")))));
+          h("details", { class: "ttopics" }, h("summary", {}, "What you'll learn"), h("p", {}, t.tagline)),
+          h("div", { class: "tprog" },
+            h("div", { class: "progress" }, h("i", { style: `width:${done / total * 100}%` })),
+            h("small", {}, `${done}/${total}`)),
+          complete && !claimed
+            ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "🎁 Open reward")
+            : h("button", { class: "btn " + (rec ? "btn-go" : ""), type: "button", onclick: go }, done === 0 ? "Start" : cur >= 0 ? "Continue" : "Open map"))));
     });
     root.append(grid);
 
-    // 3) secondary: daily challenge + playground
+    // ---- playground + trophies: two quiet strips ----
     const nDone = pgDone();
-    root.append(h("h2", { class: "home-sub" }, "More to do"),
-      h("div", { class: "home-more" },
-        this.dailyCard(),
-        h("article", { class: "card pg-mini" },
-          h("div", { class: "eyebrow" }, "Playground"),
-          h("h3", {}, "Ship a real app to a live URL"),
-          h("p", {}, "Write the Dockerfile and CI/CD yourself, deploy to the cloud. The page checks your work for real."),
-          h("div", { class: "pg-mini-foot" },
-            h("div", { class: "progress" }, h("i", { style: `width:${nDone / PG_MISSIONS.length * 100}%` })),
-            h("small", {}, `${nDone}/${PG_MISSIONS.length} missions`)),
-          h("a", { class: "btn", href: "#playground" }, nDone ? "Continue" : "Open Playground"))));
-
-    // 4) one quiet line to the trophy room
     const badges = Object.keys(Store.data.rewards).length, ach = Object.keys(Store.data.ach).length;
-    root.append(h("button", { class: "trophy-line", type: "button", onclick: () => this.openProfile() },
-      h("span", {}, `Trophy room · ${badges}/${TRACKS.length + 1} badges · ${ach}/${ACHIEVEMENTS.length} achievements`), h("b", {}, "Open →")));
+    const nMiss = QBank.mistakes().length, nStories = STORIES.filter(s => Store.data.stories?.[s.id]).length;
+    root.append(h("div", { class: "home-strips" },
+      h("button", { class: "strip strip-hot", type: "button", onclick: () => openPractice() },
+        h("span", { class: "strip-ic" }, "💪"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Practice"), h("small", {}, nMiss ? `${nMiss} mistake${nMiss === 1 ? "" : "s"} to review` : "Quick 5-question review")),
+        h("b", { class: "strip-go" }, "→")),
+      h("button", { class: "strip", type: "button", onclick: () => openStories() },
+        h("span", { class: "strip-ic" }, "📖"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Incident stories"), h("small", {}, `What would you do? · ${nStories}/${STORIES.length} solved`)),
+        h("b", { class: "strip-go" }, "→")),
+      h("a", { class: "strip", href: "#playground" },
+        h("span", { class: "strip-ic" }, "🧪"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Playground: ship a real app"), h("small", {}, `Dockerfile, CI/CD, live URL · ${nDone}/${PG_MISSIONS.length} missions`)),
+        h("b", { class: "strip-go" }, "→")),
+      h("button", { class: "strip", type: "button", onclick: () => this.openProfile() },
+        h("span", { class: "strip-ic" }, "🏆"),
+        h("span", { class: "strip-txt" }, h("b", {}, "Trophy room"), h("small", {}, `${badges}/${TRACKS.length + 1} badges · ${ach}/${ACHIEVEMENTS.length} achievements`)),
+        h("b", { class: "strip-go" }, "→"))));
+  },
+  openGoal() {
+    const cur = dayGoal();
+    openOverlay(h("div", { class: "card modal" },
+      h("div", { class: "eyebrow" }, "Daily goal"),
+      h("h2", {}, "How much a day?"),
+      h("p", {}, "Hit your goal to fill the ring. Learn anything at all to keep your streak going."),
+      h("div", { class: "goal-opts" }, DAY_GOALS.map(g => h("button", { class: "goal-opt" + (g.xp === cur ? " on" : ""), type: "button",
+        onclick: () => { Store.data.goal = g.xp; Store.save(); Sfx.play("pop"); closeOverlay(); this.renderHome(); toast(`Daily goal: ${g.name} (${g.xp} XP)`); } },
+        h("b", {}, g.name), h("span", {}, `${g.xp} XP`), h("small", {}, g.desc)))),
+      h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", onclick: closeOverlay }, "Keep it"))));
   },
   dailyCard() {
     const { day, i } = dailyPick(), q = DAILY_QS[i];
@@ -5790,9 +6536,10 @@ const App = {
     const box = h("div", { class: "daily-opts" });
     const note = h("p", { class: "daily-note" });
     const finish = ok => {
-      Store.data.daily = { day, ok }; if (ok) Store.data.xp += 30;
-      Store.save(); touchStreak(); this.renderStats();
-      ok ? (Sfx.play("good"), toast("Daily question done! +30 XP")) : Sfx.play("bad");
+      Store.data.daily = { day, ok };
+      addXp(ok ? 30 : 5); // trying still counts as learning something today
+      if (this.screen === "home") setTimeout(() => this.renderHome(), 2600);
+      ok ? (Sfx.play("good"), toast("Daily question done! +30 XP")) : (Sfx.play("bad"), toast("+5 XP for trying"));
       announceAchievements();
     };
     shuffle(q.options.map((tx, k) => ({ tx, k }))).forEach(o => {
@@ -5853,9 +6600,18 @@ const App = {
           h("div", { class: "progress" }, h("i", { style: `width:${Math.round(rk.pct * 100)}%` })),
           h("small", {}, rk.next ? `${rk.next.xp - xp} XP to ${rk.next.name}` : "Max rank!"))),
       h("div", { class: "profile-stats" },
-        [["Levels", `${gs.done}/${LEVELS.length}`], ["Stars", `${gs.stars}/${LEVELS.length * 3}`], ["Streak", `${Store.data.streak || 0} days`], ["Missions", `${pgDone()}/${PG_MISSIONS.length}`]]
+        [["Levels", `${gs.done}/${LEVELS.length}`], ["Stars", `${gs.stars}/${LEVELS.length * 3}`], ["Streak", `${liveStreak()} days`], ["Missions", `${pgDone()}/${PG_MISSIONS.length}`], ["Coins", `🪙 ${Store.data.coins || 0}`]]
           .map(([l, v]) => h("div", {}, h("b", {}, v), h("small", {}, l)))),
       h("h3", { class: "profile-h" }, "Badges"), shelf,
+      h("h3", { class: "profile-h" }, "Streak & monthly badges"),
+      h("div", { class: "mini-badges" },
+        MILESTONES.map(n => { const got = !!Store.data.milestones?.[n];
+          return h("span", { class: "mini-badge" + (got ? " got" : ""), title: got ? `${n}-day streak reached` : `Reach a ${n}-day streak` }, h("b", {}, got ? "🔥" : "🔒"), h("small", {}, `${n} days`)); }),
+        Object.keys(Store.data.monthly || {}).sort().map(ym => h("span", { class: "mini-badge got", title: `${monthName(ym)} challenge complete` }, h("b", {}, "🏅"), h("small", {}, `${monthName(ym).slice(0, 3)} ${ym.slice(2, 4)}`)))),
+      h("div", { class: "profile-tools" },
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openStats() }, "📊 Stats"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openAppSettings() }, "📲 App & reminders"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openBackup() }, "💾 Backup")),
       h("details", { class: "profile-more" }, h("summary", {}, `Achievements (${Object.keys(Store.data.ach).length}/${ACHIEVEMENTS.length})`), achList),
       h("details", { class: "profile-more" }, h("summary", {}, "All ranks"),
         h("ol", { class: "ranks" }, RANKS.map((r, i) => h("li", { class: i < rk.i ? "past" : i === rk.i ? "me" : "" },
@@ -5998,6 +6754,7 @@ const App = {
   },
   init() {
     Store.load();
+    applyFreezes();
     // drop progress from levels that no longer exist
     const ids = new Set(LEVELS.map(l => l.id));
     Object.keys(Store.data.levels).forEach(k => { if (!ids.has(k)) delete Store.data.levels[k]; });
@@ -6016,6 +6773,7 @@ const App = {
     let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (this.screen === "map") this.renderMap(); }, 150); });
     if (Store.data.lastTrack && trackById(Store.data.lastTrack)) this.track = trackById(Store.data.lastTrack);
     this.route();
+    syncReminderState(); eveningNudge();
   }
 };
 App.init();

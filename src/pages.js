@@ -622,7 +622,7 @@ function renderPlaybook() {
     const s = PLAYBOOK[k];
     done[s.id] = true; savePbSteps(done); Sfx.play("good");
     if (!Store.data.pbXp) Store.data.pbXp = {};
-    if (!Store.data.pbXp[s.id]) { Store.data.pbXp[s.id] = 1; Store.data.xp += 20; Store.save(); App.renderStats(); toast(`Step ${k} done! +20 XP`); }
+    if (!Store.data.pbXp[s.id]) { Store.data.pbXp[s.id] = 1; addXp(20); toast(`Step ${k} done! +20 XP`); }
     if (nDone() === PLAYBOOK.length) { Confetti.fire(); Sfx.play("win"); toast("You finished the whole Playbook!"); }
     const nx = PLAYBOOK.findIndex((x, j) => j > k && !done[x.id]);
     if (nx >= 0) go(nx); else { st.tab = "check"; st.open = -1; paintAll(); }

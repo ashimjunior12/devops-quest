@@ -10,6 +10,12 @@ A cartoon web game that teaches DevOps in plain English. You follow one project,
 - **Rewards.** Each finished track opens a reward chest: a badge, new gear for Pip, bonus XP, a title and a downloadable PNG certificate. You also get XP ranks (Intern → DevOps Legend), answer combos, a daily streak, 8 achievements and a trophy room.
 - **🧪 Playground.** A real project (`playground/starter`, a zero-dependency Node app with tests). You build the Dockerfile, GitHub Actions CI/CD and cloud setup yourself, and deploy it to Render, Google Cloud Run or your own server. The page checks your work for real: it reads your public repo through the GitHub API (Dockerfile lint, workflow, CI results, a red PR) and calls your live `/health` URL. The last check confirms that a `git push` redeployed the newest commit automatically. Reference solutions are in `playground/solution`.
 - **📘 Deploy Playbook** and a **📖 Glossary**.
+- **Daily habit (like Duolingo).** The home screen shows whether you learned something today, a daily XP goal ring (Casual/Regular/Serious), a 7-day streak strip, 3 daily quests with a bonus chest, and a monthly challenge badge.
+- **Streaks that matter.** Streak freezes 🧊 (bought with coins 🪙 earned from new levels, quest chests, stories and milestones) save your streak if you miss a day. Milestones at 3, 7, 14, 30, 50, 100 and 365 days.
+- **💪 Practice + mistakes notebook.** Every quiz question you get wrong is saved. Practice runs 5-question reviews, mistakes first; a question leaves the notebook after 2 right answers.
+- **📖 Incident stories.** Short "what would you do?" scenarios: a 3 AM outage, a full disk, a leaked secret.
+- **📊 Stats.** XP per day, a 12-week learning calendar, totals. **💾 Backup codes** move progress between devices.
+- **📲 Installable app.** Manifest + service worker (`public/`): works offline, and can send evening streak reminders (background reminders need an installed app in Chrome/Edge).
 
 ## Run it
 - Just open `index.html` in a browser, or
@@ -18,8 +24,8 @@ A cartoon web game that teaches DevOps in plain English. You follow one project,
 ## Edit it
 - Lessons and games: `src/levels-act1..4.js` and `src/levels-pro.js` (the new Pro levels and the two bosses).
 - Which level is in which track, and each track's rewards: `src/tracks.js`.
-- Ranks, achievements, chests and certificates: `src/rewards.js`. Playground missions and checks: `src/playground.js`.
-- After any change, run `python3 build.py`. It embeds `playground/` into the page and writes `index.html` (a full web page) and `dist/devops-quest.html` (for publishing).
+- Ranks, achievements, chests, certificates, streaks, daily goal and quests: `src/rewards.js`. Practice, freezes, milestones, stories, stats, backup and reminders: `src/extras.js`. Playground missions and checks: `src/playground.js`.
+- After any change, run `python3 build.py`. It embeds `playground/` into the page and writes `index.html` (a full web page), `dist/devops-quest.html` (for publishing) and `_site/` (the page plus the app files in `public/`; this is what gets hosted).
 
 Progress is saved in the browser's localStorage. Older saves still work: finished levels stay finished.
 
@@ -30,7 +36,7 @@ Progress is saved in the browser's localStorage. Older saves still work: finishe
 
 ## Hosting (Cloudflare Pages)
 Every push to `main` runs `.github/workflows/deploy.yml`: it tests the Playground starter app, builds the page from `src/`,
-checks that the page's JavaScript is valid, and uploads only the built page to Cloudflare Pages with `wrangler`.
+checks that the page's JavaScript is valid, and uploads only `_site/` (the built page and app files) to Cloudflare Pages with `wrangler`.
 Pull requests run the same checks without deploying. The repo can stay private.
 
 One-time setup: add two repo secrets, `CLOUDFLARE_API_TOKEN` (permission: Account › Cloudflare Pages › Edit) and
