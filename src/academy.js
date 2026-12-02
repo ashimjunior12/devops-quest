@@ -218,6 +218,9 @@ const Academy = {
     } else { this.print(lines); finish(); }
   },
   after() {
+    const pg = this.w.pager || []; this.prog.pagerSeen = Math.min(this.prog.pagerSeen ?? pg.length, pg.length);
+    for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1m📟 PAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32m📟 RESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`📟 ${e.name}: ${e.summary}`); } }
+    this.prog.pagerSeen = pg.length;
     this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
     this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
   },
@@ -406,7 +409,7 @@ const Academy = {
     this.stopTimer();
     this.timer = setInterval(() => {
       if (App.screen !== "academy" || !this.cur || this.busy || !$("#overlay").hidden || document.hidden) return;
-      Sim.tick(this.w, 1); this.evaluate(); if (!this.anims) { this.renderViews(); this.animateFx(); } this.save();
+      Sim.tick(this.w, 1); this.evaluate(); if ((this.w.pager || []).length > (this.prog.pagerSeen || 0)) this.after(); else if (!this.anims) { this.renderViews(); this.animateFx(); } this.save();
       this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
     }, 2000);
   },

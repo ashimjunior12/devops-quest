@@ -249,7 +249,7 @@ K.describe = (x, c, o) => {
 /* ---------- kubectl ---------- */
 K.findPod = (c, ns, ref) => { if (!ref) return null; const [t, n] = ref.includes("/") ? ref.split("/") : ["pod", ref]; const kind = K.kinds[t]; if (kind === "Pod") return K.get(c, "Pod", ns, n); const d = K.get(c, kind, ns, n); if (!d) return null; return K.list(c, "Pod", ns).filter(p => K.match(d.spec.selector.matchLabels || d.spec.selector, p.metadata.labels)).sort((a, b) => K.ready(b) - K.ready(a))[0] || null; };
 Sim.cmds.kubectl = (x, a) => {
-  const w = x.w; const [f, ops] = flags(a, "n: namespace: o: output: f: filename: l: selector: c: container: image: replicas: port: target-port: type: from-literal: tail: name: docker-server: docker-username: docker-password: p: patch: to-revision:"); const ns = f.n || f.namespace || "default"; f.n = ns; f.o = f.o || f.output; const file = f.f || f.filename; f.A = f.A || f["all-namespaces"];
+  const w = x.w; const [f, ops] = flags(a, "dry-run: n: namespace: o: output: f: filename: l: selector: c: container: image: replicas: port: target-port: type: from-literal: tail: name: docker-server: docker-username: docker-password: p: patch: to-revision:"); const ns = f.n || f.namespace || "default"; f.n = ns; f.o = f.o || f.output; const file = f.f || f.filename; f.A = f.A || f["all-namespaces"];
   const verb = ops[0];
   if (!verb) { x.print("kubectl controls the Kubernetes cluster manager.\n\nBasic Commands:\n  create, expose, run, set, get, explain, edit, delete\nDeploy Commands:\n  rollout, scale, autoscale\nTroubleshooting:\n  describe, logs, attach, exec, port-forward, top\nAdvanced:\n  apply, patch"); return 0; }
   if (verb === "version") { x.print(`Client Version: v1.31.2\nKustomize Version: v5.4.2${K.cur(w) ? "\nServer Version: v1.31.2" : ""}`); return 0; }
@@ -332,6 +332,14 @@ Sim.cmds.kubectl = (x, a) => {
   }
 };
 K.create = (x, c, ops, f, ns) => {
+  if (f["dry-run"]) { // build the object, print it, change nothing (pipe into kubectl apply -f -)
+    const tmp = { ...c, objs: {}, svcNext: c.svcNext }; ["Namespace/" + "/" + ns].forEach(() => (tmp.objs[K.key("Namespace", "", ns)] = { kind: "Namespace", metadata: { name: ns } }));
+    const sub = { ...x, outBuf: [], errBuf: [], print(s) { this.outBuf.push(s); }, error(s) { this.errBuf.push(s); } }; const code = K.create(sub, tmp, ops, { ...f, "dry-run": false }, ns);
+    if (code) { x.errBuf.push(...sub.errBuf); return code; }
+    const o = Object.values(tmp.objs).find(z => z.kind !== "Namespace"); const copy = JSON.parse(JSON.stringify(o)); delete copy.metadata.uid; delete copy.metadata.creationTimestamp; delete copy.status;
+    if (f.o === "yaml") x.print(K.toYaml(copy)); else if (f.o === "json") x.print(JSON.stringify(copy, null, 2)); else x.print(sub.outBuf.join("\n").replace(/ created$/, " created (dry run)"));
+    return 0;
+  }
   const w = x.w; const [what, name] = ops;
   if (what === "namespace" || what === "ns") { const r = K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name } }); if (/unchanged|configured/.test(r.out)) { x.error(`Error from server (AlreadyExists): namespaces "${name}" already exists`); return 1; } x.print(`namespace/${name} created`); return 0; }
   if (what === "deployment" || what === "deploy") { if (!f.image) { x.error("error: required flag(s) \"image\" not set"); return 1; } const cn = f.image.split("/").pop().split(":")[0].replace(/[^a-z0-9-]/g, "-"); const r = K.applyObj(w, c, { apiVersion: "apps/v1", kind: "Deployment", metadata: { name, namespace: ns, labels: { app: name } }, spec: { replicas: Number(f.replicas || 1), selector: { matchLabels: { app: name } }, template: { metadata: { labels: { app: name } }, spec: { containers: [{ name: cn, image: f.image, ...(f.port ? { ports: [{ containerPort: Number(f.port) }] } : {}) }] } } } }, ns); if (/unchanged|configured/.test(r.out)) { x.error(`error: failed to create deployment: deployments.apps "${name}" already exists`); return 1; } x.print(`deployment.apps/${name} created`); return 0; }

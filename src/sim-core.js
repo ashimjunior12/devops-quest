@@ -136,7 +136,7 @@ Sim.newWorld = (seed = 42) => {
   Sim.addUser(w, lap, "dev", { groups: ["sudo", "docker"] });
   for (const [p, c] of Object.entries(Sim.catshopFiles())) FS.write(lap, "/home/dev/catshop/" + p, c, { o: "dev" });
   FS.mkdir(lap, "/home/dev/.ssh", { o: "dev", m: 0o700 });
-  ["git", "curl", "docker", "openssh-client", "dnsutils", "terraform", "kubectl", "kind", "helm", "ansible", "awscli", "gh", "trivy", "jq", "nodejs"].forEach(p => (lap.pkgs[p] = true));
+  ["git", "curl", "docker", "openssh-client", "dnsutils", "terraform", "kubectl", "kind", "helm", "ansible", "awscli", "gh", "trivy", "jq", "nodejs", "promtool", "amtool", "logcli", "hey"].forEach(p => (lap.pkgs[p] = true));
   w.sess = { stack: [{ host: "laptop", user: "dev", cwd: "/home/dev", env: { HOME: "/home/dev", USER: "dev", PATH: "/usr/local/bin:/usr/bin:/bin", SHELL: "/bin/bash" } }], hist: [] };
   Sim.tickers.filter(t => t.init).forEach(t => t.init(w));
   return w;

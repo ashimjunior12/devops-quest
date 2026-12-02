@@ -39,6 +39,9 @@ jobs:
         working-directory: playground/starter
         run: npm test
 
+      - name: Test the Academy simulator (every mission's solution, in fresh worlds and in order)
+        run: node --test tests/academy.test.js
+
       - name: Build the page
         run: python3 build.py
 

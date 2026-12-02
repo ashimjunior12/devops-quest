@@ -1613,7 +1613,7 @@ body[data-wide="1"] #app{max-width:1480px}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-02 18:55</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-02 19:03</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -1920,7 +1920,7 @@ Sim.newWorld = (seed = 42) => {
   Sim.addUser(w, lap, "dev", { groups: ["sudo", "docker"] });
   for (const [p, c] of Object.entries(Sim.catshopFiles())) FS.write(lap, "/home/dev/catshop/" + p, c, { o: "dev" });
   FS.mkdir(lap, "/home/dev/.ssh", { o: "dev", m: 0o700 });
-  ["git", "curl", "docker", "openssh-client", "dnsutils", "terraform", "kubectl", "kind", "helm", "ansible", "awscli", "gh", "trivy", "jq", "nodejs"].forEach(p => (lap.pkgs[p] = true));
+  ["git", "curl", "docker", "openssh-client", "dnsutils", "terraform", "kubectl", "kind", "helm", "ansible", "awscli", "gh", "trivy", "jq", "nodejs", "promtool", "amtool", "logcli", "hey"].forEach(p => (lap.pkgs[p] = true));
   w.sess = { stack: [{ host: "laptop", user: "dev", cwd: "/home/dev", env: { HOME: "/home/dev", USER: "dev", PATH: "/usr/local/bin:/usr/bin:/bin", SHELL: "/bin/bash" } }], hist: [] };
   Sim.tickers.filter(t => t.init).forEach(t => t.init(w));
   return w;
@@ -3851,7 +3851,7 @@ Net.handlers.app = (w, h, p, req) => {
     if (!url) r = json(500, { error: "DATABASE_URL is not set" });
     else { const db = Sim.db && Sim.db.connect(w, h, url); r = db && db.ok ? (db.db.tables.orders ? json(200, { orders: db.db.tables.orders.rows.map(rw => ({ id: rw[0], item: rw[1], qty: rw[2] })) }) : json(500, { error: 'relation "orders" does not exist' })) : json(500, { error: db ? db.err : "database unreachable" }); if (db && !db.ok && Sim.appLog) Sim.appLog(w, h, p, "error", "db connect failed", { err: db ? db.err : "?" }); }
   }
-  else if (path === "/metrics" && (a.metrics || a.version !== "dev")) r = resp(200, Sim.obs ? Sim.obs.metricsText(w, p) : "# no metrics\n", "text/plain; version=0.0.4");
+  else if (path === "/metrics") r = resp(200, Sim.obs ? Sim.obs.metricsText(w, p) : "# no metrics\n", "text/plain; version=0.0.4");
   else r = resp(404, "Not found");
   if (r.status >= 500) p.errs = (p.errs || 0) + 1;
   Sim.appLog && Sim.appLog(w, h, p, r.status >= 500 ? "error" : "info", "request", { method: req.method, path, status: r.status, ms: 4 + (a.slow || 0) + Sim.int(w, 0, 8) });
@@ -6822,7 +6822,7 @@ K.describe = (x, c, o) => {
 /* ---------- kubectl ---------- */
 K.findPod = (c, ns, ref) => { if (!ref) return null; const [t, n] = ref.includes("/") ? ref.split("/") : ["pod", ref]; const kind = K.kinds[t]; if (kind === "Pod") return K.get(c, "Pod", ns, n); const d = K.get(c, kind, ns, n); if (!d) return null; return K.list(c, "Pod", ns).filter(p => K.match(d.spec.selector.matchLabels || d.spec.selector, p.metadata.labels)).sort((a, b) => K.ready(b) - K.ready(a))[0] || null; };
 Sim.cmds.kubectl = (x, a) => {
-  const w = x.w; const [f, ops] = flags(a, "n: namespace: o: output: f: filename: l: selector: c: container: image: replicas: port: target-port: type: from-literal: tail: name: docker-server: docker-username: docker-password: p: patch: to-revision:"); const ns = f.n || f.namespace || "default"; f.n = ns; f.o = f.o || f.output; const file = f.f || f.filename; f.A = f.A || f["all-namespaces"];
+  const w = x.w; const [f, ops] = flags(a, "dry-run: n: namespace: o: output: f: filename: l: selector: c: container: image: replicas: port: target-port: type: from-literal: tail: name: docker-server: docker-username: docker-password: p: patch: to-revision:"); const ns = f.n || f.namespace || "default"; f.n = ns; f.o = f.o || f.output; const file = f.f || f.filename; f.A = f.A || f["all-namespaces"];
   const verb = ops[0];
   if (!verb) { x.print("kubectl controls the Kubernetes cluster manager.\n\nBasic Commands:\n  create, expose, run, set, get, explain, edit, delete\nDeploy Commands:\n  rollout, scale, autoscale\nTroubleshooting:\n  describe, logs, attach, exec, port-forward, top\nAdvanced:\n  apply, patch"); return 0; }
   if (verb === "version") { x.print(`Client Version: v1.31.2\nKustomize Version: v5.4.2${K.cur(w) ? "\nServer Version: v1.31.2" : ""}`); return 0; }
@@ -6905,6 +6905,14 @@ Sim.cmds.kubectl = (x, a) => {
   }
 };
 K.create = (x, c, ops, f, ns) => {
+  if (f["dry-run"]) { // build the object, print it, change nothing (pipe into kubectl apply -f -)
+    const tmp = { ...c, objs: {}, svcNext: c.svcNext }; ["Namespace/" + "/" + ns].forEach(() => (tmp.objs[K.key("Namespace", "", ns)] = { kind: "Namespace", metadata: { name: ns } }));
+    const sub = { ...x, outBuf: [], errBuf: [], print(s) { this.outBuf.push(s); }, error(s) { this.errBuf.push(s); } }; const code = K.create(sub, tmp, ops, { ...f, "dry-run": false }, ns);
+    if (code) { x.errBuf.push(...sub.errBuf); return code; }
+    const o = Object.values(tmp.objs).find(z => z.kind !== "Namespace"); const copy = JSON.parse(JSON.stringify(o)); delete copy.metadata.uid; delete copy.metadata.creationTimestamp; delete copy.status;
+    if (f.o === "yaml") x.print(K.toYaml(copy)); else if (f.o === "json") x.print(JSON.stringify(copy, null, 2)); else x.print(sub.outBuf.join("\n").replace(/ created$/, " created (dry run)"));
+    return 0;
+  }
   const w = x.w; const [what, name] = ops;
   if (what === "namespace" || what === "ns") { const r = K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name } }); if (/unchanged|configured/.test(r.out)) { x.error(`Error from server (AlreadyExists): namespaces "${name}" already exists`); return 1; } x.print(`namespace/${name} created`); return 0; }
   if (what === "deployment" || what === "deploy") { if (!f.image) { x.error("error: required flag(s) \"image\" not set"); return 1; } const cn = f.image.split("/").pop().split(":")[0].replace(/[^a-z0-9-]/g, "-"); const r = K.applyObj(w, c, { apiVersion: "apps/v1", kind: "Deployment", metadata: { name, namespace: ns, labels: { app: name } }, spec: { replicas: Number(f.replicas || 1), selector: { matchLabels: { app: name } }, template: { metadata: { labels: { app: name } }, spec: { containers: [{ name: cn, image: f.image, ...(f.port ? { ports: [{ containerPort: Number(f.port) }] } : {}) }] } } } }, ns); if (/unchanged|configured/.test(r.out)) { x.error(`error: failed to create deployment: deployments.apps "${name}" already exists`); return 1; } x.print(`deployment.apps/${name} created`); return 0; }
@@ -7086,6 +7094,277 @@ Sim.awsExtra = Object.assign(Sim.awsExtra || {}, {
   "eks update-kubeconfig": (x, f) => { const name = f.name; const c = K.ensure(x.w).clusters[name]; if (!c || c.type !== "eks") Sim.die(254, `\nAn error occurred (ResourceNotFoundException) when calling the DescribeCluster operation: No cluster found for name: ${name}.`); const ctx = `arn:aws:eks:${REGION}:${ACCOUNT}:cluster/${name}`; K.ensure(x.w).contexts[ctx] = name; K.ensure(x.w).ctx = ctx; x.print(`Added new context ${ctx} to /home/dev/.kube/config`); return 0; },
   "eks list-clusters": (x, f) => AWS.out(x, { clusters: Object.values(K.ensure(x.w).clusters).filter(c => c.type === "eks").map(c => c.name) }, f)
 });
+
+/* ===================== Academy simulator: observability (+ game-day helpers) =====================
+   Prometheus scrapes /metrics over the simulated network, evaluates PromQL and alert rules, and sends
+   firing alerts to Alertmanager, which pages you. Promtail ships container logs to Loki; logcli queries them. */
+const O = Sim.obs;
+// app metrics: every request the app serves is counted (see Net.handlers.app)
+const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1];
+O.record = (p, path, status, ms) => {
+  const m = p.m = p.m || { req: {}, b: BUCKETS.map(() => 0), inf: 0, sum: 0, n: 0, start: p.start || 0 };
+  const route = /^\/(health|metrics|api\/toys|api\/orders)?$/.test(path) ? path : "other"; const k = `GET|${route}|${status}`; m.req[k] = (m.req[k] || 0) + 1;
+  const s = ms / 1000; BUCKETS.forEach((b, i) => { if (s <= b) m.b[i]++; }); m.inf++; m.sum += s; m.n++;
+};
+O.metricsText = (w, p) => {
+  const m = p.m || { req: {}, b: BUCKETS.map(() => 0), inf: 0, sum: 0, n: 0 };
+  const lines = ["# HELP http_requests_total Total HTTP requests served.", "# TYPE http_requests_total counter"];
+  for (const [k, v] of Object.entries(m.req)) { const [method, route, status] = k.split("|"); lines.push(`http_requests_total{method="${method}",route="${route}",status="${status}"} ${v}`); }
+  lines.push("# HELP http_request_duration_seconds How long requests took.", "# TYPE http_request_duration_seconds histogram");
+  BUCKETS.forEach((b, i) => lines.push(`http_request_duration_seconds_bucket{le="${b}"} ${m.b[i]}`));
+  lines.push(`http_request_duration_seconds_bucket{le="+Inf"} ${m.inf}`, `http_request_duration_seconds_sum ${m.sum.toFixed(4)}`, `http_request_duration_seconds_count ${m.n}`);
+  lines.push("# TYPE process_uptime_seconds gauge", `process_uptime_seconds ${(w.tick - (p.start || 0)) * 2}`, "# TYPE nodejs_heap_used_bytes gauge", `nodejs_heap_used_bytes ${28000000 + (m.n % 1000) * 900}`);
+  return lines.join("\n") + "\n";
+};
+// structured app logs go to the right place: container logs, or the systemd journal
+Sim.appLog = (w, h, p, level, msg, extra = {}) => {
+  if (!h) return; const line = JSON.stringify({ time: Sim.iso(Sim.now(w)), level, msg, ...extra });
+  if (h.kind === "ctr") Sim.docker.log(w, h, line); else if (h.journal && p.unit) Sim.jlog(w, h, p.unit, line, level === "error" ? 3 : 6);
+};
+// the request handler records metrics (wrap it once)
+{ const appH = Net.handlers.app; Net.handlers.app = (w, h, p, req) => { if (h && h.disk && h.kind !== "ctr" && Sim.diskUsed(h) >= h.disk.total && req.path !== "/health") { const r = resp(500, JSON.stringify({ error: "ENOSPC: no space left on device, write" }), "application/json"); Sim.appLog(w, h, p, "error", "write failed", { err: "ENOSPC: no space left on device" }); O.record(p, req.path.split("?")[0], 500, 3); return r; } const r = appH(w, h, p, req); O.record(p, req.path.split("?")[0], r.status, 4 + (p.app.slow || 0) + Sim.int(w, 0, 18) + (r.status >= 500 ? 40 : 0)); return r; }; }
+
+/* ---------- images + containers ---------- */
+Object.assign(Sim.docker.bases, {
+  "prom/prometheus:v2.55.1": { size: 286, distro: "busybox", users: ["root", "nobody"], tools: ["sh", "wget", "promtool"], vulns: [0, 0, 1, 2], digest: "p255", kind: "prometheus", expose: [9090] },
+  "prom/alertmanager:v0.27.0": { size: 71, distro: "busybox", users: ["root", "nobody"], tools: ["sh", "wget", "amtool"], vulns: [0, 0, 0, 1], digest: "a027", kind: "alertmanager", expose: [9093] },
+  "grafana/loki:3.3.0": { size: 112, distro: "alpine", users: ["root", "loki"], tools: ["sh", "wget"], vulns: [0, 0, 1, 1], digest: "l330", kind: "loki", expose: [3100] },
+  "grafana/promtail:3.3.0": { size: 190, distro: "debian", users: ["root"], tools: ["sh"], vulns: [0, 1, 3, 6], digest: "t330", kind: "promtail", expose: [9080] },
+  "grafana/grafana:11.3.1": { size: 460, distro: "alpine", users: ["root", "grafana"], tools: ["sh", "wget"], vulns: [0, 1, 4, 9], digest: "g113", kind: "grafana", expose: [3000] }
+});
+["prom/prometheus", "prom/alertmanager", "grafana/loki", "grafana/promtail", "grafana/grafana"].forEach(n => { const full = Object.keys(Sim.docker.bases).find(k => k.startsWith(n + ":")); Sim.docker.bases[n] = { alias: full }; Sim.docker.bases[n + ":latest"] = { alias: full }; });
+Sim.docker.readMount = (w, c, path) => { const m = (c.mounts || []).find(mm => mm.bind && (mm.target === path || path.startsWith(mm.target + "/"))); const dh = w.hosts[c.dockerHost]; if (m && dh) { const v = FS.read(dh, m.target === path ? m.bind : Sim.norm(m.bind + path.slice(m.target.length))); if (v != null) return v; } return FS.read(c, path); };
+O.load = (w, c) => {
+  const kind = c.obsKind;
+  if (kind === "prometheus") {
+    const y = Parse.yaml(Sim.docker.readMount(w, c, "/etc/prometheus/prometheus.yml") || ""); if (!y.ok) return { err: `ts=${Sim.iso(Sim.now(w))} level=ERROR caller=main.go:1034 msg="Error loading config (--config.file=/etc/prometheus/prometheus.yml)" err="parsing YAML file /etc/prometheus/prometheus.yml: yaml: line ${y.line}: ${y.error}"` };
+    const cfg = y.value || {}; const rules = [];
+    for (const rf of [].concat(cfg.rule_files || [])) { const p = rf.startsWith("/") ? rf : "/etc/prometheus/" + rf; const t = Sim.docker.readMount(w, c, p); if (t == null) return { err: `level=ERROR msg="Error loading rule file" file=${p} err="open ${p}: no such file or directory"` }; const ry = Parse.yaml(t); if (!ry.ok) return { err: `level=ERROR msg="loading groups failed" file=${p} err="yaml: line ${ry.line}: ${ry.error}"` }; for (const g of (ry.value || {}).groups || []) for (const r of g.rules || []) { if (r.alert) { const pe = O.parse(String(r.expr)); if (pe.err) return { err: `level=ERROR msg="loading groups failed" err="${p}: group "${g.name}", rule ${rules.length + 1}, "${r.alert}": could not parse expression: ${pe.err}"` }; rules.push({ ...r, ast: pe.ast, forTicks: Math.round(Sim.docker.secs(r.for || "0s") / 2) }); } } }
+    for (const sc of cfg.scrape_configs || []) if (!sc.job_name) return { err: `level=ERROR msg="Error loading config" err="parsing YAML file: job_name is empty"` };
+    return { cfg, rules };
+  }
+  if (kind === "alertmanager") { const y = Parse.yaml(Sim.docker.readMount(w, c, "/etc/alertmanager/alertmanager.yml") || ""); if (!y.ok || !y.value || !y.value.route) return { err: `level=error component=configuration msg="Loading configuration file failed" file=/etc/alertmanager/alertmanager.yml err="${y.ok ? "no route provided in config" : `yaml: line ${y.line}: ${y.error}`}"` }; return { cfg: y.value }; }
+  if (kind === "promtail") { const y = Parse.yaml(Sim.docker.readMount(w, c, "/etc/promtail/config.yml") || ""); if (!y.ok || !y.value) return { err: `level=error msg="error loading config file" err="${y.ok ? "empty config" : `yaml: line ${y.line}: ${y.error}`}"` }; return { cfg: y.value }; }
+  return { cfg: {} };
+};
+Sim.obsStart = (w, h, c, img) => {
+  c.obsKind = img.kind; const L = O.load(w, c);
+  if (L.err) return { exit: true, code: 1, logs: [L.err] };
+  const st = c.obs = { cfg: L.cfg, rules: L.rules || [], series: {}, alerts: {}, am: { alerts: {}, silences: [] }, loki: {}, cursor: {}, next: 0 };
+  const port = img.expose[0];
+  const logs = { prometheus: [`ts=${Sim.iso(Sim.now(w))} level=INFO source=main.go:1269 msg="Server is ready to receive web requests."`, `ts=${Sim.iso(Sim.now(w))} level=INFO msg="Completed loading of configuration file" filename=/etc/prometheus/prometheus.yml`], alertmanager: [`ts=${Sim.iso(Sim.now(w))} level=info msg="Listening on" address=[::]:9093`], loki: ["level=info msg=\"Loki started\""], promtail: [`level=info msg="Starting Promtail" version=3.3.0`], grafana: ["logger=http.server msg=\"HTTP Server Listen\" address=[::]:3000"] }[img.kind] || [];
+  return { proc: { cmd: { prometheus: "/bin/prometheus --config.file=/etc/prometheus/prometheus.yml", alertmanager: "/bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml", loki: "/usr/bin/loki -config.file=/etc/loki/local-config.yaml", promtail: "/usr/bin/promtail -config.file=/etc/promtail/config.yml", grafana: "grafana server" }[img.kind], kind: img.kind, listen: [{ port, addr: "0.0.0.0" }] }, logs };
+};
+{ const mp = Sim.docker.mainProc; Sim.docker.mainProc = (w, h, c, img) => (["prometheus", "alertmanager", "loki", "promtail", "grafana"].includes(img.kind) && !c.cmdOverride ? Sim.obsStart(w, h, c, img) : mp(w, h, c, img)); }
+
+/* ---------- PromQL (a useful subset) ---------- */
+O.parse = src => {
+  const T = []; const re = /\s*(?:(\d+(?:\.\d+)?(?:ms|s|m|h|d)(?![\w.]))|(\d+(?:\.\d+)?(?:e[+-]?\d+)?)|("(?:[^"\\]|\\.)*"|'[^']*')|([A-Za-z_:][\w:]*)|(=~|!~|!=|==|>=|<=|[-+*/%^(){}\[\],=<>]))/y; let m; re.lastIndex = 0;
+  while (re.lastIndex < src.length && (m = re.exec(src))) { if (m[1]) T.push({ d: m[1] }); else if (m[2]) T.push({ n: Number(m[2]) }); else if (m[3]) T.push({ s: m[3].slice(1, -1) }); else if (m[4]) T.push({ id: m[4] }); else if (m[5]) T.push({ op: m[5] }); }
+  if (src.slice(re.lastIndex).trim()) return { err: `1:${re.lastIndex + 1}: parse error: unexpected character: '${src.slice(re.lastIndex).trim()[0]}'` };
+  let i = 0; const peek = () => T[i], eat = v => { const t = T[i]; if (!t || (v && t.op !== v && t.id !== v)) throw new Error(`unexpected ${t ? t.op || t.id || t.s || t.n : "end of input"}${v ? `, expected "${v}"` : ""}`); i++; return t; };
+  const AGG = ["sum", "avg", "max", "min", "count"], FN = ["rate", "irate", "increase", "histogram_quantile", "abs", "round", "absent", "avg_over_time", "max_over_time"];
+  const labels = () => { const out = []; eat("("); while (peek() && peek().op !== ")") { out.push(eat().id); if (peek() && peek().op === ",") i++; } eat(")"); return out; };
+  const prec = { "or": 1, "and": 2, "unless": 2, "==": 3, "!=": 3, ">": 3, "<": 3, ">=": 3, "<=": 3, "+": 4, "-": 4, "*": 5, "/": 5, "%": 5, "^": 6 };
+  const primary = () => {
+    const t = peek(); if (!t) throw new Error("unexpected end of input");
+    if (t.n !== undefined) { i++; return { num: t.n }; }
+    if (t.op === "(") { i++; const e = expr(0); eat(")"); return e; }
+    if (t.op === "-") { i++; return { bin: "*", l: { num: -1 }, r: primary() }; }
+    if (t.id && AGG.includes(t.id)) { i++; let by = null, without = false; if (peek() && (peek().id === "by" || peek().id === "without")) { without = peek().id === "without"; i++; by = labels(); } eat("("); const e = expr(0); eat(")"); if (!by && peek() && (peek().id === "by" || peek().id === "without")) { without = peek().id === "without"; i++; by = labels(); } return { agg: t.id, by: by || [], without, e }; }
+    if (t.id && FN.includes(t.id) && T[i + 1] && T[i + 1].op === "(") { i++; eat("("); const args = []; while (peek() && peek().op !== ")") { args.push(expr(0)); if (peek() && peek().op === ",") i++; } eat(")"); return { fn: t.id, args }; }
+    if (t.id || t.op === "{") {
+      let name = null; if (t.id) { name = t.id; i++; } const ms = [];
+      if (peek() && peek().op === "{") { i++; while (peek() && peek().op !== "}") { const k = eat().id; const op = eat().op; const v = eat().s; ms.push({ k, op, v }); if (peek() && peek().op === ",") i++; } eat("}"); }
+      let range = null; if (peek() && peek().op === "[") { i++; range = Sim.docker.secs(eat().d); eat("]"); }
+      return { sel: name, ms, range };
+    }
+    throw new Error(`unexpected ${t.op || t.s}`);
+  };
+  const expr = minP => { let l = primary(); for (;;) { const t = peek(); const op = t && (t.op || (["and", "or", "unless"].includes(t.id) ? t.id : null)); if (!op || !prec[op] || prec[op] < minP) return l; i++; if (peek() && peek().id === "bool") i++; const r = expr(prec[op] + 1); l = { bin: op, l, r }; } };
+  try { const ast = expr(0); if (i < T.length) throw new Error(`unexpected ${T[i].op || T[i].id || T[i].n}`); return { ast }; } catch (e) { return { err: e.message }; }
+};
+const lkey = l => Object.keys(l).filter(k => k !== "__name__").sort().map(k => `${k}="${l[k]}"`).join(",");
+O.eval = (st, ast, now) => {
+  const selSeries = n => Object.values(st.series).filter(s => (!n.sel || s.labels.__name__ === n.sel) && n.ms.every(m => { const v = s.labels[m.k] ?? ""; return m.op === "=" ? v === m.v : m.op === "!=" ? v !== m.v : m.op === "=~" ? new RegExp("^(?:" + m.v + ")$").test(v) : !new RegExp("^(?:" + m.v + ")$").test(v); }));
+  const ev = n => {
+    if (n.num !== undefined) return { scalar: n.num };
+    if (n.sel !== undefined) { if (n.range) return { range: selSeries(n).map(s => ({ labels: s.labels, pts: s.samples.filter(([t]) => t > now - n.range / 2 && t <= now) })).filter(r => r.pts.length) }; return { vec: selSeries(n).map(s => { const last = s.samples[s.samples.length - 1]; return last && now - last[0] < 150 ? { labels: s.labels, v: last[1] } : null; }).filter(Boolean) }; }
+    if (n.fn) {
+      const a = n.args.map(ev);
+      if (["rate", "irate", "increase"].includes(n.fn)) { const r = a[0].range; if (!r) throw new Error(`expected type range vector in call to function "${n.fn}", got instant vector`); return { vec: r.filter(x => x.pts.length >= 2).map(x => { let inc = 0; const P = n.fn === "irate" ? x.pts.slice(-2) : x.pts; for (let k = 1; k < P.length; k++) inc += P[k][1] >= P[k - 1][1] ? P[k][1] - P[k - 1][1] : P[k][1]; const secs = (P[P.length - 1][0] - P[0][0]) * 2 || 1; const lbl = { ...x.labels }; delete lbl.__name__; return { labels: lbl, v: n.fn === "increase" ? inc * (n.args[0].range / secs) : inc / secs }; }) }; }
+      if (n.fn === "avg_over_time" || n.fn === "max_over_time") return { vec: a[0].range.map(x => { const lbl = { ...x.labels }; delete lbl.__name__; const vs = x.pts.map(p => p[1]); return { labels: lbl, v: n.fn === "avg_over_time" ? vs.reduce((s, v) => s + v, 0) / vs.length : Math.max(...vs) }; }) };
+      if (n.fn === "histogram_quantile") { const q = a[0].scalar, groups = {}; for (const s of a[1].vec) { const lb = { ...s.labels }; const le = lb.le; delete lb.le; const k = lkey(lb); (groups[k] = groups[k] || { labels: lb, b: [] }).b.push([le === "+Inf" ? Infinity : Number(le), s.v]); } return { vec: Object.values(groups).map(g => { const b = g.b.sort((x, y) => x[0] - y[0]); const tot = b[b.length - 1][1]; if (!tot) return { labels: g.labels, v: NaN }; const rank = q * tot; let prevLe = 0, prevC = 0; for (const [le, c] of b) { if (c >= rank) { if (le === Infinity) return { labels: g.labels, v: prevLe }; return { labels: g.labels, v: prevLe + (le - prevLe) * ((rank - prevC) / ((c - prevC) || 1)) }; } prevLe = le; prevC = c; } return { labels: g.labels, v: prevLe }; }) }; }
+      if (n.fn === "abs" || n.fn === "round") return { vec: a[0].vec.map(s => ({ labels: s.labels, v: n.fn === "abs" ? Math.abs(s.v) : Math.round(s.v) })) };
+      if (n.fn === "absent") return { vec: a[0].vec.length ? [] : [{ labels: {}, v: 1 }] };
+    }
+    if (n.agg) { const v = ev(n.e).vec; if (!v) throw new Error("expected instant vector in aggregation"); const groups = {}; for (const s of v) { const lb = {}; if (n.without) { Object.assign(lb, s.labels); n.by.forEach(k => delete lb[k]); delete lb.__name__; } else n.by.forEach(k => { if (s.labels[k] !== undefined) lb[k] = s.labels[k]; }); const k = lkey(lb); (groups[k] = groups[k] || { labels: lb, vs: [] }).vs.push(s.v); } return { vec: Object.values(groups).map(g => ({ labels: g.labels, v: n.agg === "sum" ? g.vs.reduce((s, x) => s + x, 0) : n.agg === "avg" ? g.vs.reduce((s, x) => s + x, 0) / g.vs.length : n.agg === "max" ? Math.max(...g.vs) : n.agg === "min" ? Math.min(...g.vs) : g.vs.length })) }; }
+    if (n.bin) {
+      const l = ev(n.l), r = ev(n.r); const f = (x, y) => ({ "+": x + y, "-": x - y, "*": x * y, "/": x / y, "%": x % y, "^": x ** y, ">": x > y, "<": x < y, ">=": x >= y, "<=": x <= y, "==": x === y, "!=": x !== y }[n.bin]);
+      const cmp = [">", "<", ">=", "<=", "==", "!="].includes(n.bin);
+      if (l.scalar !== undefined && r.scalar !== undefined) return { scalar: Number(f(l.scalar, r.scalar)) };
+      if (r.scalar !== undefined) return { vec: l.vec.map(s => cmp ? (f(s.v, r.scalar) ? s : null) : { labels: s.labels, v: f(s.v, r.scalar) }).filter(Boolean) };
+      if (l.scalar !== undefined) return { vec: r.vec.map(s => cmp ? (f(l.scalar, s.v) ? { labels: s.labels, v: l.scalar } : null) : { labels: s.labels, v: f(l.scalar, s.v) }).filter(Boolean) };
+      if (n.bin === "and") { const ks = new Set(r.vec.map(s => lkey(s.labels))); return { vec: l.vec.filter(s => ks.has(lkey(s.labels))) }; }
+      if (n.bin === "or") { const ks = new Set(l.vec.map(s => lkey(s.labels))); return { vec: [...l.vec, ...r.vec.filter(s => !ks.has(lkey(s.labels)))] }; }
+      const idx = {}; r.vec.forEach(s => (idx[lkey(s.labels)] = s));
+      return { vec: l.vec.map(s => { const o = idx[lkey(s.labels)] || (r.vec.length === 1 && !lkey(r.vec[0].labels) ? r.vec[0] : null); if (!o) return null; const v = f(s.v, o.v); return cmp ? (v ? s : null) : { labels: (() => { const lb = { ...s.labels }; delete lb.__name__; return lb; })(), v }; }).filter(Boolean) };
+    }
+    throw new Error("unsupported expression");
+  };
+  return ev(ast);
+};
+O.fmtVal = v => Number.isNaN(v) ? "NaN" : Math.abs(v) >= 100 || Number.isInteger(v) ? String(Math.round(v * 1000) / 1000) : String(Number(v.toPrecision(6)));
+// scrape, evaluate rules, notify Alertmanager; ship logs to Loki
+O.containers = (w, kind) => Object.values(w.hosts).flatMap(h => h.docker ? Object.values(h.docker.ctrs).filter(c => c.state === "running" && c.obsKind === kind && c.obs) : []);
+Sim.tickers.push({ name: "observability", run(w) {
+  for (const c of O.containers(w, "prometheus")) {
+    const st = c.obs, cfg = st.cfg; const iv = Math.max(1, Math.round(Sim.docker.secs((cfg.global || {}).scrape_interval || "15s") / 2));
+    if (w.tick < st.next) continue; st.next = w.tick + iv;
+    for (const sc of cfg.scrape_configs || []) for (const sg of sc.static_configs || []) for (const tgt of sg.targets || []) {
+      const r = Net.request(w, c, `http://${tgt}${sc.metrics_path || "/metrics"}`, { inner: true });
+      const base = { job: sc.job_name, instance: tgt, ...(sg.labels || {}) };
+      const put = (name, labels, v) => { const lb = { __name__: name, ...labels, ...base }; const k = name + "{" + lkey(lb) + "}"; const s = st.series[k] = st.series[k] || { labels: lb, samples: [] }; s.samples.push([w.tick, v]); if (s.samples.length > 240) s.samples.splice(0, 60); };
+      const up = r.ok && r.status === 200; put("up", {}, up ? 1 : 0);
+      if (!up) continue;
+      for (const line of r.body.split("\n")) { const mm = line.match(/^([a-zA-Z_:][\w:]*)(?:\{([^}]*)\})?\s+([-\d.e+NaInf]+)/); if (!mm) continue; const lb = {}; (mm[2] || "").replace(/(\w+)="([^"]*)"/g, (z, k, v) => (lb[k] = v)); put(mm[1], lb, Number(mm[3])); }
+    }
+    // alert rules
+    for (const rule of st.rules) {
+      let res = []; try { res = O.eval(st, rule.ast, w.tick).vec || []; } catch (e) { res = []; }
+      const a = st.alerts[rule.alert] = st.alerts[rule.alert] || { state: "inactive" };
+      if (res.length) { if (a.state === "inactive") { a.state = "pending"; a.since = w.tick; } if (a.state === "pending" && w.tick - a.since >= rule.forTicks) { a.state = "firing"; a.firedAt = w.tick; } a.value = res[0].v; a.labels = { alertname: rule.alert, ...(rule.labels || {}), ...res[0].labels }; a.annotations = Object.fromEntries(Object.entries(rule.annotations || {}).map(([k, v]) => [k, String(v).replace(/\{\{\s*\$value\s*(\|\s*humanizePercentage\s*)?\}\}/g, (m, p) => p ? (res[0].v * 100).toFixed(1) + "%" : O.fmtVal(res[0].v))])); }
+      else if (a.state !== "inactive") { const was = a.state; a.state = "inactive"; if (was === "firing") { a.resolvedAt = w.tick; O.notify(w, c, a, "resolved"); } }
+      if (a.state === "firing") O.notify(w, c, a, "firing");
+    }
+  }
+  for (const c of O.containers(w, "promtail")) {
+    const st = c.obs, dh = w.hosts[c.dockerHost]; if (!c.mounts.some(m => m.target === "/var/run/docker.sock")) continue;
+    const url = ((st.cfg.clients || [])[0] || {}).url; if (!url) continue;
+    const loki = (() => { const u = Net.parseUrl(url); const r = Net.resolve(w, c, u.host); if (r.err) return null; const n = Net.find(w, r.ip); return n && n.host && n.host.obsKind === "loki" ? n.host : null; })(); if (!loki) continue;
+    for (const src of Object.values(dh.docker.ctrs)) { if (src.obsKind) continue; const cur = st.cursor[src.id] || 0; const fresh = src.logs.filter(l => l.t >= cur && l.t < w.tick); if (!fresh.length) continue; st.cursor[src.id] = w.tick; const labels = { container: src.cname, service: src.svc || src.cname, project: src.project || "", job: "docker" }; const k = lkey(labels); const s = loki.obs.loki[k] = loki.obs.loki[k] || { labels, entries: [] }; fresh.forEach(l => s.entries.push([l.t, l.s])); if (s.entries.length > 500) s.entries.splice(0, 200); }
+  }
+} });
+O.notify = (w, prom, a, status) => {
+  const am = ((prom.obs.cfg.alerting || {}).alertmanagers || []).flatMap(x => (x.static_configs || []).flatMap(s => s.targets || []))[0]; if (!am) return;
+  const u = Net.parseUrl("http://" + am); const r = Net.resolve(w, prom, u.host); if (r.err) return; const n = Net.find(w, r.ip); const amc = n && n.host && n.host.obsKind === "alertmanager" ? n.host : null; if (!amc) return;
+  const fp = lkey(a.labels); const cur = amc.obs.am.alerts[fp];
+  if (status === "firing" && (!cur || cur.status !== "firing")) { amc.obs.am.alerts[fp] = { labels: a.labels, annotations: a.annotations, startsAt: w.tick, status: "firing" }; O.page(w, amc, amc.obs.am.alerts[fp]); }
+  if (status === "resolved" && cur && cur.status === "firing") { cur.status = "resolved"; cur.endsAt = w.tick; O.page(w, amc, cur); }
+};
+O.silenced = (amc, labels, w) => amc.obs.am.silences.some(s => s.until > w.tick && s.matchers.every(m => (labels[m.k] || "") === m.v));
+O.page = (w, amc, al) => { if (O.silenced(amc, al.labels, w)) return; (w.pager = w.pager || []).push({ t: w.tick, status: al.status, name: al.labels.alertname, severity: al.labels.severity || "page", summary: (al.annotations || {}).summary || "", id: (w.pager || []).length + 1 }); };
+// HTTP APIs
+Net.handlers.prometheus = (w, c, p, req) => {
+  const u = req.path; const q = decodeURIComponent((u.match(/[?&]query=([^&]*)/) || [])[1] || "").replace(/\+/g, " ");
+  if (/^\/-\/(ready|healthy)/.test(u)) return resp(200, "Prometheus Server is Ready.\n");
+  if (/^\/-\/reload/.test(u)) { const L = O.load(w, c); if (L.err) return resp(500, L.err); c.obs.cfg = L.cfg; c.obs.rules = L.rules; return resp(200, ""); }
+  if (/^\/api\/v1\/query/.test(u)) { const P = O.parse(q); if (P.err) return resp(400, JSON.stringify({ status: "error", errorType: "bad_data", error: `invalid parameter "query": ${P.err}` }), "application/json"); let r; try { r = O.eval(c.obs, P.ast, w.tick); } catch (e) { return resp(400, JSON.stringify({ status: "error", errorType: "bad_data", error: e.message }), "application/json"); } return resp(200, JSON.stringify({ status: "success", data: r.scalar !== undefined ? { resultType: "scalar", result: [Sim.now(w) / 1000, String(r.scalar)] } : { resultType: "vector", result: (r.vec || []).map(s => ({ metric: s.labels, value: [Sim.now(w) / 1000, O.fmtVal(s.v)] })) } }), "application/json"); }
+  if (/^\/api\/v1\/targets/.test(u)) return resp(200, JSON.stringify({ status: "success", data: { activeTargets: Object.values(c.obs.series).filter(s => s.labels.__name__ === "up").map(s => ({ labels: { job: s.labels.job, instance: s.labels.instance }, health: s.samples[s.samples.length - 1][1] ? "up" : "down", lastScrape: Sim.iso(SIM_BASE + s.samples[s.samples.length - 1][0] * SIM_TICK_MS) })) } }), "application/json");
+  if (/^\/api\/v1\/(alerts|rules)/.test(u)) return resp(200, JSON.stringify({ status: "success", data: { alerts: Object.entries(c.obs.alerts).filter(([, a]) => a.state !== "inactive").map(([n, a]) => ({ labels: a.labels, annotations: a.annotations, state: a.state, value: O.fmtVal(a.value) })) } }), "application/json");
+  return resp(200, "<html><title>Prometheus Time Series Collection and Processing Server</title></html>", "text/html");
+};
+Net.handlers.alertmanager = (w, c, p, req) => /^\/api\/v2\/alerts/.test(req.path) ? resp(200, JSON.stringify(Object.values(c.obs.am.alerts).filter(a => a.status === "firing").map(a => ({ labels: a.labels, annotations: a.annotations, status: { state: O.silenced(c, a.labels, w) ? "suppressed" : "active" } }))), "application/json") : resp(200, "<title>Alertmanager</title>", "text/html");
+Net.handlers.loki = (w, c, p, req) => /^\/ready/.test(req.path) ? resp(200, "ready\n") : resp(200, "{}", "application/json");
+Net.handlers.grafana = () => resp(302, "", "text/html", { Location: "/login" });
+Net.handlers.promtail = () => resp(200, "promtail\n");
+// find a service through a URL from the laptop (the CLIs talk HTTP to the published ports)
+O.byUrl = (x, url, kind) => { const u = Net.parseUrl(url); const r = Net.resolve(x.w, x.h, u.host); if (r.err) return { err: `dial tcp: lookup ${u.host}: no such host` }; const c = Net.connect(x.w, x.h, r.ip, u.port); if (c.err) return { err: `Post "${url}": dial tcp ${r.ip}:${u.port}: connect: connection refused` }; if (!c.host || c.host.obsKind !== kind) return { err: `unexpected response from ${url} (that's not ${kind})` }; return { c: c.host }; };
+Object.assign(Sim.cmds, {
+  promtool(x, a) {
+    const [sub, what, ...r] = a;
+    if (sub === "check" && (what === "config" || what === "rules")) { const t = FS.read(x.h, Sim.resolvePath(x.f, r[0] || "")); if (t == null) { x.error(`  FAILED: open ${r[0]}: no such file or directory`); return 1; } const y = Parse.yaml(t); if (!y.ok) { x.error(`Checking ${r[0]}\n  FAILED: parsing YAML file ${r[0]}: yaml: line ${y.line}: ${y.error}`); return 1; } if (what === "rules") { let n = 0; for (const g of (y.value || {}).groups || []) for (const rr of g.rules || []) { const P = O.parse(String(rr.expr || "")); if (P.err) { x.error(`Checking ${r[0]}\n  FAILED:\n${r[0]}: group "${g.name}", rule ${n + 1}, "${rr.alert || rr.record}": could not parse expression: ${P.err}`); return 1; } n++; } x.print(`Checking ${r[0]}\n  SUCCESS: ${n} rules found`); return 0; } x.print(`Checking ${r[0]}\n  SUCCESS: ${r[0]} is valid prometheus config file syntax`); return 0; }
+    if (sub === "query" && what === "instant") {
+      const [url, q] = r; const t = O.byUrl(x, url || "http://localhost:9090", "prometheus"); if (t.err) { x.error(`Error querying Prometheus: ${t.err}`); return 1; }
+      const P = O.parse(q || ""); if (P.err) { x.error(`query error: bad_data: invalid parameter "query": ${P.err}`); return 1; }
+      let res; try { res = O.eval(t.c.obs, P.ast, x.w.tick); } catch (e) { x.error(`query error: bad_data: ${e.message}`); return 1; }
+      if (res.scalar !== undefined) { x.print(`scalar: ${O.fmtVal(res.scalar)} @[${Math.round(Sim.now(x.w) / 1000)}]`); return 0; }
+      if (!res.vec.length) { x.print(C.dim("(empty result: no series matched, or not enough samples yet: wait a scrape or two)")); return 0; }
+      res.vec.forEach(s => x.print(`${s.labels.__name__ || ""}{${lkey(s.labels).replace(/,/g, ", ")}} => ${O.fmtVal(s.v)} @[${Math.round(Sim.now(x.w) / 1000)}]`)); return 0;
+    }
+    x.print("usage: promtool [<flags>] <command>\n\nCommands:\n  check config <files>\n  check rules <files>\n  query instant <server> <expr>"); return sub ? 1 : 0;
+  },
+  amtool(x, a) {
+    const [f, ops] = flags(a, "alertmanager.url: duration: comment: author:"); const url = f["alertmanager.url"] || x.f.env.ALERTMANAGER_URL || "http://localhost:9093";
+    if (ops[0] === "check-config") { const t = FS.read(x.h, Sim.resolvePath(x.f, ops[1] || "")); const y = t && Parse.yaml(t); if (!y || !y.ok || !y.value || !y.value.route) { x.error(`Checking '${ops[1]}'  FAILED: ${!t ? "no such file" : !y.ok ? y.error : "no route provided in config"}`); return 1; } x.print(`Checking '${ops[1]}'  SUCCESS\nFound:\n - global config\n - route\n - ${(y.value.receivers || []).length} receivers\n - 0 templates`); return 0; }
+    const t = O.byUrl(x, url, "alertmanager"); if (t.err) { x.error(`amtool: error: ${t.err}`); return 1; }
+    const am = t.c.obs.am;
+    if (ops[0] === "alert" && (!ops[1] || ops[1] === "query")) { const act = Object.values(am.alerts).filter(al => al.status === "firing" && !O.silenced(t.c, al.labels, x.w)); x.print(Sim.table([["Alertname", "Starts At", "Summary", "State"], ...act.map(al => [al.labels.alertname, Sim.fmtDate(SIM_BASE + al.startsAt * SIM_TICK_MS), (al.annotations || {}).summary || "", "active"])])); return 0; }
+    if (ops[0] === "silence" && ops[1] === "add") { const matchers = ops.slice(2).map(s => { const [k, v] = s.split("="); return { k, v: (v || "").replace(/^["']|["']$/g, "") }; }); if (!matchers.length) { x.error("amtool: error: no matchers specified"); return 1; } const id = `${Sim.hex(x.w, 8)}-${Sim.hex(x.w, 4)}-${Sim.hex(x.w, 4)}-${Sim.hex(x.w, 4)}-${Sim.hex(x.w, 12)}`; am.silences.push({ id, matchers, until: x.w.tick + Math.round(Sim.docker.secs(f.duration || "1h") / 2), comment: f.comment || "", by: f.author || "dev" }); x.print(id); return 0; }
+    if (ops[0] === "silence" && (ops[1] === "query" || !ops[1])) { x.print(Sim.table([["ID", "Matchers", "Ends At", "Created By", "Comment"], ...am.silences.filter(s => s.until > x.w.tick).map(s => [s.id, s.matchers.map(m => `${m.k}="${m.v}"`).join(" "), Sim.fmtDate(SIM_BASE + s.until * SIM_TICK_MS), s.by, s.comment])])); return 0; }
+    if (ops[0] === "silence" && ops[1] === "expire") { am.silences.forEach(s => { if (s.id === ops[2]) s.until = x.w.tick; }); return 0; }
+    x.print("usage: amtool [<flags>] <command>\n\nCommands:\n  alert query\n  silence add|query|expire\n  check-config <file>"); return 1;
+  },
+  logcli(x, a) {
+    const [f, ops] = flags(a, "addr: limit: since: o: output:"); const url = f.addr || x.f.env.LOKI_ADDR || "http://localhost:3100";
+    const t = O.byUrl(x, url, "loki"); if (t.err) { x.error(`Error doing request: ${t.err}`); return 1; }
+    const lk = t.c.obs.loki;
+    if (ops[0] === "labels") { const k = ops[1]; const all = Object.values(lk).map(s => s.labels); x.print(k ? [...new Set(all.map(l => l[k]).filter(Boolean))].join("\n") : [...new Set(all.flatMap(l => Object.keys(l)))].sort().join("\n")); return 0; }
+    if (ops[0] !== "query" || !ops[1]) { x.print("usage: logcli [<flags>] <command>\n\nCommands:\n  query '<LogQL>'\n  labels [name]"); return 1; }
+    const q = ops[1]; const sm = q.match(/^\s*\{([^}]*)\}(.*)$/); if (!sm) { x.error(`Query failed: parse error at line 1, col 1: syntax error: unexpected IDENTIFIER, expecting {`); return 1; }
+    const matchers = []; sm[1].replace(/(\w+)\s*(=~|!=|=)\s*"([^"]*)"/g, (z, k, op, v) => matchers.push({ k, op, v }));
+    let rows = Object.values(lk).filter(s => matchers.every(m => m.op === "=" ? s.labels[m.k] === m.v : m.op === "!=" ? s.labels[m.k] !== m.v : new RegExp("^(?:" + m.v + ")$").test(s.labels[m.k] || ""))).flatMap(s => s.entries.map(([tt, line]) => ({ t: tt, line, labels: s.labels })));
+    const stages = sm[2].trim(); let json = false; const re = /\|\s*(=|~)\s*"([^"]*)"|!\s*(=|~)\s*"([^"]*)"|\|\s*json|\|\s*(\w+)\s*(>=|<=|==|!=|=|>|<)\s*"?([\w.-]+)"?/g; let m;
+    while ((m = re.exec(stages))) {
+      if (m[1]) rows = rows.filter(r => m[1] === "=" ? r.line.includes(m[2]) : new RegExp(m[2]).test(r.line));
+      else if (m[3]) rows = rows.filter(r => m[3] === "=" ? !r.line.includes(m[4]) : !new RegExp(m[4]).test(r.line));
+      else if (/json/.test(m[0])) { json = true; rows = rows.map(r => { try { return { ...r, fields: JSON.parse(r.line) }; } catch (e) { return { ...r, fields: { __error__: "JSONParserErr" } }; } }); }
+      else if (m[5]) { const [k, op, v] = [m[5], m[6], m[7]]; rows = rows.filter(r => { const fv = (r.fields || {})[k] ?? r.labels[k]; if (fv === undefined) return false; const n1 = Number(fv), n2 = Number(v); const num = !isNaN(n1) && !isNaN(n2); return { ">=": num && n1 >= n2, "<=": num && n1 <= n2, ">": num && n1 > n2, "<": num && n1 < n2, "==": String(fv) === v, "=": String(fv) === v, "!=": String(fv) !== v }[op]; }); }
+    }
+    const limit = Number(f.limit || 30); rows = rows.sort((p, q2) => q2.t - p.t).slice(0, limit);
+    x.error(`${C.dim(`2026/12/02 ${Sim.fmtTime(Sim.now(x.w))} ${url}/loki/api/v1/query_range?direction=BACKWARD&limit=${limit}&query=${encodeURIComponent(q).slice(0, 60)}...`)}`);
+    if (!rows.length) { x.print(C.dim("(no log lines matched)")); return 0; }
+    rows.forEach(r => x.print(`${Sim.iso(SIM_BASE + r.t * SIM_TICK_MS)} ${C.dim("{" + lkey(r.labels).replace(/,/g, ", ") + "}")} ${r.line}`)); return 0;
+  },
+  // load generator (rakyll/hey syntax)
+  hey(x, a) {
+    const [f, ops] = flags(a, "n: c: z: m:"); const url = ops[0]; if (!url) { x.print("Usage: hey [options...] <url>\n\nOptions:\n  -n  Number of requests to run. Default is 200.\n  -c  Number of workers to run concurrently. Default is 50."); return 1; }
+    const n = Math.min(Number(f.n || 200), 3000), conc = Number(f.c || 50); const perTick = 50; const codes = {}; const lat = []; let errs = 0; x.slow();
+    for (let i = 0; i < n; i++) { const r = Net.request(x.w, x.h, url, { inner: true, noFx: true }); if (r.ok) { codes[r.status] = (codes[r.status] || 0) + 1; Sim.obs.http(x.w, { }, r); } else errs++; lat.push(0.003 + Sim.rand(x.w) * 0.02 + (r.ok && r.status >= 500 ? 0.03 : 0)); if ((i + 1) % perTick === 0) Sim.tick(x.w, 1); }
+    Sim.fx(x.w, { type: "packet", path: Net.request(x.w, x.h, url, { inner: true }).hops || [], ok: !errs, label: `×${n}` });
+    lat.sort((p, q) => p - q); const tot = Math.max(0.5, n / perTick * 2);
+    x.print(`\nSummary:\n  Total:\t${tot.toFixed(4)} secs\n  Slowest:\t${lat[lat.length - 1].toFixed(4)} secs\n  Fastest:\t${lat[0].toFixed(4)} secs\n  Average:\t${(lat.reduce((s, v) => s + v, 0) / lat.length).toFixed(4)} secs\n  Requests/sec:\t${(n / tot).toFixed(4)}\n\nLatency distribution:\n  50% in ${lat[Math.floor(n * 0.5)].toFixed(4)} secs\n  95% in ${lat[Math.floor(n * 0.95)].toFixed(4)} secs\n  99% in ${lat[Math.floor(n * 0.99)].toFixed(4)} secs\n\nStatus code distribution:\n${Object.entries(codes).map(([k, v]) => `  [${k}]\t${v} responses`).join("\n")}${errs ? `\n\nError distribution:\n  [${errs}]\tdial tcp: connection refused` : ""}`);
+    return 0;
+  },
+  truncate(x, a) { const [f, ops] = flags(a, "s:"); if (f.s == null) { x.error("truncate: you must specify either '--size' or '--reference'"); return 1; } for (const t of ops) { const p = Sim.resolvePath(x.f, t), n = FS.get(x.h, p); if (!n) { if (a.includes("-c")) continue; FS.write(x.h, p, "", { o: x.user }); continue; } if (!FS.can(x.h, x.user, p, 2)) { x.error(`truncate: cannot open '${t}' for writing: Permission denied`); return 1; } n.c = ""; delete n.sz; } return 0; }
+});
+Sim.pkgs.hey = { v: "0.1.4", size: "3 MB" };
+["promtool", "amtool", "logcli"].forEach(n => (Sim.pkgs[n] = { v: "1.0", size: "30 MB" }));
+// UI series: prefer what's recorded for every request (includes hey load)
+{ const prev = O.http; O.http = (w, req, r) => prev(w, req, r); }
+{ const prevReq = Net.request; Net.request = (w, from, url, o = {}) => { if (o.noFx) { const save = w.fx.length; const r = prevReq(w, from, url, o); w.fx.length = save; return r; } return prevReq(w, from, url, o); }; }
+
+/* ---------- deleted-but-open files keep using disk (lsof +L1) ---------- */
+{ const rmFn = Sim.cmds.rm; Sim.cmds.rm = (x, a) => { const targets = a.filter(s => !s.startsWith("-")).map(t => Sim.resolvePath(x.f, t)); const held = targets.map(p => ({ p, n: FS.get(x.h, p) })).filter(z => z.n && z.n.sz && (x.h.procs || []).some(q => (q.open || []).includes(z.p))); const code = rmFn(x, a); for (const z of held) if (!FS.get(x.h, z.p)) { const q = x.h.procs.find(q2 => (q2.open || []).includes(z.p)); (x.h.ghosts = x.h.ghosts || []).push({ path: z.p, sz: z.n.sz, pid: q.pid }); } return code; }; }
+{ const du = Sim.diskUsed; Sim.diskUsed = h => du(h) + (h.ghosts || []).filter(g => (h.procs || []).some(q => q.pid === g.pid)).reduce((s, g) => s + g.sz, 0); }
+{ const lsof = Sim.cmds.lsof; Sim.cmds.lsof = (x, a) => { if (a.includes("+L1") || a.includes("-nP") && a.includes("+L1")) { const gs = (x.h.ghosts || []).filter(g => x.h.procs.some(q => q.pid === g.pid)); if (!gs.length) return 1; x.print(Sim.table([["COMMAND", "PID", "USER", "FD", "TYPE", "SIZE/OFF", "NLINK", "NAME"], ...gs.map(g => { const q = x.h.procs.find(z => z.pid === g.pid); return [q.cmd.split(" ")[0].split("/").pop(), q.pid, q.user, "21w", "REG", g.sz, 0, `${g.path} (deleted)`]; })])); return 0; } return lsof(x, a); }; }
+
+/* ---------- certbot (Let's Encrypt for nginx) ---------- */
+Sim.pkgs.certbot = { v: "2.9.0-1", size: "1.1 MB" };
+Sim.cmds.certbot = (x, a) => {
+  if (!x.root) Sim.die(1, "The following error was encountered:\n[Errno 13] Permission denied: '/var/log/letsencrypt/.certbot.lock'\nEither run as root, or set --config-dir, --work-dir, and --logs-dir to writeable paths.");
+  const h = x.h, w = x.w; const sub = a[0] && !a[0].startsWith("-") ? a[0] : "certonly";
+  const domains = FS.ls(h, "/etc/letsencrypt/renewal").map(n => n.replace(/\.conf$/, ""));
+  const certOf = d => Sim.pemCert(FS.read(h, `/etc/letsencrypt/live/${d}/fullchain.pem`));
+  if (sub === "certificates") { x.print("Saving debug log to /var/log/letsencrypt/letsencrypt.log\n\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -\nFound the following certs:\n" + domains.map(d => { const c = certOf(d); const days = Math.floor((c.na - Sim.now(w)) / 86400000); return `  Certificate Name: ${d}\n    Domains: ${c.sans.join(" ")}\n    Expiry Date: ${Sim.iso(c.na).replace("T", " ").replace("Z", "+00:00")} (${days < 0 ? C.red("INVALID: EXPIRED") : `VALID: ${days} days`})\n    Certificate Path: /etc/letsencrypt/live/${d}/fullchain.pem\n    Private Key Path: /etc/letsencrypt/live/${d}/privkey.pem`; }).join("\n")); return 0; }
+  if (sub === "renew") {
+    x.slow(); x.print("Saving debug log to /var/log/letsencrypt/letsencrypt.log\n\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -");
+    let fails = 0;
+    for (const d of domains) {
+      const c = certOf(d); x.print(`Processing /etc/letsencrypt/renewal/${d}.conf\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -`);
+      if (c.na - Sim.now(w) > 30 * 86400000 && !a.includes("--force-renewal")) { x.print(`Certificate not yet due for renewal`); continue; }
+      const ips = Net.authoritative(w, d, "A").answers.filter(r => r.type === "A").map(r => r.value);
+      const ca = { name: "acme-ca", kind: "host", ip: "192.0.2.250", procs: [], fs: {}, users: {} };
+      const ok = ips.includes(h.ip) && !Net.connect(w, ca, h.ip, 80).err;
+      if (!ok) { fails++; x.print(`Renewing an existing certificate for ${d}\n\nCertbot failed to authenticate some domains (authenticator: nginx). The Certificate Authority reported these problems:\n  Domain: ${d}\n  Type:   connection\n  Detail: ${h.ip}: Fetching http://${d}/.well-known/acme-challenge/x: Timeout during connect (likely firewall problem)\n\nHint: The Certificate Authority failed to verify the temporary nginx configuration changes made by Certbot. Ensure the listed domains point to this nginx server and that it is accessible from the internet.`); continue; }
+      FS.write(h, `/etc/letsencrypt/live/${d}/fullchain.pem`, Sim.certPem(Sim.mkCert(w, d, { issuer: "C=US; O=Sim Encrypt; CN=R11" })));
+      x.print(`Renewing an existing certificate for ${d}\n\n- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -\nCongratulations, all renewals succeeded:\n  /etc/letsencrypt/live/${d}/fullchain.pem (success)`);
+      if (h.units.nginx && h.units.nginx.active === "active" && a.some(s => /deploy-hook.*reload/.test(s))) Sim.reloaders.nginx(w, h);
+    }
+    return fails ? 1 : 0;
+  }
+  x.print("certbot [SUBCOMMAND] [options] [-d DOMAIN]\n\n  renew          Renew all previously obtained certificates that are near expiry\n  certificates   Display information about certificates you have"); return 0;
+};
 
 /* ===================== Academy missions: stages 0–3 =====================
    Linux, servers & SSH, networking, containers. Every task is checked against the world's state
@@ -7935,6 +8214,229 @@ M({
   quiz: { q: "In EKS, who runs and patches the Kubernetes control plane?", a: /aws|amazon/i, why: "AWS does. You manage the worker nodes (or let managed node groups / Fargate do that too) and your workloads." },
   hints: ["`eksctl create cluster --name catshop-eks --region eu-central-1 --nodes 2` writes your kubeconfig too. `kubectl config get-contexts` shows it.", "`kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)` and `kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'`, then `kubectl create deployment catshop --image=ghcr.io/you/catshop:latest --replicas=2 --port=3000`.", "`kubectl expose deployment catshop --type=LoadBalancer --port=80 --target-port=3000`, then `kubectl get svc catshop` until EXTERNAL-IP shows a hostname.", "`curl http://$(kubectl get svc catshop -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/health`, then `eksctl delete cluster --name catshop-eks`."],
   solution: ["cd ~/infra/eks", "eksctl create cluster --name catshop-eks --region eu-central-1 --nodes 2", "kubectl config get-contexts", "kubectl get nodes", "kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)", "kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'", "kubectl create deployment catshop --image=ghcr.io/you/catshop:latest --replicas=2 --port=3000", "kubectl expose deployment catshop --type=LoadBalancer --port=80 --target-port=3000", "sleep 12", "kubectl get pods", "kubectl get svc catshop", "curl -s http://$(kubectl get svc catshop -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/health", "eksctl delete cluster --name catshop-eks", "kubectl config get-contexts", { answer: "AWS" }]
+});
+
+/* ===================== Academy missions: stage 9 (observability) and stage 11 (game days) ===================== */
+const MONDIR = "/home/dev/catshop/monitoring";
+const PROM1 = "global:\n  scrape_interval: 5s\n  evaluation_interval: 5s\n\nscrape_configs:\n  - job_name: catshop\n    static_configs:\n      - targets: [\"web:3000\"]\n";
+const PROM3 = PROM1 + "\nrule_files:\n  - alerts.yml\n\nalerting:\n  alertmanagers:\n    - static_configs:\n        - targets: [\"alertmanager:9093\"]\n";
+const ALERTS = "groups:\n  - name: catshop\n    rules:\n      - alert: HighErrorRate\n        expr: sum(rate(http_requests_total{status=~\"5..\"}[1m])) / sum(rate(http_requests_total[1m])) > 0.05\n        for: 30s\n        labels:\n          severity: page\n        annotations:\n          summary: \"CatShop is failing {{ $value | humanizePercentage }} of requests\"\n";
+const AM = "route:\n  receiver: pager\n  group_wait: 10s\n\nreceivers:\n  - name: pager\n    webhook_configs:\n      - url: http://pager.example/hook\n";
+const PROMTAIL = "server:\n  http_listen_port: 9080\n\nclients:\n  - url: http://loki:3100/loki/api/v1/push\n\nscrape_configs:\n  - job_name: docker\n    docker_sd_configs:\n      - host: unix:///var/run/docker.sock\n";
+const C_BASE = Sim.composeExample.replace(/\nvolumes:\n  dbdata:\n$/, "\n");
+const C_PROM = "  prometheus:\n    image: prom/prometheus:v2.55.1\n    ports:\n      - \"9090:9090\"\n    volumes:\n      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml\n";
+const C_PROM3 = C_PROM + "      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml\n";
+const C_LOKI = "  loki:\n    image: grafana/loki:3.3.0\n    ports:\n      - \"3100:3100\"\n  promtail:\n    image: grafana/promtail:3.3.0\n    volumes:\n      - ./monitoring/promtail.yml:/etc/promtail/config.yml\n      - /var/run/docker.sock:/var/run/docker.sock\n";
+const C_AM = "  alertmanager:\n    image: prom/alertmanager:v0.27.0\n    ports:\n      - \"9093:9093\"\n    volumes:\n      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml\n";
+const C_VOL = "\nvolumes:\n  dbdata:\n";
+const COMPOSE_P = C_BASE + C_PROM + C_VOL, COMPOSE_PL = C_BASE + C_PROM + C_LOKI + C_VOL, COMPOSE_ALL = C_BASE + C_PROM3 + C_AM + C_LOKI + C_VOL;
+const ctrOf = (w, svc) => Object.values(w.hosts.laptop.docker.ctrs).find(c => c.project === "catshop" && c.svc === svc && c.state === "running");
+E.obsTools = w => ["promtool", "amtool", "logcli", "hey"].forEach(n => (w.hosts.laptop.pkgs[n] = true));
+E.monitoring = (w, level) => {
+  Sim.ensure.home(w); E.obsTools(w); E.composeStack(w); const lap = w.hosts.laptop; FS.mkdir(lap, MONDIR, { o: "dev" });
+  const put = (p, t) => { if (!FS.read(lap, p) || level.force) FS.write(lap, p, t, { o: "dev" }); };
+  if (level.n >= 1) { put(MONDIR + "/prometheus.yml", PROM1); if (!/prometheus/.test(FS.read(lap, REPO + "/compose.yaml"))) FS.write(lap, REPO + "/compose.yaml", COMPOSE_P, { o: "dev" }); }
+  if (level.n >= 2) { put(MONDIR + "/promtail.yml", PROMTAIL); if (!/promtail/.test(FS.read(lap, REPO + "/compose.yaml"))) FS.write(lap, REPO + "/compose.yaml", COMPOSE_PL, { o: "dev" }); }
+  const x = Sim.ctx(w, { host: "laptop", user: "dev", cwd: REPO, env: { HOME: "/home/dev" } }); Sim.docker.compose(x, ["up", "-d"]);
+  const db = Object.values(lap.docker.ctrs).find(c => c.project === "catshop" && c.svc === "db"); if (db && db.state !== "running") { db.stoppedByUser = false; Sim.docker.start(w, lap, db); }
+  for (let i = 0; i < 6; i++) Sim.tick(w, 1);
+};
+
+/* ---------- Stage 9 ---------- */
+M({
+  id: "s9-metrics", stage: 9, icon: "📈", title: "Metrics with Prometheus", xp: 150,
+  story: "You can't fix what you can't see. CatShop already exposes /metrics. Run Prometheus next to it, make sure it scrapes the app, put some load on it, and ask PromQL for the request rate and the 95th percentile latency.",
+  why: "Metrics are cheap numbers over time: how many requests, how many errors, how slow. Prometheus + PromQL is the most common way to collect and question them.",
+  setup(w) { Sim.ensure.home(w); E.obsTools(w); E.composeStack(w); FS.mkdir(w.hosts.laptop, MONDIR, { o: "dev" }); return "The Compose stack (web + db) runs in ~/catshop. Look at the raw metrics: `curl -s localhost:8080/metrics`."; },
+  tasks: [
+    { id: "peek", text: "Look at the raw metrics: `curl localhost:8080/metrics`", check: (w, H) => H.out(/curl\b.*\/metrics/, /http_requests_total/) },
+    { id: "prom", text: "Add Prometheus to compose.yaml with a `prometheus.yml` that scrapes `web:3000` every 5s", check: w => { const c = ctrOf(w, "prometheus"); return !!c && !!c.obs && (c.obs.cfg.scrape_configs || []).some(s => JSON.stringify(s).includes("web:3000")); } },
+    { id: "up", text: "Check the target is up: `promtool query instant http://localhost:9090 'up'`", check: (w, H) => H.out(/promtool query instant.*\bup\b/, /=> 1/) },
+    { id: "load", text: "Put load on the app with `hey` (at least 100 requests)", check: (w, H) => H.out(/^hey\b/, /Status code distribution/) },
+    { id: "rate", text: "Requests per second: `sum(rate(http_requests_total[1m]))`", check: (w, H) => H.out(/promtool query.*rate\(http_requests_total/, /=> (?!0 @)[0-9.]+/) },
+    { id: "p95", text: "p95 latency: `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))`", check: (w, H) => H.out(/promtool query.*histogram_quantile/, /=> [0-9.]+/) }
+  ],
+  quiz: { q: "What does `rate()` turn an ever-growing counter into?", a: /per.?second|per sec|speed|how fast|increase.*(time|second)|rate of/i, why: "Counters only go up. rate() gives the average increase per second over the window: requests per second." },
+  hints: ["`monitoring/prometheus.yml`: `global: scrape_interval: 5s` and a `scrape_configs` job `catshop` with `static_configs: - targets: [\"web:3000\"]`.", "Add a `prometheus` service: image `prom/prometheus:v2.55.1`, port `9090:9090`, volume `./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml`. Check with `promtool check config monitoring/prometheus.yml`, then `docker compose up -d`.", "`hey -n 300 -c 20 http://localhost:8080/api/toys`, wait a scrape or two (`sleep 10`), then query.", "`promtool query instant http://localhost:9090 'sum(rate(http_requests_total[1m]))'`. Watch the Metrics tab too."],
+  solution: ["cd catshop", "curl -s localhost:8080/metrics", "mkdir -p monitoring", "nano monitoring/prometheus.yml", { edit: MONDIR + "/prometheus.yml", text: PROM1 }, "nano compose.yaml", { edit: REPO + "/compose.yaml", text: COMPOSE_P }, "promtool check config monitoring/prometheus.yml", "docker compose up -d", "sleep 10", "promtool query instant http://localhost:9090 'up'", "hey -n 300 -c 20 http://localhost:8080/api/toys", "sleep 10", "promtool query instant http://localhost:9090 'sum(rate(http_requests_total[1m]))'", "promtool query instant http://localhost:9090 'sum by (status) (rate(http_requests_total[1m]))'", "promtool query instant http://localhost:9090 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))'", { answer: "a per-second rate" }]
+});
+M({
+  id: "s9-logs", stage: 9, icon: "🪵", title: "Logs with Loki", xp: 140,
+  story: "Metrics tell you that something's wrong; logs tell you why. Ship every container's logs to Loki with promtail, then break the database and find the failing requests with LogQL.",
+  why: "Centralised, structured logs mean you can search across every service at once, and filter on fields like status or level instead of grepping text.",
+  setup(w) { E.monitoring(w, { n: 1 }); return "Prometheus is running. Now add Loki and promtail."; },
+  tasks: [
+    { id: "run", text: "Add `loki` and `promtail` (with the Docker socket mounted) and bring them up", check: w => !!ctrOf(w, "loki") && !!ctrOf(w, "promtail") },
+    { id: "query", text: "Query the web service's logs: `logcli query '{service=\"web\"}'`", check: (w, H) => H.out(/^logcli query/, /service="web"/) },
+    { id: "break", text: "Break it: stop the database and send requests to `/api/orders`", check: (w, H) => H.ran(/docker compose stop db/) && H.ran(/(hey|curl)\b.*api\/orders/) },
+    { id: "find", text: "Find the failing requests with `| json | status >= 500`", check: (w, H) => H.out(/logcli query.*json.*status\s*>=?\s*500/, /"status":5\d\d/) },
+    { id: "fix", text: "Start the database again", check: (w, H) => H.ran(/docker compose (start|up)/) && !!ctrOf(w, "db") }
+  ],
+  quiz: { q: "Why log JSON instead of plain sentences?", a: /filter|query|field|pars|search|machine|structur/i, why: "Each field (status, path, level) becomes something you can filter and count, instead of guessing with regexes." },
+  hints: ["`monitoring/promtail.yml`: `clients: - url: http://loki:3100/loki/api/v1/push` and a `docker_sd_configs` scrape job. Mount it at /etc/promtail/config.yml and mount `/var/run/docker.sock`.", "Add `loki` (grafana/loki:3.3.0, port 3100) and `promtail` (grafana/promtail:3.3.0) services, then `docker compose up -d`.", "`hey -n 100 http://localhost:8080/api/toys`, `sleep 6`, then `logcli query '{service=\"web\"}' --limit 5`.", "`docker compose stop db`, `hey -n 50 http://localhost:8080/api/orders`, `sleep 6`, `logcli query '{service=\"web\"} | json | status >= 500'`. Then `docker compose start db`."],
+  solution: ["cd catshop", "nano monitoring/promtail.yml", { edit: MONDIR + "/promtail.yml", text: PROMTAIL }, "nano compose.yaml", { edit: REPO + "/compose.yaml", text: COMPOSE_PL }, "docker compose up -d", "hey -n 100 http://localhost:8080/api/toys", "sleep 6", "logcli labels service", "logcli query '{service=\"web\"}' --limit 5", "docker compose stop db", "hey -n 50 http://localhost:8080/api/orders", "sleep 6", "logcli query '{service=\"web\"} |= \"error\"' --limit 5", "logcli query '{service=\"web\"} | json | status >= 500' --limit 5", "docker compose start db", { answer: "so you can filter and query by fields" }]
+});
+const promAlert = (w, n) => { const c = ctrOf(w, "prometheus"); return c && c.obs && c.obs.alerts[n]; };
+M({
+  id: "s9-alerts", stage: 9, icon: "🚨", title: "Alerts and SLOs", xp: 170,
+  story: "Nobody watches dashboards at 3 AM. Write an alert on the error rate, wire Prometheus to Alertmanager, then break the app: the page should reach you before any customer complains. Silence it while you fix it.",
+  why: "Good alerts are about symptoms users feel (errors, latency), tied to an SLO. Done when an alert tells you about a break before you go looking.",
+  setup(w) { E.monitoring(w, { n: 2 }); return "Prometheus, Loki and promtail are running. Add alert rules and Alertmanager."; },
+  tasks: [
+    { id: "rule", text: "Write `alerts.yml`: `HighErrorRate` when more than 5% of requests fail, `for: 30s` (check it with `promtool check rules`)", check: w => { const c = ctrOf(w, "prometheus"); return !!c && c.obs.rules.some(r => r.alert === "HighErrorRate"); } },
+    { id: "am", text: "Run Alertmanager and point Prometheus at it (`rule_files`, `alerting`)", check: w => { const c = ctrOf(w, "prometheus"); return !!ctrOf(w, "alertmanager") && !!c && !!(c.obs.cfg.alerting); } },
+    { id: "page", text: "Break it (stop the db, send traffic to /api/orders): the alert fires and pages you", check: (w, H) => (w.pager || []).some(p => p.name === "HighErrorRate" && p.status === "firing" && p.t >= H.t0) },
+    { id: "silence", text: "Acknowledge it: `amtool alert query`, then `amtool silence add` while you work", check: (w, H) => H.ran(/amtool alert/) && H.ran(/amtool silence add/) },
+    { id: "resolve", text: "Fix the cause and watch the alert resolve", check: w => { const a = promAlert(w, "HighErrorRate"); return !!a && a.firedAt != null && a.state === "inactive" && !!ctrOf(w, "db"); } }
+  ],
+  quiz: { q: "Your SLO is 99.9% availability over 30 days. How many minutes of error budget is that?", a: /^43(\.2)?\b/, why: "30 days × 24 h × 60 min × 0.1% = 43.2 minutes a month. Spend it on shipping; stop when it's gone." },
+  hints: ["`alerts.yml`: a group with rule `alert: HighErrorRate`, `expr: sum(rate(http_requests_total{status=~\"5..\"}[1m])) / sum(rate(http_requests_total[1m])) > 0.05`, `for: 30s`, a `severity: page` label and a summary annotation.", "In prometheus.yml add `rule_files: [alerts.yml]` and `alerting: alertmanagers: - static_configs: - targets: [\"alertmanager:9093\"]`. `alertmanager.yml` needs a `route` and a receiver. Add both files as volumes, add an `alertmanager` service, `docker compose up -d`, then `docker compose restart prometheus` so it reloads.", "`docker compose stop db`, `hey -n 1000 -c 50 http://localhost:8080/api/orders`, `sleep 30`. The page appears in your terminal.", "`amtool alert query`, `amtool silence add alertname=HighErrorRate --duration=30m --comment=\"db down, on it\"`, `docker compose start db`, some healthy traffic, and wait a minute (`sleep 60`)."],
+  solution: ["cd catshop", "nano monitoring/alerts.yml", { edit: MONDIR + "/alerts.yml", text: ALERTS }, "promtool check rules monitoring/alerts.yml", "nano monitoring/prometheus.yml", { edit: MONDIR + "/prometheus.yml", text: PROM3 }, "nano monitoring/alertmanager.yml", { edit: MONDIR + "/alertmanager.yml", text: AM }, "amtool check-config monitoring/alertmanager.yml", "nano compose.yaml", { edit: REPO + "/compose.yaml", text: COMPOSE_ALL }, "docker compose up -d", "docker compose restart prometheus", "hey -n 200 http://localhost:8080/api/toys", "docker compose stop db", "hey -n 1000 -c 50 http://localhost:8080/api/orders", "sleep 30", "amtool alert query", "amtool silence add alertname=HighErrorRate --duration=30m --comment='db down, on it'", "amtool silence query", "docker compose start db", "hey -n 1000 http://localhost:8080/api/toys", "sleep 60", "promtool query instant http://localhost:9090 'sum(rate(http_requests_total{status=~\"5..\"}[1m])) / sum(rate(http_requests_total[1m]))'", { answer: "43.2" }]
+});
+
+/* ---------- Stage 11: game days ---------- */
+const page = (w, name, summary) => { (w.pager = w.pager || []).push({ t: w.tick, status: "firing", name, severity: "page", summary, id: (w.pager || []).length + 1 }); return `📟 PAGE: ${name}: ${summary}`; };
+const gdVm = (w, name, ip) => { const h = E.vm(w, name, { ip, priv: "10.0.9." + ip.split(".").pop(), vnet: "nimbus-gd", label: name + " (game day)" }); E.deployUser(w, h); E.etcHosts(w, w.hosts.laptop, name, ip); return h; };
+M({
+  id: "s11-disk", stage: 11, icon: "💽", title: "Game day: the disk is full", xp: 160,
+  story: "03:12. You're on call. Orders are failing on gd-disk. Find out why, restore service, and make sure it can't happen again.",
+  why: "Full disks are the classic outage: logs nobody rotates, debug logging left on. The twist: deleting a file a process still holds open doesn't free the space.",
+  setup(w) {
+    Sim.ensure.home(w); const h = gdVm(w, "gd-disk", "203.0.113.41");
+    if (!h.units.catshop) Sim.ensure.catshopUnit(w, h, { extraEnv: ["LOG_LEVEL=debug"] });
+    const free = h.disk.total - Sim.diskUsed(h); if (free > 0) FS.write(h, "/var/log/catshop/debug.log", "", { o: "deploy", sz: (FS.get(h, "/var/log/catshop/debug.log") || {}).sz + free || free });
+    const p = h.procs.find(q => q.unit === "catshop"); if (p) p.open = ["/var/log/catshop/debug.log"];
+    return page(w, "CatShopOrdersFailing", "gd-disk is answering 500s on /api/toys and /api/orders. Investigate: ssh deploy@gd-disk");
+  },
+  tasks: [
+    { id: "see", text: "See the symptom yourself: `curl http://gd-disk:3000/api/toys`", check: (w, H) => H.out(/curl\b.*gd-disk/, /ENOSPC|500|no space/) },
+    { id: "df", text: "Log in and check the disks", check: (w, H) => H.out(/^(sudo )?df\b/, /100%/) },
+    { id: "du", text: "Find what's eating the space (`du`)", check: (w, H) => H.ran(/\bdu\b/, "gd-disk") },
+    { id: "free", text: "Free the space for real (careful: a deleted file that's still open keeps using space)", check: w => Sim.diskUsed(w.hosts["gd-disk"]) < w.hosts["gd-disk"].disk.total * 0.9 },
+    { id: "prevent", text: "Stop it happening again: turn debug logging off (or add log rotation), and confirm the app works", check: (w, H) => { const h = w.hosts["gd-disk"]; const u = h.units.catshop || {}; const fixedEnv = u.active === "active" && !/LOG_LEVEL=debug/.test(u.loadedText || ""); const rot = /rotate/.test(FS.read(h, "/etc/logrotate.d/catshop") || ""); return (fixedEnv || rot) && H.out(/curl\b.*gd-disk.*api\/toys/, /Laser Pointer/); } }
+  ],
+  quiz: { q: "Root cause: what filled the disk?", a: /debug|log/i, why: "Debug logging left on, with no rotation. The fix is both: lower the log level, and rotate logs." },
+  hints: ["`ssh deploy@gd-disk`, then `df -h`.", "`sudo du -h --max-depth=1 /var/log`, then look inside the biggest folder.", "If you `rm` the log while the app holds it open, `df` won't change: `sudo lsof +L1` shows deleted-but-open files. Restart the service to release it, or use `sudo truncate -s 0 <file>` instead of rm.", "In `/etc/systemd/system/catshop.service`, change `LOG_LEVEL=debug` to `info` (`sudo sed -i ...` or sudo nano), `sudo systemctl daemon-reload && sudo systemctl restart catshop`. Then curl again from your laptop."],
+  solution: ["curl -s http://gd-disk:3000/api/toys", "ssh deploy@gd-disk", "df -h", "sudo du -h --max-depth=1 /var/log", "ls -lh /var/log/catshop", "sudo rm /var/log/catshop/debug.log", "df -h", "sudo lsof +L1", "sudo sed -i 's/LOG_LEVEL=debug/LOG_LEVEL=info/' /etc/systemd/system/catshop.service", "sudo systemctl daemon-reload", "sudo systemctl restart catshop", "df -h", "exit", "curl -s http://gd-disk:3000/api/toys", { answer: "debug logging with no log rotation" }]
+});
+const TLS_SITE = "server {\n    listen 443 ssl;\n    server_name tls.catshop.example;\n    ssl_certificate     /etc/letsencrypt/live/tls.catshop.example/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/tls.catshop.example/privkey.pem;\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n    }\n}\n";
+M({
+  id: "s11-tls", stage: 11, icon: "📜", title: "Game day: the certificate expired", xp: 150,
+  story: "Monday 08:01. The synthetic check for https://tls.catshop.example is red and browsers show a scary warning. Figure out what happened, renew it, and make sure renewals are automatic again.",
+  why: "Certificates expire on a fixed date, so this outage is 100% preventable, yet it hits big companies every year. Usually the auto-renew job was quietly broken.",
+  setup(w) {
+    Sim.ensure.home(w); const h = gdVm(w, "gd-tls", "203.0.113.42"); E.zone(w); Sim.ensure.record(w, "tls", "A", "203.0.113.42");
+    if (!h.units.catshop) Sim.ensure.catshopUnit(w, h, { host: "127.0.0.1" });
+    E.pkg(w, h, "certbot"); const d = "tls.catshop.example";
+    if (!FS.read(h, `/etc/letsencrypt/renewal/${d}.conf`)) {
+      FS.write(h, `/etc/letsencrypt/renewal/${d}.conf`, `[renewalparams]\nauthenticator = nginx\ninstaller = nginx\n`);
+      FS.write(h, `/etc/letsencrypt/live/${d}/fullchain.pem`, Sim.certPem(Sim.mkCert(w, d, { nb: Sim.now(w) - 92 * 86400000, na: Sim.now(w) - 2 * 86400000 })));
+      FS.write(h, `/etc/letsencrypt/live/${d}/privkey.pem`, "-----BEGIN PRIVATE KEY-----\n(sim)\n-----END PRIVATE KEY-----\n", { m: 0o600 });
+      FS.write(h, "/lib/systemd/system/certbot.timer.service", "[Unit]\nDescription=Run certbot twice daily\n[Service]\nExecStart=/usr/bin/sleep infinity\n[Install]\nWantedBy=timers.target\n");
+      Sim.systemd.unit(h, "certbot.timer");
+      E.nginxSite(w, h, "tls", TLS_SITE);
+    }
+    return page(w, "SyntheticCheckFailed", "https://tls.catshop.example/health: SSL certificate problem. Server: gd-tls");
+  },
+  tasks: [
+    { id: "see", text: "Reproduce it: `curl https://tls.catshop.example/health`", check: (w, H) => H.out(/curl\b.*tls\.catshop\.example/, /certificate has expired/) },
+    { id: "dates", text: "Read the certificate's dates with `openssl s_client ... | openssl x509 -noout -dates`", check: (w, H) => H.out(/openssl/, /notAfter=/) },
+    { id: "renew", text: "On gd-tls, renew it with certbot", check: w => { const c = Sim.pemCert(FS.read(w.hosts["gd-tls"], "/etc/letsencrypt/live/tls.catshop.example/fullchain.pem")); return !!c && c.na > Sim.now(w); } },
+    { id: "serve", text: "Make nginx serve the new certificate, and check from your laptop", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*https:\/\/tls\.catshop\.example/.test(l.cmd) && /"status":"ok"/.test(l.out)) },
+    { id: "timer", text: "Find out why auto-renew didn't happen, and turn it back on (`certbot.timer`)", check: w => { const u = w.hosts["gd-tls"].units["certbot.timer"] || {}; return u.enabled && u.active === "active"; } }
+  ],
+  quiz: { q: "Root cause: why did the certificate expire?", a: /timer|renew|automat|disabled|cron|schedul/i, why: "The renewal timer was disabled, so nothing renewed the 90-day certificate. Monitor expiry dates too: alert at 14 days left." },
+  hints: ["`echo | openssl s_client -connect tls.catshop.example:443 -servername tls.catshop.example | openssl x509 -noout -dates`", "`ssh deploy@gd-tls`, `sudo certbot certificates`, then `sudo certbot renew`.", "nginx keeps the old certificate in memory until you `sudo systemctl reload nginx`.", "`systemctl status certbot.timer` says inactive and disabled. `sudo systemctl enable --now certbot.timer`."],
+  solution: ["curl -sS https://tls.catshop.example/health", "echo | openssl s_client -connect tls.catshop.example:443 -servername tls.catshop.example | openssl x509 -noout -dates", "ssh deploy@gd-tls", "sudo certbot certificates", "systemctl status certbot.timer", "sudo certbot renew", "sudo systemctl reload nginx", "sudo systemctl enable --now certbot.timer", "exit", "curl -s https://tls.catshop.example/health", { answer: "the certbot renewal timer was disabled" }]
+});
+const PORT_COMPOSE = "services:\n  web:\n    image: ghcr.io/you/catshop:latest\n    ports:\n      - \"8080:3000\"\n    restart: unless-stopped\n";
+M({
+  id: "s11-port", stage: 11, icon: "🔌", title: "Game day: the port is taken", xp: 130,
+  story: "Thursday 16:40. The deploy job for gd-port failed and the new version isn't live. The job's log just says `docker compose up` exited with an error. Get the deploy through.",
+  why: "\"Address already in use\" is a rite of passage: something you forgot about is still running. ss and lsof tell you who.",
+  setup(w) {
+    Sim.ensure.home(w); const h = gdVm(w, "gd-port", "203.0.113.43"); E.pkg(w, h, "docker"); E.user(w, h, "deploy", { groups: ["docker"] }); E.registryImage(w); h.docker.logins["ghcr.io"] = "you";
+    FS.mkdir(h, "/srv/catshop", { o: "deploy" }); FS.write(h, "/srv/catshop/compose.yaml", PORT_COMPOSE, { o: "deploy" });
+    if (!h.units["catshop-old"]) { E.pkg(w, h, "nodejs"); E.catshopCode(w, h, "/opt/catshop-old"); FS.write(h, "/etc/systemd/system/catshop-old.service", "[Unit]\nDescription=CatShop (old version, before containers)\n\n[Service]\nUser=deploy\nExecStart=/usr/bin/node /opt/catshop-old/server.js\nEnvironment=PORT=8080\nEnvironment=APP_VERSION=0.9-legacy\nRestart=always\n\n[Install]\nWantedBy=multi-user.target\n"); const u = Sim.systemd.unit(h, "catshop-old"); u.enabled = true; Sim.systemd.start(w, h, "catshop-old"); }
+    return page(w, "DeployFailed", "deploy to gd-port failed: docker compose up -d exited with code 1 (in /srv/catshop)");
+  },
+  tasks: [
+    { id: "repro", text: "Re-run the deploy by hand on gd-port and read the error", check: (w, H) => H.out(/docker compose up/, /already allocated|address already in use/) },
+    { id: "who", text: "Find out what's holding port 8080 (`ss -tlnp` or `lsof -i :8080`, with sudo)", check: (w, H) => H.out(/\b(ss|lsof|netstat)\b/, /node|catshop-old/) },
+    { id: "stop", text: "Stop and disable the forgotten service", check: w => { const u = w.hosts["gd-port"].units["catshop-old"] || {}; return u.active !== "active" && !u.enabled; } },
+    { id: "deploy", text: "Deploy again, and check the new version answers on :8080 from your laptop", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*gd-port:8080/.test(l.cmd) && /"status":"ok"/.test(l.out) && !/0\.9-legacy/.test(l.out)) }
+  ],
+  quiz: { q: "Root cause: what was holding port 8080?", a: /old|legacy|catshop-old|node|systemd|previous/i, why: "The old pre-container systemd service was never removed. When you migrate something, decommission the old one." },
+  hints: ["`ssh deploy@gd-port`, `cd /srv/catshop`, `docker compose up -d`.", "`sudo ss -tlnp | grep 8080` or `sudo lsof -i :8080` shows the process. `systemctl status <pid>` or `ps aux` tells you which service it belongs to.", "`sudo systemctl disable --now catshop-old`, then `docker compose up -d` again, and `curl http://gd-port:8080/health` from your laptop."],
+  solution: ["ssh deploy@gd-port", "cd /srv/catshop", "docker compose up -d", "sudo ss -tlnp", "sudo lsof -i :8080", "systemctl list-units --type=service", "sudo systemctl disable --now catshop-old", "docker compose up -d", "exit", "curl -s http://gd-port:8080/health", { answer: "the old catshop-old systemd service" }]
+});
+const ORDERS = "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: orders\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: orders\n  template:\n    metadata:\n      labels:\n        app: orders\n    spec:\n      containers:\n        - name: orders\n          image: catshop:1.1\n          envFrom:\n            - configMapRef:\n                name: orders-config\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 3000\n";
+M({
+  id: "s11-crashloop", stage: 11, icon: "🔁", title: "Game day: CrashLoopBackOff", xp: 150,
+  story: "Friday 18:05, of course. A config change was applied to the `orders` service in the kind cluster and its pods keep restarting. Nobody touched the code.",
+  why: "One wrong character in config can crash-loop a service. kubectl get, logs --previous and describe are how you go from symptom to cause in minutes.",
+  setup(w) {
+    const c = E.kind(w); const x = Sim.ctx(w, { host: "laptop", user: "dev", cwd: "/home/dev", env: { HOME: "/home/dev" } });
+    K.applyObj(w, c, { apiVersion: "v1", kind: "ConfigMap", metadata: { name: "orders-config", namespace: "default" }, data: { PORT: "300O", GREETING: "meow" } }, "default");
+    for (const d of Parse.yaml(ORDERS).docs) K.applyObj(w, c, d, "default");
+    for (let i = 0; i < 10; i++) Sim.tick(w, 1);
+    return page(w, "KubePodCrashLooping", "pods of deployment default/orders are restarting repeatedly (cluster kind-catshop)");
+  },
+  tasks: [
+    { id: "see", text: "See the crash loop: `kubectl get pods`", check: (w, H) => H.out(/kubectl get (po|pods?)/, /CrashLoopBackOff|Error/) },
+    { id: "logs", text: "Read the crashed container's output: `kubectl logs ... --previous`", check: (w, H) => H.out(/kubectl logs\b.*(--previous|-p\b)/, /ERR_SOCKET_BAD_PORT|options\.port/) },
+    { id: "cfg", text: "Look at the config it's getting (`kubectl get configmap orders-config -o yaml`)", check: (w, H) => H.out(/kubectl (get|describe) (cm|configmap)/, /300O/) },
+    { id: "fix", text: "Fix the ConfigMap and restart the rollout: both pods Ready", check: w => { const c = KC(w); const cm = c && K.get(c, "ConfigMap", "default", "orders-config"); return !!cm && cm.data.PORT === "3000" && pods(c, "default", p => (p.metadata.labels || {}).app === "orders" && K.ready(p)).length >= 2; } }
+  ],
+  quiz: { q: "Root cause in one line?", a: /letter|typo|O instead of 0|port|config|300O/i, why: "PORT was set to \"300O\" (a capital O, not a zero). Validate config in CI, and review config changes like code." },
+  hints: ["`kubectl get pods -l app=orders`, then `kubectl describe pods -l app=orders`.", "`kubectl logs deployment/orders --previous` prints what the last crashed container said.", "`kubectl get configmap orders-config -o yaml`. Look very closely at PORT.", "`kubectl create configmap orders-config --from-literal=PORT=3000 --from-literal=GREETING=meow --dry-run=client -o yaml | kubectl apply -f -`, then `kubectl rollout restart deployment/orders` and `kubectl rollout status deployment/orders`."],
+  solution: ["kubectl get pods -l app=orders", "kubectl logs deployment/orders --previous", "kubectl get configmap orders-config -o yaml", "kubectl create configmap orders-config --from-literal=PORT=3000 --from-literal=GREETING=meow --dry-run=client -o yaml | kubectl apply -f -", "kubectl rollout restart deployment/orders", "kubectl rollout status deployment/orders", "kubectl get pods -l app=orders", { answer: "PORT was 300O, a letter O typo" }]
+});
+M({
+  id: "s11-dns", stage: 11, icon: "🧭", title: "Game day: the stale DNS record", xp: 140,
+  story: "Customers say www.catshop.example \"just spins\", but catshop.example works fine. Last month CatShop moved to vps1, and the old server has been switched off since.",
+  why: "Migrations leave old records behind, and long TTLs keep wrong answers cached for hours. dig, the authoritative server and TTLs are your tools.",
+  setup(w) {
+    Sim.ensure.home(w); const h = E.vpsStack(w);
+    FS.write(h, "/srv/catshop/Caddyfile", "catshop.example, www.catshop.example {\n\treverse_proxy web:3000\n}\n", { o: "deploy" });
+    const caddy = Object.values(h.docker.ctrs).find(c => c.svc === "caddy" && c.caddy); if (caddy) { const m = Sim.caddy.load(w, caddy); if (m.ok) Sim.caddy.apply(w, caddy, m); }
+    const z = E.zone(w); z.records = z.records.filter(r => r.name !== "www"); z.records.push({ name: "www", type: "A", ttl: 86400, value: "203.0.113.99" });
+    Net.lookup(w, w.hosts.laptop, "www.catshop.example", "A");
+    return page(w, "WebsiteDown", "https://www.catshop.example times out for many users (apex catshop.example is fine)");
+  },
+  tasks: [
+    { id: "see", text: "Compare: `catshop.example` answers, `www.catshop.example` times out", check: (w, H) => H.logs().some(l => /curl\b.*\/\/catshop\.example/.test(l.cmd) && l.code === 0) && H.logs().some(l => /curl\b.*www\.catshop\.example/.test(l.cmd) && /Timeout|timed out/.test(l.out)) },
+    { id: "dig", text: "Ask DNS for both names, including the authoritative server", check: (w, H) => H.out(/^dig\b.*www/, /203\.0\.113\.99/) && H.ran(/^dig\b.*@ns1/) },
+    { id: "fix", text: "Fix the `www` record (a CNAME to catshop.example is safest)", check: w => { const z = E.zone(w); return !z.records.some(r => r.name === "www" && r.value === "203.0.113.99"); } },
+    { id: "verify", text: "Your laptop cached the old answer for a day! Flush it, then check www answers", check: (w, H) => H.ran(/resolvectl flush-caches/) && H.logs().some(l => l.host === "laptop" && /curl\b.*www\.catshop\.example/.test(l.cmd) && l.code === 0) }
+  ],
+  quiz: { q: "Why do some users keep getting the old address after you fix the record?", a: /ttl|cache|cach/i, why: "Resolvers cache the old answer for its TTL (here a whole day). Lower TTLs before a migration." },
+  hints: ["`curl -sS -m 5 -L http://catshop.example/health` vs `curl -sS -m 5 http://www.catshop.example/health`.", "`dig +short catshop.example`, `dig www.catshop.example` (look at the TTL), `dig @ns1.simdns.example www.catshop.example`.", "`dnsctl list catshop.example`, `dnsctl rm catshop.example A www`, `dnsctl add catshop.example CNAME www catshop.example`.", "`dig +short www.catshop.example` still says the old IP: it's cached. `sudo resolvectl flush-caches`, then curl again (`-I` is enough)."],
+  solution: ["curl -sS -m 5 -L http://catshop.example/health", "curl -sS -m 5 http://www.catshop.example/health", "dig +short catshop.example", "dig www.catshop.example", "dig @ns1.simdns.example www.catshop.example", "dnsctl list catshop.example", "dnsctl rm catshop.example A www", "dnsctl add catshop.example CNAME www catshop.example", "dig +short www.catshop.example", "sudo resolvectl flush-caches", "dig +short www.catshop.example", "curl -sS -m 5 -I http://www.catshop.example/health", { answer: "resolvers cached the old answer for its TTL" }]
+});
+M({
+  id: "s11-baddeploy", stage: 11, icon: "💥", title: "Game day: the bad hotfix", xp: 150,
+  story: "Saturday 11:30. Error rate on catshop-prod jumped to 38%. Nobody merged anything... but someone may have deployed by hand. Restore service first, ask questions second.",
+  why: "Most outages follow a change. \"What changed?\" is the first question; rolling back the change is usually the fastest fix.",
+  setup(w) {
+    Sim.ensure.home(w); E.pipelineLive(w); const P = w.paas, prod = P.apps["catshop-prod"];
+    if (!prod.releases.some(r => /hotfix-7/.test(r.image))) {
+      const lap = w.hosts.laptop, dir = "/tmp/hotfix-7"; for (const [p, c] of Object.entries(Sim.catshopFiles())) FS.write(lap, `${dir}/${p}`, p === "server.js" ? BAD_SERVER(c) : c, { o: "dev" }); FS.write(lap, dir + "/Dockerfile", Sim.DOCKERFILE_2, { o: "dev" });
+      const x = Sim.ctx(w, { host: "laptop", user: "dev", cwd: dir, env: { HOME: "/home/dev" } }); const cache = lap.docker.cache; Sim.docker.build(x, ".", { tags: ["ghcr.io/you/catshop:hotfix-7"], args: { APP_VERSION: "hotfix-7" } }); lap.docker.cache = cache;
+      Sim.registry.push(w, "ghcr.io/you/catshop", "hotfix-7", Sim.docker.findImage(lap.docker, "ghcr.io/you/catshop:hotfix-7")); FS.rm(lap, dir);
+      const v = Math.max(0, ...prod.releases.map(r => r.v)) + 1; const img = w.registry.repos["ghcr.io/you/catshop"].tags["hotfix-7"]; prod.releases.push({ v, image: "ghcr.io/you/catshop:hotfix-7", version: "hotfix-7", app: { ...img.app }, t: w.tick, by: "sam" }); prod.current = v; prod.proc = null;
+    }
+    return page(w, "HighErrorRate", "catshop-prod is failing 38% of requests (SLO burn rate 14x)");
+  },
+  tasks: [
+    { id: "see", text: "Confirm the errors: curl a real page on `catshop-prod.pawku.example`", check: (w, H) => H.out(/curl\b.*catshop-prod/, /Internal Server Error|"error"|500/) },
+    { id: "what", text: "Find what changed: `pawku releases --app catshop-prod`", check: (w, H) => H.out(/pawku releases/, /hotfix-7/) },
+    { id: "rollback", text: "Roll back to the last good release", check: (w, H) => { const a = w.paas.apps["catshop-prod"]; const live = a.releases.find(r => r.v === a.current); return a.releases.some(r => r.rollbackOf && r.t >= H.t0) && !!live && !(live.app && live.app.bug); } },
+    { id: "verify", text: "Verify the fix from outside", check: (w, H) => { const a = w.paas.apps["catshop-prod"]; const rb = a.releases.filter(r => r.rollbackOf && r.t >= H.t0).pop(); return !!rb && H.logs().some(l => l.t >= rb.t && /curl\b.*catshop-prod.*api/.test(l.cmd) && /Laser Pointer/.test(l.out)); } }
+  ],
+  quiz: { q: "Root cause: what changed right before the errors started?", a: /deploy|release|hotfix|manual|by hand|v\d/i, why: "A hotfix image was deployed by hand, skipping CI and staging. Make the pipeline the only way to production." },
+  hints: ["`curl -s https://catshop-prod.pawku.example/api/toys`", "`pawku login --token $(cat ~/pawku-token.txt)` if needed, then `pawku releases --app catshop-prod`. Who deployed `hotfix-7`, and how?", "`pawku rollback --app catshop-prod` goes back to the previous release. Then curl again."],
+  solution: ["curl -s https://catshop-prod.pawku.example/api/toys", "pawku login --token $(cat ~/pawku-token.txt)", "pawku releases --app catshop-prod", "pawku logs --app catshop-prod", "pawku rollback --app catshop-prod", "curl -s https://catshop-prod.pawku.example/api/toys", { answer: "someone deployed the hotfix-7 release by hand" }]
 });
 
 /* ===================== generic game pieces ===================== */
@@ -12656,6 +13158,9 @@ const Academy = {
     } else { this.print(lines); finish(); }
   },
   after() {
+    const pg = this.w.pager || []; this.prog.pagerSeen = Math.min(this.prog.pagerSeen ?? pg.length, pg.length);
+    for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1m📟 PAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32m📟 RESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`📟 ${e.name}: ${e.summary}`); } }
+    this.prog.pagerSeen = pg.length;
     this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
     this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
   },
@@ -12844,7 +13349,7 @@ const Academy = {
     this.stopTimer();
     this.timer = setInterval(() => {
       if (App.screen !== "academy" || !this.cur || this.busy || !$("#overlay").hidden || document.hidden) return;
-      Sim.tick(this.w, 1); this.evaluate(); if (!this.anims) { this.renderViews(); this.animateFx(); } this.save();
+      Sim.tick(this.w, 1); this.evaluate(); if ((this.w.pager || []).length > (this.prog.pagerSeen || 0)) this.after(); else if (!this.anims) { this.renderViews(); this.animateFx(); } this.save();
       this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
     }, 2000);
   },

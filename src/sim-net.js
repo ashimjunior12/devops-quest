@@ -208,7 +208,7 @@ Net.handlers.app = (w, h, p, req) => {
     if (!url) r = json(500, { error: "DATABASE_URL is not set" });
     else { const db = Sim.db && Sim.db.connect(w, h, url); r = db && db.ok ? (db.db.tables.orders ? json(200, { orders: db.db.tables.orders.rows.map(rw => ({ id: rw[0], item: rw[1], qty: rw[2] })) }) : json(500, { error: 'relation "orders" does not exist' })) : json(500, { error: db ? db.err : "database unreachable" }); if (db && !db.ok && Sim.appLog) Sim.appLog(w, h, p, "error", "db connect failed", { err: db ? db.err : "?" }); }
   }
-  else if (path === "/metrics" && (a.metrics || a.version !== "dev")) r = resp(200, Sim.obs ? Sim.obs.metricsText(w, p) : "# no metrics\n", "text/plain; version=0.0.4");
+  else if (path === "/metrics") r = resp(200, Sim.obs ? Sim.obs.metricsText(w, p) : "# no metrics\n", "text/plain; version=0.0.4");
   else r = resp(404, "Not found");
   if (r.status >= 500) p.errs = (p.errs || 0) + 1;
   Sim.appLog && Sim.appLog(w, h, p, r.status >= 500 ? "error" : "info", "request", { method: req.method, path, status: r.status, ms: 4 + (a.slow || 0) + Sim.int(w, 0, 8) });
