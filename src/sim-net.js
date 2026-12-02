@@ -307,7 +307,7 @@ Net.handlers.nginx = (w, h, p, req) => {
   const page = (s, t) => resp(s, `<html>\r\n<head><title>${s} ${t}</title></head>\r\n<body>\r\n<center><h1>${s} ${t}</h1></center>\r\n<hr><center>nginx/1.24.0 (Ubuntu)</center>\r\n</body>\r\n</html>`, "text/html", { Server: "nginx/1.24.0 (Ubuntu)" });
   if (srv.ret && !srv.locs.length) { const [code, ...rest] = srv.ret; const target = rest.join(" ").replace("$host", req.host).replace("$request_uri", req.path).replace("$server_name", srv.names[0]); return done(Number(code) >= 300 && Number(code) < 400 ? resp(Number(code), "", "text/html", { Location: target, Server: "nginx/1.24.0 (Ubuntu)" }) : resp(Number(code), target)); }
   const loc = srv.locs.filter(l => l.exact ? req.path === l.path : req.path.startsWith(l.path)).sort((a, b) => b.path.length - a.path.length)[0];
-  if (!loc) return done(srv.root ? resp(200, FS.read(h, srv.root + "/index.nginx-debian.html") || page(404, "Not Found").body, "text/html") : page(404, "Not Found"));
+  if (!loc) return done(srv.root ? resp(200, FS.read(h, srv.root + "/index.html") ?? FS.read(h, srv.root + "/index.nginx-debian.html") ?? page(404, "Not Found").body, "text/html") : page(404, "Not Found"));
   if (loc.ret) { const [code, ...rest] = loc.ret; return done(resp(Number(code), rest.join(" ").replace(/^"|"$/g, ""))); }
   if (loc.stub) return done(resp(200, `Active connections: 1\nserver accepts handled requests\n ${ng.total || 1} ${ng.total || 1} ${ng.total || 1}\nReading: 0 Writing: 1 Waiting: 0`));
   if (loc.proxy) {
@@ -333,7 +333,8 @@ Net.handlers.nginx = (w, h, p, req) => {
     }
     return done(page(502, "Bad Gateway"));
   }
-  return done(resp(200, FS.read(h, "/var/www/html/index.nginx-debian.html") || "Welcome to nginx!", "text/html"));
+  const root = loc.root || srv.root || "/var/www/html";
+  return done(resp(200, FS.read(h, root + "/index.html") ?? FS.read(h, root + "/index.nginx-debian.html") ?? "Welcome to nginx!", "text/html"));
 };
 Net.tlsProviders.nginx = (w, h, l, req) => {
   const ng = h.nginx; if (!ng) return { plain: true };
