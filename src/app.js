@@ -183,7 +183,7 @@ function closeOverlay() {
 
 /* ===================== app ===================== */
 const PRACTICE_XP = 10, PERFECT_XP = 10;
-const SCREENS = ["home", "map", "level", "playground", "playbook", "glossary"];
+const SCREENS = ["home", "map", "level", "playground", "academy", "playbook", "glossary"];
 const App = {
   screen: "home", track: TRACKS[0],
   status(i) { return Store.data.levels[LEVELS[i].id] || null; },
@@ -198,14 +198,16 @@ const App = {
     for (const s of SCREENS) $("#screen-" + s).hidden = s !== name;
     const tabOf = name === "map" || name === "level" ? "home" : name;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tabOf));
-    document.body.dataset.theme = name === "map" || name === "level" ? this.track.theme : name === "playground" ? "lab" : "meadow";
+    document.body.dataset.theme = name === "map" || name === "level" ? this.track.theme : name === "playground" || name === "academy" ? "lab" : "meadow";
+    if (name !== "academy") { document.body.dataset.wide = ""; Academy.stopTimer(); }
     if (name !== "level") Run.stop();
     if (name === "home") { this.renderHome(); window.scrollTo(0, 0); }
     if (name === "map") { this.renderMap(); window.scrollTo(0, 0); }
     if (name === "playground") { renderPlayground(); window.scrollTo(0, 0); }
+    if (name === "academy") { renderAcademy(); window.scrollTo(0, 0); }
     if (name === "playbook") { renderPlaybook(); window.scrollTo(0, 0); }
     if (name === "glossary") { renderGlossary(); window.scrollTo(0, 0); }
-    const want = name === "map" || name === "level" ? "#track/" + this.track.id : "#" + name;
+    const want = name === "map" || name === "level" ? "#track/" + this.track.id : name === "academy" && Academy.cur ? "#academy/" + Academy.cur : "#" + name;
     if (location.hash !== want) { this._skipRoute = true; location.hash = want; }
     this.renderStats();
   },
@@ -214,6 +216,7 @@ const App = {
     const r = (location.hash || "").slice(1);
     if (r.startsWith("track/") && trackById(r.slice(6))) return this.show("map", r.slice(6));
     if (r === "map") return this.show("map");
+    if (r === "academy" || r.startsWith("academy/")) { const id = r.slice(8); if (!Academy.w) Academy.load(); if (id && Sim.mission(id) && id !== Academy.cur) { if (Academy.w.active === id) { Academy.cur = id; return this.show("academy"); } this.show("academy"); return Academy.open(id); } if (!id) Academy.cur = null; return this.show("academy"); }
     this.show(SCREENS.includes(r) && r !== "level" && r !== "map" ? r : "home");
   },
   renderStats() {

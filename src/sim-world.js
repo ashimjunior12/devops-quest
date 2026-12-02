@@ -138,3 +138,17 @@ Sim.reboot = (w, h) => {
   Sim.jlog(w, h, "systemd", "Reached target multi-user.target - Multi-User System.");
 };
 Sim.cmds.reboot = (x) => { if (!x.root) Sim.die(1, "Call to Reboot failed: Interactive authentication required."); const h = x.h; x.print("Broadcast message from root: The system will reboot now!"); while (Sim.frame(x.w).host === h.name && x.w.sess.stack.length > 1) x.w.sess.stack.pop(); x.print(`Connection to ${h.name} closed by remote host.`); Sim.reboot(x.w, h); };
+
+/* ---------- traffic recorder (feeds the Metrics view; Stage 9 builds Prometheus on top) ---------- */
+Sim.obs = Sim.obs || {};
+Sim.obs.http = (w, req, r) => {
+  const o = (w.traffic = w.traffic || { pts: [] }); let p = o.pts[o.pts.length - 1];
+  if (!p || p.t !== w.tick) { p = { t: w.tick, req: 0, err: 0, ms: [] }; o.pts.push(p); if (o.pts.length > 120) o.pts.shift(); }
+  p.req++; if (r.status >= 500) p.err++; p.ms.push(6 + Sim.int(w, 0, 20) + (r.status >= 500 ? 30 : 0));
+};
+Sim.obs.series = w => {
+  const o = w.traffic; if (!o || !o.pts.length) return { points: [] };
+  const pts = []; for (let t = Math.max(o.pts[0].t, w.tick - 59); t <= w.tick; t++) { const p = o.pts.find(q => q.t === t); pts.push({ t, req: p ? p.req : 0, err: p ? p.err : 0 }); }
+  const all = o.pts.slice(-20).flatMap(p => p.ms).sort((a, b) => a - b);
+  return { points: pts, p95: all.length ? all[Math.floor(all.length * 0.95) - (all.length > 1 ? 1 : 0)] : null };
+};

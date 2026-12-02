@@ -404,10 +404,11 @@ Sim.systemd = {
   },
   stop(w, h, name) {
     const u = h.units[name]; if (!u) return;
+    const was = u.active;
     for (const p of h.procs.filter(p => p.unit === name)) Sim.kill(w, h, p.pid);
-    if (u.active !== "inactive") Sim.jlog(w, h, "systemd", `Stopped ${name}.service - ${u.desc || name}.`);
+    if (was !== "inactive") Sim.jlog(w, h, "systemd", `Stopped ${name}.service - ${u.desc || name}.`);
     u.active = "inactive";
-    Sim.onStop && Sim.onStop(w, h, name);
+    if (was === "active") Sim.onStop && Sim.onStop(w, h, name);
   },
   install(w, h, name, text, o = {}) {
     FS.write(h, `/lib/systemd/system/${name}.service`, text);

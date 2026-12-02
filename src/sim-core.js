@@ -169,9 +169,10 @@ Sim.quizOk = (w, m, ans) => { ans = String(ans).trim(); return m.quiz.check ? !!
 Sim.mission = id => Sim.missions.find(m => m.id === id);
 Sim.startMission = (w, id) => {
   const m = Sim.mission(id); if (!m) return;
-  w.active = id; w.mstart[id] = w.seq; (w.mtick = w.mtick || {})[id] = w.tick;
-  w.pending = null;
+  w.active = id; w.pending = null;
   const note = m.setup ? m.setup(w) : null;
+  // the mission clock starts after setup, so setup's own actions never count as the learner's
+  w.mstart[id] = w.seq; (w.mtick = w.mtick || {})[id] = w.tick;
   return note || null;
 };
 Sim.helpers = (w, m) => {

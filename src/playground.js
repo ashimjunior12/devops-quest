@@ -415,7 +415,15 @@ function renderPlayground() {
       box.checked = !!pg.bonus[id];
       return h("li", {}, box, h("label", { for: "pgb-" + id }, label));
     })));
-  root.append(head, routeCard, missions, extras);
+  // 5) the Academy: everything else, by doing it in a simulator
+  const academy = h("section", { class: "card ac-entry" },
+    h("div", { class: "ac-entry-ic", "aria-hidden": "true" }, "🎓"),
+    h("div", {},
+      h("div", { class: "eyebrow" }, "Next: the Academy"),
+      h("h3", {}, "Learn everything else a DevOps engineer does, by doing it"),
+      h("p", {}, "Servers and SSH, DNS and HTTPS, load balancers, Compose and backups, pipeline gates and rollbacks, Terraform, Kubernetes, monitoring, AWS and real incident game days. You type real commands into a simulated world that reacts. No cloud account needed."),
+      h("button", { class: "btn btn-go", type: "button", onclick: () => App.show("academy") }, "Open the Academy →")));
+  root.append(head, academy, routeCard, missions, extras);
 }
 function missionCard(m, i, isCur) {
   const pg = Store.data.pg, route = pg.route, done = pg.done[m.id];
