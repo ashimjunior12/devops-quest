@@ -173,7 +173,7 @@ GHA.trigger = (w, event, branch, sha, extra = {}) => {
     gh.runs.unshift({ id: gh.nextRun++, name: wf.doc.name || wf.path.split("/").pop(), path: wf.path, event, branch, sha, status: "queued", conclusion: null, jobs, t: w.tick, perms: wf.doc.permissions || null, env: wf.doc.env || {}, pr: extra.pr || null });
     n++;
   }
-  if (gh.runs.length > 30) gh.runs.length = 30;
+  if (gh.runs.length > 15) gh.runs.length = 15;
   return n;
 };
 GHA.ctxExpr = (run, w, extra = {}) => {
@@ -246,7 +246,7 @@ GHA.startJob = (w, run, j) => {
 GHA.withRunner = (w, j, fn) => { w.hosts["gh-runner"] = j.runner; try { return fn(j.runner); } finally { j.runner = w.hosts["gh-runner"]; delete w.hosts["gh-runner"]; } };
 GHA.stepJob = (w, run, j) => {
   const s = j.steps.find(z => z.status === "queued");
-  if (!s) { j.status = "completed"; j.conclusion = j.steps.some(z => z.conclusion === "failure") ? "failure" : "success"; j.finished = w.tick; if (j.env) GHA.deployRecord(w, run, j); return; }
+  if (!s) { j.status = "completed"; j.conclusion = j.steps.some(z => z.conclusion === "failure") ? "failure" : "success"; j.finished = w.tick; if (j.env) GHA.deployRecord(w, run, j); delete j.runner; delete j.def; j.def = { permissions: null }; return; } // the runner VM is thrown away, like on GitHub
   const failed = j.steps.some(z => z.conclusion === "failure");
   const extra = { env: j.envVars, token: j.token, failed, steps: j.outputs };
   const ifc = s.def.if;
@@ -254,7 +254,7 @@ GHA.stepJob = (w, run, j) => {
   if (!should) { s.status = "completed"; s.conclusion = "skipped"; return; }
   s.status = "completed";
   const r = GHA.withRunner(w, j, h => GHA.execStep(w, run, j, s, h, extra));
-  s.conclusion = r.ok ? "success" : "failure"; s.log.push(...r.log);
+  s.conclusion = r.ok ? "success" : "failure"; s.log.push(...r.log.slice(-60));
   if (!r.ok) s.log.push(C.red(`Error: Process completed with exit code ${r.code || 1}.`));
 };
 GHA.sub = (s, run, w, extra) => String(s).replace(/\$\{\{\s*(.*?)\s*\}\}/g, (m, e) => GHA.evalExpr(e, run, w, extra));
