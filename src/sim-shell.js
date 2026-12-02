@@ -224,7 +224,7 @@ Sim.runCommand = (x, words) => {
   if (pkg && !x.h.pkgs[pkg] && !(x.f.ctr || x.f.k8s)) {
     x.error(`Command '${name}' not found, but can be installed with:\n\nsudo apt install ${pkg === "docker" ? "docker.io" : pkg}`); return 127;
   }
-  if (!fn || ((x.f.ctr || x.f.k8s) && !Sim.ctrCmds.includes(key))) { x.error(`${x.f.ctr || x.f.k8s ? "sh" : "bash"}: ${name}: command not found`); return 127; }
+  if (!fn || ((x.f.ctr || x.f.k8s) && !Sim.ctrCmds.includes(key))) { x.error(`${x.f.ctr || x.f.k8s ? "sh" : "bash"}: ${name}: command not found`); const qm = x.w.active && Sim.mission(x.w.active); if (qm && qm.quiz && !(x.w.answers[qm.id] != null && Sim.quizOk(x.w, qm, x.w.answers[qm.id])) && /^[\w.%:/-]+$/.test(name) && !/^[a-z]+-?[a-z]*$/.test(name) || (qm && qm.quiz && words.length <= 3 && /^\d/.test(name))) x.error(C.yellow(`[academy] Answering the question? Type: submit ${words.join(" ")}`)); return 127; }
   x.cmdName = name;
   try { const r = fn(x, args); return typeof r === "number" ? r : 0; }
   catch (e) { if (e && e.simExit != null) { if (e.msg) x.error(e.msg); return e.simExit; } throw e; }

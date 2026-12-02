@@ -119,19 +119,20 @@ const Academy = {
     const p = this.panel; p.innerHTML = "";
     const done = this.prog.done[m.id];
     const hintsShown = this.prog.hints[m.id] || 0;
-    p.append(
+    p.append(...[
       h("div", { class: "ac-ptitle" }, h("span", { class: "ac-pic", "aria-hidden": "true" }, m.icon), h("div", {}, h("h2", {}, m.title), h("span", { class: "tl-time" + (done ? " ok" : "") }, done ? "Complete ✓" : `+${this.missionXp(m)} XP`))),
       h("p", { class: "ac-story" }, m.story),
       h("div", { class: "why-box" }, h("b", {}, "Why this matters"), h("p", {}, m.why)),
       h("h3", { class: "ac-h" }, "Tasks"),
       this.tasksEl = h("ol", { class: "ac-tasks" }),
-      m.quiz ? h("div", { class: "ac-quiz" + ((this.prog.tasks[m.id] || {}).quiz ? " ok" : "") }, h("b", {}, "Question"), h("p", { html: this.md(m.quiz.q) }), h("p", { class: "ac-quiz-how", html: (this.prog.tasks[m.id] || {}).quiz ? "✓ Answered" : "Answer in the terminal: <code>submit your answer</code>" })) : null,
+      m.quiz ? h("div", { class: "ac-quiz" + ((this.prog.tasks[m.id] || {}).quiz ? " ok" : "") }, h("b", {}, "Question"), h("p", { html: this.md(m.quiz.q) }), h("p", { class: "ac-quiz-how", html: (this.prog.tasks[m.id] || {}).quiz ? "✓ Answered" : "Type your answer below, or in the terminal: <code>submit your answer</code>" }),
+        (this.prog.tasks[m.id] || {}).quiz ? null : (() => { const inp = h("input", { class: "search ac-quiz-in", type: "text", placeholder: "Your answer", "aria-label": "Your answer", spellcheck: "false" }); return h("form", { class: "ac-quiz-form", onsubmit: e => { e.preventDefault(); if (inp.value.trim()) { this.run("submit " + inp.value.trim()); inp.value = ""; } } }, inp, h("button", { class: "btn btn-small btn-go", type: "submit" }, "Submit")); })()) : null,
       h("div", { class: "ac-help" },
         h("button", { class: "btn btn-small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); Sfx.play("click"); } }, hintsShown >= m.hints.length ? "No more hints" : `Show a hint (${hintsShown + 1}/${m.hints.length})`),
         this.solBtn = h("button", { class: "btn btn-small", type: "button", onclick: () => this.toggleSolution() }, "Show solution")),
       hintsShown ? h("ul", { class: "ac-hints" }, m.hints.slice(0, hintsShown).map(t => h("li", { html: this.md(t) }))) : null,
       this.askEl = h("div", { class: "pg-ask", hidden: true }),
-      this.solEl = h("div", { class: "ac-sol", hidden: true }));
+      this.solEl = h("div", { class: "ac-sol", hidden: true })].filter(Boolean));
     this.renderTasks(false);
   },
   renderTasks(flash) {

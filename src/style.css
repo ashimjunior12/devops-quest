@@ -1522,3 +1522,5 @@ body[data-wide="1"] #app{max-width:1480px}
 .ac-pod{font:700 .72rem var(--font-mono);border:1.5px solid var(--ink);border-radius:8px;padding:2px 6px;background:#e9fbe9}
 .ac-pod.warn{background:#fff0bf} .ac-pod.bad{background:#ffe0dc}
 .ac-cluster p{margin:4px 0;font-size:.88rem;font-weight:600}
+.ac-quiz-form{display:flex;gap:6px;margin-top:6px}
+.ac-quiz-in{flex:1;min-width:0;font-size:.95rem;padding:6px 10px}
