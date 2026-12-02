@@ -1409,138 +1409,217 @@ body[data-theme="night"] .build-stamp{color:#cfd3ff}
   .heat .hcell{width:11px;height:11px}
 }
 
-/* ===================== ACADEMY (simulated DevOps world) ===================== */
-body[data-wide="1"] #app{max-width:1480px}
+/* ===================== ACADEMY =====================
+   A calmer, more "professional tool" look than the rest of the game: neutral surfaces, 1px borders,
+   one accent colour, ~1.55 line height and a 68ch reading measure for lessons. Scoped to the Academy. */
 .ac-entry{margin-top:18px;display:flex;gap:16px;align-items:flex-start;background:linear-gradient(135deg,#fff 60%,#eef9ff)}
 .ac-entry-ic{font-size:2.6rem;line-height:1;flex:none}
 .ac-entry h3{font-size:1.35rem;margin:2px 0 6px}
 .ac-entry p{margin:0 0 12px;font-weight:600;color:var(--ink-soft);max-width:70ch}
-.ac-hero{margin-top:22px}
-.ac-alldone{font:800 1.1rem var(--font-display)}
-.ac-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-top:18px}
-.ac-stage{padding:14px 16px}
-.ac-stage.done{background:var(--good-bg)}
-.ac-stage-top{display:flex;gap:10px;align-items:center}
-.ac-stage-top h3{font-size:1.2rem}
-.ac-stage-ic{font-size:1.9rem;flex:none}
-.ac-stage-count{margin-left:auto;font:800 .9rem var(--font-display);background:var(--card-2);border:2px solid var(--ink);border-radius:999px;padding:0 10px}
-.ac-stage-blurb{margin:6px 0 8px;color:var(--ink-soft);font-weight:600;font-size:.95rem}
-.ac-mlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.ac-mbtn{width:100%;display:flex;gap:8px;align-items:center;text-align:left;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:6px 10px;cursor:pointer;font:700 .97rem var(--font-body);box-shadow:0 2px 0 var(--ink)}
-.ac-mbtn:hover{background:var(--card-2)} .ac-mbtn:active{transform:translateY(2px);box-shadow:none}
-.ac-mbtn.done{background:#f3fff5}
-.ac-m-title{flex:1}
-.ac-m-xp{font:800 .8rem var(--font-display);color:var(--ink-soft);white-space:nowrap}
-.ac-topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 12px}
-.ac-crumb{font:800 1rem var(--font-display);color:var(--ink-soft);flex:1}
-.ac-confirm{flex-basis:100%}
-.ac-topbar .btn-ghost{background:rgba(255,255,255,.85)}
-.ac-play{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:16px;align-items:start}
-.ac-main{display:grid;gap:16px;min-width:0}
-.ac-panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:16px}
-.ac-ptitle{display:flex;gap:10px;align-items:center}
-.ac-ptitle h2{font-size:1.35rem}
-.ac-pic{font-size:2rem}
-.ac-story{font-weight:700;margin:10px 0}
-.ac-panel .why-box{margin:8px 0}
-.ac-h{font-size:1.1rem;margin:12px 0 6px}
-.ac-tasks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-.ac-tasks li{display:flex;gap:8px;align-items:flex-start;font-weight:600;font-size:.95rem;line-height:1.4}
-.ac-tasks .mark{flex:none;width:22px;height:22px;border:2.5px solid var(--ink);border-radius:7px;display:grid;place-items:center;font:800 .85rem var(--font-display);background:#fff;margin-top:1px}
-.ac-tasks li.ok .mark{background:var(--grass)}
-.ac-tasks li.ok>span:last-child{color:var(--ink-soft)}
+body[data-theme="academy"]{--bg-1:#f3f5f9;--bg-2:#f3f5f9;--bg-3:#f3f5f9;
+  --a-ink:#151b2c;--a-soft:#5b6478;--a-faint:#8a92a6;--a-line:#e1e5ee;--a-line-2:#cdd3df;--a-surface:#fff;--a-subtle:#f7f8fb;
+  --a-accent:#4f46e5;--a-accent-2:#eef0ff;--a-ok:#16a34a;--a-ok-bg:#ecfdf3;--a-warn:#b45309;--a-warn-bg:#fff7e6;--a-bad:#dc2626;--a-bad-bg:#fef2f2;
+  --a-sans:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif}
+body[data-theme="academy"] .sky,body[data-theme="academy"] .hills{display:none}
+body[data-wide="1"] #app{max-width:1520px}
+#screen-academy,.ac-ui{font-family:var(--a-sans);color:var(--a-ink);font-size:15px;line-height:1.55}
+#screen-academy h1,#screen-academy h2,#screen-academy h3{font-family:var(--a-sans);font-weight:800;line-height:1.2;letter-spacing:-.005em}
+#screen-academy code,.ac-ui code{font-family:var(--font-mono);font-size:.86em;background:#f1f3f8;border:1px solid var(--a-line);border-radius:5px;padding:0 4px;color:#2b3350}
+.ac-page{margin-top:16px}
+.ac-card{background:var(--a-surface);border:1px solid var(--a-line);border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.ac-kicker{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--a-faint)}
+.ac-muted{color:var(--a-soft)} .ac-small{font-size:.85rem}
+.ac-btn{font:700 .92rem/1.2 var(--a-sans);color:var(--a-ink);background:#fff;border:1px solid var(--a-line-2);border-radius:8px;padding:.55em 1em;cursor:pointer;transition:background .12s,border-color .12s,box-shadow .12s}
+.ac-btn:hover{background:var(--a-subtle);border-color:#b9c1d3}
+.ac-btn:focus-visible{outline:2px solid var(--a-accent);outline-offset:2px}
+.ac-btn.primary{background:var(--a-accent);border-color:var(--a-accent);color:#fff}
+.ac-btn.primary:hover{background:#4338ca}
+.ac-btn.danger{background:var(--a-bad);border-color:var(--a-bad);color:#fff}
+.ac-btn.small{font-size:.84rem;padding:.4em .8em}
+.ac-btn:disabled{opacity:.5;cursor:not-allowed}
+.ac-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--a-accent);cursor:pointer}
+.ac-link:hover{text-decoration:underline}
+.ac-input{font:inherit;font-size:.92rem;border:1px solid var(--a-line-2);border-radius:8px;padding:.5em .7em;min-width:0;flex:1;background:#fff;color:var(--a-ink)}
+.ac-input:focus{outline:2px solid var(--a-accent);outline-offset:0;border-color:transparent}
+.ac-bar{height:6px;background:#e9ecf3;border-radius:99px;overflow:hidden}
+.ac-bar i{display:block;height:100%;background:var(--a-accent);border-radius:99px;transition:width .4s}
+.ac-check{display:flex;gap:8px;align-items:center;font-size:.86rem;color:var(--a-soft);cursor:pointer}
+.ac-check input{accent-color:var(--a-accent);width:16px;height:16px}
+/* picker */
+.ac-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:28px;padding:26px 28px;align-items:center}
+.ac-hero h1{font-size:1.85rem;margin:4px 0 8px}
+.ac-hero p{margin:0;color:var(--a-soft);max-width:68ch}
+.ac-hero-side{display:grid;gap:12px}
+.ac-stat b{font-size:1.6rem;margin-right:6px} .ac-stat span{color:var(--a-soft);font-weight:700}
+.ac-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;margin-top:16px}
+.ac-stage{padding:6px 0 8px}
+.ac-stage-h{display:flex;gap:12px;align-items:flex-start;padding:14px 18px 10px}
+.ac-stage-n{flex:none;width:28px;height:28px;border-radius:8px;background:var(--a-accent-2);color:var(--a-accent);font-weight:800;display:grid;place-items:center;font-size:.9rem}
+.ac-stage-t{flex:1;min-width:0}
+.ac-stage-t h2{font-size:1.05rem;margin:2px 0 2px}
+.ac-stage-t p{margin:0;font-size:.86rem;color:var(--a-soft)}
+.ac-stage-c{font-size:.8rem;font-weight:800;color:var(--a-soft);background:var(--a-subtle);border:1px solid var(--a-line);border-radius:99px;padding:1px 9px;white-space:nowrap}
+.ac-stage-c.done{color:var(--a-ok);background:var(--a-ok-bg);border-color:#bbf7d0}
+.ac-mrows{list-style:none;margin:0;padding:0 8px}
+.ac-mrow{width:100%;display:flex;gap:10px;align-items:center;background:none;border:0;border-radius:8px;padding:8px 10px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ac-mrow:hover{background:var(--a-subtle)}
+.ac-mrow-t{flex:1;font-weight:700;font-size:.94rem}
+.ac-mrow-meta{font-size:.8rem;color:var(--a-faint);white-space:nowrap}
+.ac-dot{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--a-line-2);background:#fff}
+.ac-dot.started{border-color:var(--a-accent);background:var(--a-accent-2)}
+.ac-dot.done{border-color:var(--a-ok);background:var(--a-ok)}
+/* mission view */
+.ac-topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
+.ac-crumbs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--a-soft)}
+.ac-crumbs b{color:var(--a-ink)}
+.ac-more{position:relative}
+.ac-more summary{list-style:none;cursor:pointer;font-weight:700;font-size:.86rem;color:var(--a-soft);border:1px solid var(--a-line-2);background:#fff;border-radius:8px;padding:.4em .8em}
+.ac-more summary::-webkit-details-marker{display:none}
+.ac-more[open] summary{background:var(--a-subtle)}
+.ac-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border:1px solid var(--a-line);border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.12);padding:6px;min-width:200px;display:grid}
+.ac-menu button{background:none;border:0;text-align:left;font:600 .9rem var(--a-sans);color:var(--a-ink);padding:8px 10px;border-radius:6px;cursor:pointer}
+.ac-menu button:hover{background:var(--a-subtle)}
+.ac-confirm{flex-basis:100%;background:var(--a-warn-bg);border:1px solid #fde4b0;border-radius:10px;padding:10px 14px}
+.ac-confirm p{margin:0 0 8px}
+.ac-play{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:16px;align-items:start}
+.ac-main{display:grid;gap:12px;min-width:0}
+.ac-panel{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column}
+.ac-ph{padding:18px 20px 12px}
+.ac-ph-top{display:flex;justify-content:space-between;align-items:center}
+.ac-ph h1{font-size:1.3rem;margin:4px 0 0}
+.ac-xp{font-size:.78rem;font-weight:800;color:var(--a-accent);background:var(--a-accent-2);border-radius:99px;padding:2px 9px}
+.ac-xp.done{color:var(--a-ok);background:var(--a-ok-bg)}
+.ac-tabs2{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--a-line);position:sticky;top:0;background:#fff;z-index:2}
+.ac-tab2{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 8px;font:700 .9rem var(--a-sans);color:var(--a-soft);cursor:pointer}
+.ac-tab2:hover{color:var(--a-ink)}
+.ac-tab2.on{color:var(--a-ink);border-bottom-color:var(--a-accent)}
+.ac-pbody{padding:16px 20px 20px}
+.ac-goal{margin:0 0 4px;font-weight:700}
+.ac-goal span{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--a-accent);background:var(--a-accent-2);border-radius:6px;padding:1px 7px;margin-right:8px;vertical-align:2px}
+.ac-lesson{max-width:68ch;margin-top:18px}
+.ac-lesson h2{font-size:1rem;margin:0 0 6px}
+.ac-lesson p{margin:0 0 10px}
+.ac-lesson ul,.ac-lesson ol{margin:0 0 10px;padding-left:20px}
+.ac-lesson li{margin:3px 0}
+.ac-cmds{display:grid;grid-template-columns:auto;gap:2px 12px;margin:0}
+.ac-cmds dt{margin-top:8px} .ac-cmds dd{margin:2px 0 0;color:var(--a-soft);font-size:.88rem}
+.ac-pfoot{margin-top:20px;padding-top:16px;border-top:1px solid var(--a-line);display:flex;justify-content:flex-end}
+.ac-story{margin:0 0 8px}
+.ac-why{background:var(--a-subtle);border:1px solid var(--a-line);border-radius:8px;padding:8px 12px;font-size:.9rem}
+.ac-why summary{cursor:pointer;font-weight:700;color:var(--a-soft)}
+.ac-why p{margin:6px 0 2px}
+.ac-h2{display:flex;justify-content:space-between;align-items:baseline;font-size:.95rem;margin:18px 0 8px}
+.ac-h2 span{font-size:.8rem;color:var(--a-faint);font-weight:700}
+.ac-tasks{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.ac-tasks li{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;font-size:.92rem}
+.ac-tasks li.next{background:var(--a-accent-2)}
+.ac-tasks .mark{flex:none;width:18px;height:18px;margin-top:2px;border:1.5px solid var(--a-line-2);border-radius:50%;background:#fff}
+.ac-tasks li.next .mark{border-color:var(--a-accent)}
+.ac-tasks li.ok .mark{border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.ac-tasks li.ok>span:last-child{color:var(--a-faint)}
 .ac-tasks li.pop .mark{animation:heartpop .5s}
-.ac-tasks code,.ac-hints code,.ac-quiz code,.ac-story code{font-family:var(--font-mono);background:var(--card-2);border-radius:6px;padding:0 5px;font-size:.88em}
-.ac-quiz{margin-top:12px;border:2.5px dashed var(--grape);border-radius:14px;padding:8px 12px;background:#f6f2ff}
-.ac-quiz.ok{border-style:solid;border-color:var(--ink);background:var(--good-bg)}
-.ac-quiz p{margin:4px 0;font-weight:600}
-.ac-quiz-how{font-size:.9rem;color:var(--ink-soft)}
-.ac-help{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.ac-hints{margin:10px 0 0;padding-left:20px;font-weight:600;font-size:.93rem}
-.ac-hints li{margin:4px 0}
-.ac-sol{margin-top:10px}
-.ac-sol-tip{font-size:.85rem;color:var(--ink-soft);margin:0 0 6px;font-weight:700}
+.ac-q{margin-top:6px;border:1px solid var(--a-line);border-radius:10px;padding:2px 14px 12px}
+.ac-q.ok{border-color:#bbf7d0;background:var(--a-ok-bg)}
+.ac-q p{margin:0 0 8px}
+.ac-q .ac-h2{margin-top:10px}
+.ac-q-form{display:flex;gap:8px}
+.ac-ok{color:var(--a-ok);font-weight:700}
+.ac-help{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.ac-hints{margin:12px 0 0;padding-left:20px;font-size:.9rem}
+.ac-hints li{margin:6px 0}
+.ac-sol{margin-top:12px}
+.ac-sol-tip{font-size:.82rem;color:var(--a-soft);margin:0 0 6px}
 .ac-steps{margin:0;padding-left:22px;display:grid;gap:4px}
-.ac-step{border:0;background:var(--term);color:var(--term-fg);border-radius:8px;padding:3px 8px;text-align:left;cursor:pointer;font-size:.82rem;max-width:100%;white-space:pre-wrap;word-break:break-all}
-.ac-step:hover{outline:2px solid var(--sun)}
+.ac-step{border:1px solid #2a3050;background:#11152a;color:#c7f9d4;border-radius:6px;padding:3px 8px;text-align:left;cursor:pointer;font:500 .8rem var(--font-mono);max-width:100%;white-space:pre-wrap;word-break:break-all}
+.ac-step:hover{border-color:var(--a-accent)}
 .ac-sol-actions{margin-top:8px}
-.ac-term{background:var(--term);border:var(--line) solid var(--ink);border-radius:16px;box-shadow:0 6px 0 var(--ink);overflow:hidden;font-family:var(--font-mono);color:#e8ebff;cursor:text;display:flex;flex-direction:column}
-.ac-term .term-bar{display:flex;gap:6px;align-items:center;background:var(--term-2);padding:7px 12px;color:#cfd3ff;font-size:.82rem}
-.ac-term-title{margin-left:8px}
-.ac-term-tools{margin-left:auto}
-.ac-tbtn{background:transparent;border:1px solid #5a5f9e;color:#cfd3ff;border-radius:6px;font:inherit;font-size:.75rem;padding:1px 8px;cursor:pointer}
-.ac-out{height:min(52vh,520px);overflow-y:auto;padding:10px 12px;font-size:.86rem;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#screen-academy .pg-ask{background:var(--a-warn-bg);border:1px solid #fde4b0;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:.9rem}
+#screen-academy .pg-ask p{margin:0 0 8px}
+#screen-academy .pg-ask-btns{display:flex;gap:8px}
+.ac-now{display:flex;gap:10px;align-items:baseline;background:#fff;border:1px solid var(--a-line);border-left:3px solid var(--a-accent);border-radius:10px;padding:10px 14px;font-size:.92rem}
+.ac-now b{flex:none;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--a-accent)}
+.ac-now.done{border-left-color:var(--a-ok)} .ac-now.done b{color:var(--a-ok)}
+.ac-now span{color:var(--a-accent);font-weight:700;cursor:pointer}
+.ac-now:empty{display:none}
+/* terminal */
+.ac-term{background:#0f1323;border:1px solid #1e2440;border-radius:12px;overflow:hidden;font-family:var(--font-mono);color:#e4e7f5;cursor:text;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.ac-term-bar{display:flex;align-items:center;justify-content:space-between;background:#161b31;border-bottom:1px solid #1e2440;padding:7px 12px;color:#9aa3c7;font-size:.78rem}
+.ac-tbtn{background:transparent;border:1px solid #2c3354;color:#aab2d6;border-radius:6px;font:inherit;font-size:.74rem;padding:2px 8px;cursor:pointer}
+.ac-tbtn:hover{border-color:#4a5384;color:#fff}
+.ac-out{height:min(54vh,560px);overflow-y:auto;padding:12px 14px;font-size:.84rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
 .ac-l.cmd{color:#fff}
-.ac-pr{color:var(--mint)}
-.ac-line{display:flex;gap:6px;padding:9px 12px;border-top:2px solid var(--term-2);align-items:center;margin:0}
-.ac-prompt{color:var(--mint);white-space:pre;font-size:.88rem}
-.ac-in{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-size:.95rem;outline:none;caret-color:var(--sun)}
-.a-b{font-weight:800} .a-dim{opacity:.62} .a-red{color:#ff8a80} .a-green{color:#8affb0} .a-yellow{color:#ffd96a} .a-blue{color:#8ab4ff} .a-mag{color:#ff9ef0} .a-cyan{color:#7ff3ff} .a-gray{color:#9aa0c8}
-.ac-views{padding:12px 14px}
-.ac-tabs{margin-bottom:10px;flex-wrap:wrap}
-.ac-empty{color:var(--ink-soft);font-weight:700;margin:20px 6px}
+.ac-pr{color:#5eead4}
+.ac-line{display:flex;gap:6px;padding:9px 14px;border-top:1px solid #1e2440;align-items:center;margin:0;background:#11162b}
+.ac-prompt{color:#5eead4;white-space:pre;font-size:.86rem}
+.ac-in{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-size:.92rem;outline:none;caret-color:#a5b4fc}
+.ac-in::placeholder{color:#6b7398;font-style:italic}
+.a-b{font-weight:800} .a-dim{opacity:.6} .a-red{color:#fca5a5} .a-green{color:#86efac} .a-yellow{color:#fde68a} .a-blue{color:#93c5fd} .a-mag{color:#f0abfc} .a-cyan{color:#67e8f9} .a-gray{color:#9aa3c7}
+/* live views */
+.ac-views{padding:12px 16px 14px}
+.ac-vtabs{display:flex;gap:2px;border-bottom:1px solid var(--a-line);margin:-2px -2px 12px;flex-wrap:wrap}
+.ac-vtab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 10px;font:700 .86rem var(--a-sans);color:var(--a-soft);cursor:pointer}
+.ac-vtab:hover{color:var(--a-ink)} .ac-vtab.on{color:var(--a-ink);border-bottom-color:var(--a-accent)}
+.ac-empty{color:var(--a-soft);margin:18px 4px}
 .ac-map{width:100%;height:auto;max-height:520px;display:block}
-.ac-edge{fill:none;stroke:#9aa6d6;stroke-width:2.5;stroke-dasharray:6 6}
-.ac-edge.priv{stroke:#c0a6ff} .ac-edge.k8s{stroke:#5bc8ff}
-.ac-nbox{fill:#fff;stroke:var(--ink);stroke-width:2.5}
-.ac-node.svc .ac-nbox{fill:#fff7d6}
-.ac-node.down .ac-nbox{fill:#e6e8f0;stroke-dasharray:5 4}
-.ac-nlabel{font:800 14px var(--font-display);fill:var(--ink)}
-.ac-nsub{font:600 11px var(--font-mono);fill:var(--ink-soft)}
-.ac-chip rect{fill:#e9fbe9;stroke:var(--ink);stroke-width:1.5}
-.ac-chip.bad rect{fill:#ffe0dc} .ac-chip.warn rect{fill:#fff0bf}
-.ac-chip text{font:700 10.5px var(--font-mono);fill:var(--ink)}
-.ac-packet{stroke:var(--ink);stroke-width:2} .ac-packet.ok{fill:var(--grass)} .ac-packet.bad{fill:var(--coral)}
-.ac-packet-l{font:800 11px var(--font-mono);fill:var(--ink)}
-.ac-legend{font-size:.82rem;color:var(--ink-soft);font-weight:700;margin:6px 2px 0}
-.ac-kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-.ac-kpis div{border:2px solid var(--ink);border-radius:12px;padding:6px 12px;background:var(--card-2);display:grid}
-.ac-kpis b{font:800 1.3rem var(--font-display)} .ac-kpis span{font-size:.8rem;color:var(--ink-soft);font-weight:700}
+.ac-edge{fill:none;stroke:#c3cadb;stroke-width:1.5;stroke-dasharray:4 5}
+.ac-edge.priv{stroke:#c4b5fd} .ac-edge.k8s{stroke:#7dd3fc}
+.ac-nbox{fill:#fff;stroke:#cdd3df;stroke-width:1.2}
+.ac-node.svc .ac-nbox{fill:#f7f8fb}
+.ac-node.down .ac-nbox{fill:#f1f2f6;stroke-dasharray:4 3}
+.ac-nlabel{font:800 13px var(--a-sans);fill:#151b2c}
+.ac-nsub{font:500 10.5px var(--font-mono);fill:#6b7389}
+.ac-chip rect{fill:#ecfdf3;stroke:#86efac;stroke-width:1}
+.ac-chip.bad rect{fill:#fef2f2;stroke:#fca5a5} .ac-chip.warn rect{fill:#fff7e6;stroke:#fcd34d}
+.ac-chip text{font:600 10px var(--font-mono);fill:#151b2c}
+.ac-packet{stroke:#fff;stroke-width:1.5} .ac-packet.ok{fill:#16a34a} .ac-packet.bad{fill:#dc2626}
+.ac-packet-l{font:700 10.5px var(--font-mono);fill:#151b2c}
+.ac-legend{font-size:.8rem;color:var(--a-faint);margin:8px 2px 0}
+.ac-kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.ac-kpis div{border:1px solid var(--a-line);border-radius:10px;padding:8px 14px;background:var(--a-subtle);display:grid;min-width:120px}
+.ac-kpis b{font:800 1.25rem var(--a-sans);font-variant-numeric:tabular-nums} .ac-kpis span{font-size:.78rem;color:var(--a-soft)}
 .ac-chart{width:100%;height:auto}
-.ac-chart .ax{stroke:#c7cde6;stroke-width:1.5} .ac-chart .axl{font:700 11px var(--font-mono);fill:var(--ink-soft)}
-.ac-chart .s-req{fill:none;stroke:#5b8cff;stroke-width:2.5} .ac-chart .s-err{fill:none;stroke:var(--coral);stroke-width:2.5}
-.lg{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle} .lg.req{background:#5b8cff} .lg.err{background:var(--coral)}
-.ac-editor{width:min(900px,96vw);max-width:none;text-align:left;padding:14px}
-.ac-ed-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px;font-weight:800}
-.ac-ed-path{font-size:.9rem;word-break:break-all}
-.ac-ed-user{font-size:.8rem;color:var(--ink-soft)}
-.ac-ed-body{display:flex;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--term)}
-.ac-ed-gutter{white-space:pre;text-align:right;padding:10px 8px;color:#7a80b8;font:500 .85rem/1.5 var(--font-mono);overflow:hidden;user-select:none;min-width:38px;background:var(--term-2);max-height:56vh}
-.ac-ed-ta{flex:1;min-height:42vh;max-height:56vh;border:0;outline:none;resize:vertical;background:var(--term);color:#eef0ff;padding:10px;font:500 .85rem/1.5 var(--font-mono);tab-size:4;white-space:pre;overflow:auto}
-.ac-ed-lint{min-height:1.4em;margin-top:8px;font:700 .85rem var(--font-mono);white-space:pre-wrap}
-.ac-ed-lint.ok{color:#178a3a} .ac-ed-lint.bad{color:#c0392b}
-.ac-ed-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.ac-ed-status{flex:1;font-weight:700;font-size:.85rem} .ac-ed-status.bad{color:#c0392b} .ac-ed-status.ok{color:#178a3a}
-.ac-ed-keys{font-size:.78rem;color:var(--ink-soft);font-weight:700}
+.ac-chart .ax{stroke:#e1e5ee;stroke-width:1} .ac-chart .axl{font:600 10.5px var(--font-mono);fill:#8a92a6}
+.ac-chart .s-req{fill:none;stroke:#4f46e5;stroke-width:2} .ac-chart .s-err{fill:none;stroke:#dc2626;stroke-width:2}
+.lg{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle} .lg.req{background:#4f46e5} .lg.err{background:#dc2626}
 .ac-pipe,.ac-cluster{display:grid;gap:10px}
-@media (max-width:900px){.ac-play{grid-template-columns:minmax(0,1fr)} .ac-panel{position:static;max-height:none}}
 .ac-runs{display:flex;gap:6px;flex-wrap:wrap}
-.ac-run{display:flex;gap:6px;align-items:center;border:2px solid var(--ink);border-radius:10px;background:#fff;padding:4px 8px;cursor:pointer;font:700 .85rem var(--font-body)}
-.ac-run.on{background:var(--sun)}
-.ac-run-s{font-size:.72rem;color:var(--ink-soft)}
-.ac-jobs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
-.ac-jcol{display:flex;flex-direction:column;gap:8px;position:relative;min-width:190px}
-.ac-jarrow{position:absolute;left:-14px;top:18px;font-weight:800;color:var(--ink-soft)}
-.ac-job{border:2.5px solid var(--ink);border-radius:12px;padding:8px 10px;background:#fff;font-size:.85rem}
-.ac-job.success{background:#effcf0} .ac-job.failure{background:#ffeceb} .ac-job.waiting{background:#fff6d6} .ac-job.skipped{opacity:.6}
-.ac-job-h{font-family:var(--font-display);font-size:.95rem;margin-bottom:4px}
-.ac-env{margin-left:6px;font:700 .72rem var(--font-mono);background:var(--grape);color:#fff;border-radius:6px;padding:0 5px}
-.ac-jsteps{list-style:none;margin:6px 0 0;padding:0;font:600 .76rem var(--font-mono);display:grid;gap:2px}
-.ac-jsteps .failure{color:#c0392b} .ac-jsteps .skipped{color:var(--ink-soft)}
-.ac-log{background:var(--term);color:#e8ebff;border-radius:10px;padding:10px;font-size:.76rem;max-height:220px;overflow:auto;white-space:pre-wrap;margin:0}
-.ac-pipe-info p{margin:4px 0;font-size:.88rem;font-weight:600}
-.ac-bad{color:#c0392b;font-family:var(--font-mono);white-space:pre-wrap}
-.ac-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.ac-knode{border:2.5px solid var(--ink);border-radius:12px;padding:8px;background:#f4f8ff}
-.ac-knode.down{background:#e6e8f0;border-style:dashed}
-.ac-knode-h{font:700 .85rem var(--font-mono);margin-bottom:6px;word-break:break-all}
+.ac-run{display:flex;gap:6px;align-items:center;border:1px solid var(--a-line-2);border-radius:8px;background:#fff;padding:4px 9px;cursor:pointer;font:600 .82rem var(--a-sans);color:var(--a-ink)}
+.ac-run.on{border-color:var(--a-accent);background:var(--a-accent-2)}
+.ac-run-s{font-size:.72rem;color:var(--a-faint);font-family:var(--font-mono)}
+.ac-jobs{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px}
+.ac-jcol{display:flex;flex-direction:column;gap:8px;position:relative;min-width:200px}
+.ac-jarrow{position:absolute;left:-10px;top:14px;color:var(--a-faint)}
+.ac-job{border:1px solid var(--a-line);border-radius:10px;padding:8px 10px;background:#fff;font-size:.84rem}
+.ac-job.success{border-color:#bbf7d0} .ac-job.failure{border-color:#fca5a5;background:var(--a-bad-bg)} .ac-job.waiting{border-color:#fcd34d;background:var(--a-warn-bg)} .ac-job.skipped{opacity:.55}
+.ac-job-h{font-weight:800;font-size:.9rem;margin-bottom:4px}
+.ac-env{margin-left:6px;font:700 .7rem var(--font-mono);background:var(--a-accent-2);color:var(--a-accent);border-radius:5px;padding:0 5px}
+.ac-job .btn{font:700 .82rem var(--a-sans);background:var(--a-accent);color:#fff;border:0;border-radius:7px;padding:5px 10px;box-shadow:none;margin:4px 0}
+.ac-jsteps{list-style:none;margin:6px 0 0;padding:0;font:500 .74rem var(--font-mono);display:grid;gap:2px;color:#3b4358}
+.ac-jsteps .failure{color:var(--a-bad)} .ac-jsteps .skipped{color:var(--a-faint)}
+.ac-log{background:#0f1323;color:#e4e7f5;border-radius:10px;padding:10px 12px;font-size:.75rem;max-height:220px;overflow:auto;white-space:pre-wrap;margin:0}
+.ac-pipe-info p,.ac-cluster p{margin:4px 0;font-size:.86rem}
+.ac-bad{color:var(--a-bad);font-family:var(--font-mono);white-space:pre-wrap}
+.ac-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ac-knode{border:1px solid var(--a-line);border-radius:10px;padding:8px 10px;background:var(--a-subtle)}
+.ac-knode.down{border-style:dashed;opacity:.7}
+.ac-knode-h{font:600 .8rem var(--font-mono);margin-bottom:6px;word-break:break-all}
 .ac-pods{display:flex;flex-wrap:wrap;gap:5px}
-.ac-pod{font:700 .72rem var(--font-mono);border:1.5px solid var(--ink);border-radius:8px;padding:2px 6px;background:#e9fbe9}
-.ac-pod.warn{background:#fff0bf} .ac-pod.bad{background:#ffe0dc}
-.ac-cluster p{margin:4px 0;font-size:.88rem;font-weight:600}
-.ac-quiz-form{display:flex;gap:6px;margin-top:6px}
-.ac-quiz-in{flex:1;min-width:0;font-size:.95rem;padding:6px 10px}
-.ac-in::placeholder{color:#8f95c9;font-style:italic}
+.ac-pod{font:600 .7rem var(--font-mono);border:1px solid #86efac;border-radius:6px;padding:2px 6px;background:#ecfdf3}
+.ac-pod.warn{background:#fff7e6;border-color:#fcd34d} .ac-pod.bad{background:#fef2f2;border-color:#fca5a5}
+/* editor */
+.ac-editor{width:min(920px,96vw);max-width:none;text-align:left;padding:16px;border:1px solid var(--a-line)!important;border-radius:12px!important;box-shadow:0 20px 50px rgba(16,24,40,.25)!important}
+.ac-ed-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;font-weight:700}
+.ac-ed-path{font-size:.86rem;word-break:break-all}
+.ac-ed-user{font-size:.78rem;color:var(--a-soft)}
+.ac-ed-body{display:flex;border:1px solid #1e2440;border-radius:10px;overflow:hidden;background:#0f1323}
+.ac-ed-gutter{white-space:pre;text-align:right;padding:10px 8px;color:#5b6390;font:500 .84rem/1.55 var(--font-mono);overflow:hidden;user-select:none;min-width:40px;background:#131833;max-height:56vh}
+.ac-ed-ta{flex:1;min-height:42vh;max-height:56vh;border:0;outline:none;resize:vertical;background:#0f1323;color:#eef0ff;padding:10px;font:500 .84rem/1.55 var(--font-mono);tab-size:4;white-space:pre;overflow:auto}
+.ac-ed-lint{min-height:1.4em;margin-top:8px;font:600 .82rem var(--font-mono);white-space:pre-wrap}
+.ac-ed-lint.ok{color:var(--a-ok)} .ac-ed-lint.bad{color:var(--a-bad)}
+.ac-ed-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.ac-ed-status{flex:1;font-weight:600;font-size:.84rem} .ac-ed-status.bad{color:var(--a-bad)} .ac-ed-status.ok{color:var(--a-ok)}
+.ac-ed-keys{font-size:.76rem;color:var(--a-faint)}
+@media (max-width:980px){.ac-play{grid-template-columns:minmax(0,1fr)} .ac-panel{position:static;max-height:none} .ac-hero{grid-template-columns:minmax(0,1fr)} .ac-stages{grid-template-columns:minmax(0,1fr)}}
 
 </style>
 </head>
@@ -1616,7 +1695,7 @@ body[data-wide="1"] #app{max-width:1480px}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-02 21:53</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-02 22:47</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -8442,6 +8521,232 @@ M({
   solution: ["curl -s https://catshop-prod.pawku.example/api/toys", "pawku login --token $(cat ~/pawku-token.txt)", "pawku releases --app catshop-prod", "pawku logs --app catshop-prod", "pawku rollback --app catshop-prod", "curl -s https://catshop-prod.pawku.example/api/toys", { answer: "someone deployed the hotfix-7 release by hand" }]
 });
 
+/* ===================== Academy lessons =====================
+   One short lesson per mission: the concepts and the "why", read before (or instead of) jumping into the
+   terminal. Plain data so tests can check every mission has one. Text supports `code`, **bold**,
+   paragraphs (blank line) and "- " bullet lines. */
+Sim.lessons = {
+  "s0-first-day": { min: 4, goal: "Move around a Linux machine and answer questions with small tools joined by pipes.", sections: [
+    ["The shell", "A server has no desktop: you work by typing commands. The **shell** (bash) reads each line, runs the program you named, and prints its output. Every command runs in a **current directory**; relative paths like `notes.txt` are looked up from there.\n\n`pwd` prints where you are, `cd` moves, and `ls -la` lists everything including hidden \"dot\" files."],
+    ["Small tools, joined by pipes", "Unix tools each do one job well. A **pipe** (`|`) sends one command's output into the next command's input, so you can build answers step by step:\n\n- `grep ERROR app.log` keeps only matching lines\n- `| wc -l` counts them\n- `> errors.txt` saves output to a file instead of the screen (`>>` appends)"],
+    ["Why it matters", "Incidents start with questions: how many errors, since when, which request? Being quick with `grep`, `wc`, `sort` and `uniq` on a log file often answers them in seconds."]
+  ], cmds: [["pwd · ls -la · cd dir", "where am I, what's here, go there"], ["cat file / head / tail -n 20", "read a file, or its start or end"], ["grep TEXT file", "lines that contain TEXT"], ["cmd | wc -l", "count lines of output"], ["cmd > file", "save output to a file"], ["mkdir dir · mv a b", "make a folder, move or rename"]] },
+  "s0-perms-procs": { min: 5, goal: "Read and change file permissions, use sudo, and stop a runaway process.", sections: [
+    ["Permissions", "Every file has an **owner**, a **group**, and three sets of bits: read, write and execute for the owner, the group and everyone else. `ls -l` shows them as `-rwxr-xr--`.\n\n`chmod +x script.sh` makes a script runnable. `chown user:group path` changes the owner. `-R` applies it to a whole folder."],
+    ["sudo", "Normal users can't change system files. `sudo` runs one command as root if you're allowed (you're in the `sudo` group). Use it for the one command that needs it, not for everything."],
+    ["Processes and signals", "Every running program is a **process** with a PID and an owner. `ps aux` lists them; `top` shows the busiest.\n\n`kill PID` sends SIGTERM: \"please stop\". A well-behaved program cleans up and exits. If it ignores you, `kill -9 PID` (SIGKILL) stops it immediately, with no clean-up. Only the owner or root can kill a process."]
+  ], cmds: [["ls -l file", "show permissions and owner"], ["chmod +x file · chmod 600 file", "add execute · owner-only read/write"], ["sudo chown -R user:user dir", "give a folder to a user"], ["ps aux · top", "list processes · busiest first"], ["kill PID · kill -9 PID", "ask to stop · force stop"], ["df -h · free -h", "disk space · memory"]] },
+  "s1-keys": { min: 5, goal: "Log in to servers with an SSH key pair instead of a password.", sections: [
+    ["How SSH keys work", "`ssh-keygen` makes two files: a **private key** (`~/.ssh/id_ed25519`) that never leaves your laptop, and a **public key** (`id_ed25519.pub`) you can share freely.\n\nYou put the public key in the server's `~/.ssh/authorized_keys`. When you connect, the server checks that you hold the matching private key without it ever being sent."],
+    ["Host keys and known_hosts", "The server proves who *it* is too. The first time you connect, SSH shows the server's fingerprint and asks you to trust it; your answer is saved in `~/.ssh/known_hosts`. If that key ever changes unexpectedly, SSH refuses loudly: it could be an attacker in the middle (or a rebuilt server)."],
+    ["Why keys beat passwords", "Passwords can be guessed, reused or phished, and bots try them on every public server all day. A key can't be guessed, and you can remove it from one server without touching the others."]
+  ], cmds: [["ssh-keygen -t ed25519 -C you@laptop", "make a key pair"], ["ssh-copy-id user@host", "install your public key on a server"], ["ssh user@host", "log in"], ["ssh user@host 'command'", "run one command remotely"], ["ssh-keygen -R host", "forget an old host key"]] },
+  "s1-harden": { min: 6, goal: "Do the first 10 minutes of securing a new server.", sections: [
+    ["A user for you, sudo for root tasks", "Don't work as root. Create a normal user (`adduser deploy`), add it to the `sudo` group, and give it your SSH key. Mistakes as a normal user are much smaller."],
+    ["sshd_config", "The SSH server's settings live in `/etc/ssh/sshd_config`. Two lines matter most:\n\n- `PermitRootLogin no`: nobody logs in as root directly\n- `PasswordAuthentication no`: keys only\n\nUbuntu also reads `/etc/ssh/sshd_config.d/*.conf`, and **the first value sshd sees wins**, so a cloud-init file there can silently override you. `sshd -T` prints the settings actually in effect. Always run `sshd -t` (test) before `systemctl reload ssh`."],
+    ["A firewall that only opens what you need", "`ufw` is a simple front end to the Linux firewall. Allow SSH **before** enabling it, or you'll lock yourself out. Keep your current session open while you test a new login in a second one."]
+  ], cmds: [["adduser deploy · usermod -aG sudo deploy", "new user with sudo"], ["sshd -t · sshd -T", "test config · show effective config"], ["systemctl reload ssh", "apply sshd changes"], ["ufw allow OpenSSH · ufw enable", "open SSH, turn the firewall on"], ["ufw status verbose", "see the rules"]] },
+  "s1-systemd": { min: 6, goal: "Run an app as a systemd service that starts at boot and restarts on crashes.", sections: [
+    ["Why a service manager", "A program started in your SSH session dies when you log out, and nobody restarts it if it crashes. **systemd** runs programs as services: in the background, as a chosen user, at boot, with automatic restarts and logs collected in the journal."],
+    ["A unit file", "A service is described in `/etc/systemd/system/NAME.service`:\n\n- `[Unit]`: a description and ordering (`After=network.target`)\n- `[Service]`: `User=`, `WorkingDirectory=`, `ExecStart=` (absolute path!), `Environment=` and `Restart=always`\n- `[Install]`: `WantedBy=multi-user.target` so `enable` starts it at boot\n\nAfter editing a unit file, run `systemctl daemon-reload` so systemd re-reads it."],
+    ["Logs", "Whatever the app prints goes to the journal: `journalctl -u NAME` reads it, `-f` follows it, `-n 50` shows the last 50 lines. When a service fails, `systemctl status NAME` shows the last few lines and the exit code."]
+  ], cmds: [["systemctl daemon-reload", "re-read unit files"], ["systemctl enable --now NAME", "start now and at boot"], ["systemctl status NAME", "state, PID, recent logs"], ["systemctl restart / stop NAME", "control it"], ["journalctl -u NAME -n 50", "its logs"]] },
+  "s2-listening": { min: 5, goal: "Tell apart DNS, routing, firewall and \"nothing listening\" problems.", sections: [
+    ["Addresses and ports", "A machine has IP addresses (`ip a`) and a default route out (`ip r`). A program **listens** on an address and a port. `0.0.0.0:3000` means \"every interface\"; `127.0.0.1:3000` means \"only from this same machine\". `ss -tlnp` shows what's listening and which process owns it."],
+    ["Read the error", "The way a connection fails tells you where to look:\n\n- **Could not resolve host**: DNS\n- **Connection refused**: the machine answered, but nothing listens there for you (wrong port, or bound to localhost)\n- **Timed out**: packets are dropped: a firewall, a security group, or the machine is off"],
+    ["curl -v", "`curl -v URL` prints every step: the resolved IP, the TCP connection, TLS details, the request and the response headers. It's the single most useful debugging command on the web."]
+  ], cmds: [["ip a · ip r", "addresses · routes"], ["ping -c 3 host · traceroute host", "reachability · the path"], ["sudo ss -tlnp", "listening ports and processes"], ["curl -v URL", "a request, step by step"]] },
+  "s2-dns": { min: 5, goal: "Point a domain at a server, and understand caching.", sections: [
+    ["Records", "DNS turns names into data. The common records:\n\n- **A**: name → IPv4 address\n- **CNAME**: name → another name (an alias; not allowed at the zone apex)\n- **MX**, **TXT**: mail servers, verification strings\n\nYour DNS provider's **authoritative** servers hold the truth for your zone."],
+    ["Resolvers and TTL", "Your laptop doesn't ask the authoritative server every time. A **resolver** asks once and caches the answer for its **TTL** (time to live, in seconds). That's why a change \"takes time\": old answers live until their TTL expires. Even a \"no such name\" answer is cached for a short while.\n\nBefore a migration, lower the TTL a day in advance."],
+    ["dig", "`dig name` asks your resolver and shows the answer with its remaining TTL. `dig @ns1.provider name` asks the authoritative server directly, so you can tell \"not changed yet\" from \"cached\"."]
+  ], cmds: [["dig name · dig +short name", "full answer · just the value"], ["dig @ns1.simdns.example name", "ask the authoritative server"], ["dnsctl add/set/rm ... [sim]", "edit records (provider dashboard)"]] },
+  "s2-proxy": { min: 5, goal: "Put nginx in front of an app as a reverse proxy.", sections: [
+    ["What a reverse proxy does", "Visitors talk to the proxy on port 80/443; the proxy forwards each request to the app on a private port. That lets the app stay on `127.0.0.1`, lets one server host many sites by name, and gives you one place for TLS, compression, limits and logs."],
+    ["nginx config", "Sites live in `/etc/nginx/sites-available/` and are enabled by a symlink in `sites-enabled/`. A site is a `server { }` block:\n\n- `listen 80;` and `server_name catshop.example;`\n- `location / { proxy_pass http://127.0.0.1:3000; }`\n\nEvery directive ends with `;`. Always `nginx -t` before `systemctl reload nginx`: a reload with a broken config keeps the old one running, a restart would take the site down."]
+  ], cmds: [["sudo nginx -t", "test the config"], ["sudo systemctl reload nginx", "apply it with no downtime"], ["ln -s ../sites-available/x sites-enabled/", "enable a site"], ["tail /var/log/nginx/error.log", "why a request failed"]] },
+  "s2-https": { min: 5, goal: "Serve a site over HTTPS with automatic certificates.", sections: [
+    ["Certificates", "HTTPS encrypts traffic and proves the server is really `catshop.example`. That proof is a **certificate** signed by a certificate authority browsers trust. Certificates expire (often after 90 days), so they must be renewed automatically."],
+    ["How ACME proves you own a domain", "Let's Encrypt-style CAs use the ACME protocol. In the **HTTP-01** challenge the CA asks for a token at `http://your-domain/.well-known/acme-challenge/...`. For that to work:\n\n- DNS for the domain must point at this server\n- port 80 must be reachable from the internet\n\nMost \"my certificate won't issue\" problems are one of those two."],
+    ["Caddy", "Caddy gets and renews certificates by itself. A whole site can be three lines: the domain, `{`, `reverse_proxy localhost:3000`, `}`. Only one program can listen on a port, so stop nginx first."]
+  ], cmds: [["caddy validate --config /etc/caddy/Caddyfile", "check the config"], ["sudo systemctl reload caddy", "apply it"], ["journalctl -u caddy -n 20", "certificate progress"], ["curl -v https://host", "see the certificate's issuer and dates"]] },
+  "s2-lb": { min: 6, goal: "Spread traffic over several servers and survive one failing.", sections: [
+    ["Why load balance", "One server is one point of failure and one server's worth of capacity. A load balancer sends each request to one of several identical **backends**. Round robin simply takes turns."],
+    ["Health checks", "A load balancer must stop sending traffic to a dead backend.\n\n- **Passive** checks watch real requests: nginx's `max_fails=1 fail_timeout=10s` benches a backend for 10 seconds after it fails\n- **Active** checks call a URL like `/health` on a schedule (cloud load balancers, Caddy's `health_uri`)\n\nWith `proxy_next_upstream`, nginx retries a failed request on the next backend, so users don't see the failure at all."],
+    ["nginx upstream", "An `upstream name { server ip:port; ... }` block lists the backends; `proxy_pass http://name;` sends traffic to the group."]
+  ], cmds: [["upstream catshop { server 10.0.0.11:3000; }", "a backend group"], ["proxy_pass http://catshop;", "use it"], ["for i in $(seq 1 6); do curl -s URL; done", "send a few requests"]] },
+  "s3-box": { min: 6, goal: "Package an app as a container image and run it.", sections: [
+    ["Images and containers", "An **image** is a read-only package: your code plus everything it needs (runtime, libraries). A **container** is a running copy of an image, isolated from the host with its own filesystem, processes and network. The same image runs the same on your laptop, in CI and in production."],
+    ["A Dockerfile", "Each instruction adds a layer:\n\n- `FROM node:22` picks the base image\n- `WORKDIR /app` sets the working folder\n- `COPY . .` copies your code in\n- `CMD [\"node\", \"server.js\"]` is what runs when the container starts\n\n`docker build -t name:tag .` builds it; the final `.` is the build context (the folder sent to Docker)."],
+    ["Ports", "A container has its own network. `-p 8080:3000` publishes the container's port 3000 on your machine's port 8080: **host:container**."]
+  ], cmds: [["docker build -t catshop:1.0 .", "build an image"], ["docker run -d --name x -p 8080:3000 img", "run in the background"], ["docker ps · docker logs x", "running containers · their output"], ["docker exec -it x sh", "a shell inside"], ["docker stop x · docker rm x", "stop · delete"]] },
+  "s3-slim": { min: 6, goal: "Make images small, non-root, healthy and free of secrets.", sections: [
+    ["Smaller is safer", "A full `node:22` image is over 1 GB and contains hundreds of packages you never use, each a possible vulnerability. `-slim`, `-alpine` and distroless images ship far less. Scan images with **Trivy** and fail CI on HIGH/CRITICAL findings."],
+    ["Layer caching", "Docker reuses unchanged layers. Copy `package*.json` and run `npm ci` **before** `COPY . .`, so editing your code doesn't reinstall every dependency."],
+    ["Non-root, healthchecks, .dockerignore", "- `USER node`: if someone breaks into the app, they aren't root\n- `HEALTHCHECK CMD wget -qO- http://localhost:3000/health || exit 1`: Docker marks the container healthy or unhealthy (alpine has wget, not curl)\n- `.dockerignore`: keeps `.env`, `.git` and `node_modules` out of the image. Anything copied in ships to everyone who pulls it."]
+  ], cmds: [["trivy image --severity HIGH,CRITICAL img", "scan for known vulnerabilities"], ["docker images", "image sizes"], ["docker inspect --format '{{.Config.User}}' img", "which user it runs as"], ["docker ps", "shows (healthy) / (unhealthy)"]] },
+  "s3-compose": { min: 6, goal: "Describe a multi-container app (app + database) in one file.", sections: [
+    ["Why Compose", "Real apps are several containers. `compose.yaml` describes them all: images or builds, ports, environment, volumes and start order. `docker compose up -d` starts the whole stack; `down` stops it."],
+    ["Networking", "Compose puts the services on one network and gives each a DNS name. Inside the app, the database is at host `db`, not `localhost`: each container has its own localhost."],
+    ["Volumes and health", "A database's data must outlive the container: mount a **named volume** at `/var/lib/postgresql/data`. Give the database a `healthcheck` (`pg_isready`) and make the app wait with `depends_on: db: condition: service_healthy`, so it doesn't start before the database accepts connections."]
+  ], cmds: [["docker compose config", "validate and show the final config"], ["docker compose up -d", "start everything"], ["docker compose ps · logs db", "status · one service's logs"], ["docker compose exec db psql -U postgres", "run something inside a service"]] },
+  "s3-backup": { min: 5, goal: "Back up a database and prove the restore works.", sections: [
+    ["Backups you've restored", "Code is in Git; data isn't. A backup only counts once you've restored it. `pg_dump` writes the database out as SQL; `psql < file` reads it back in."],
+    ["Volumes outlive containers", "`docker compose down` removes containers but keeps named volumes, so the data survives. `down -v` deletes the volumes too: your database. Never type it on production out of habit."],
+    ["The 3-2-1 rule", "Keep 3 copies of your data, on 2 kinds of storage, with 1 off-site."]
+  ], cmds: [["docker compose exec -T db pg_dump -U postgres db > backup.sql", "dump (-T: no terminal, so output can go to a file)"], ["docker compose exec -T db psql -U postgres db < backup.sql", "restore"], ["psql -c 'SELECT count(*) FROM orders;'", "check the data"]] },
+  "s4-pipeline": { min: 6, goal: "Make every push run the tests and build a versioned image automatically.", sections: [
+    ["CI in one sentence", "Continuous integration runs the same checks on every change, on a clean machine, so \"works on my laptop\" stops being a question."],
+    ["GitHub Actions", "Workflows are YAML files in `.github/workflows/`:\n\n- `on:` the triggers (push to main, pull requests)\n- `jobs:` each job runs on a fresh **runner** VM; `needs:` orders jobs\n- `steps:` either `uses:` a ready-made action (checkout, setup-node, docker/build-push) or `run:` shell commands\n\n`permissions:` limits what the job's `GITHUB_TOKEN` may do: pushing to the GitHub Container Registry needs `packages: write`."],
+    ["Tag with the commit SHA", "Tag every image with `${{ github.sha }}`. A SHA never moves, so you always know which code is running and can redeploy any earlier version. `latest` tells you nothing."]
+  ], cmds: [["git add · git commit -m · git push", "ship a change"], ["gh run watch · gh run list", "follow the pipeline"], ["gh run view --log-failed", "why a run failed"]] },
+  "s4-gates": { min: 6, goal: "Block bad changes automatically: security scans and protected branches.", sections: [
+    ["Gates", "A gate is a check that must pass before a change can move on. Good gates are automatic and fast: tests, a vulnerability scan with `exit-code: 1` on HIGH/CRITICAL, linting. When a gate fails, read the log (`gh run view --log-failed`), fix the cause, push again."],
+    ["Branch protection", "If main deploys, nobody should push to it directly. Branch protection requires changes to arrive by **pull request** with passing status checks (and often a review). Configure it in the repo settings or with `gh api ... /branches/main/protection`."],
+    ["The PR flow", "`git switch -c my-change`, commit, `git push -u origin my-change`, `gh pr create`, wait for green checks, merge. Every change is tested, scanned and seen by a second person."]
+  ], cmds: [["git switch -c name", "a new branch"], ["gh pr create --fill", "open a pull request"], ["gh pr checks --watch", "wait for the checks"], ["gh pr merge --squash --delete-branch", "merge it"]] },
+  "s4-envs": { min: 6, goal: "Promote each build from staging to production, with a human approval.", sections: [
+    ["Environments", "Deploy the same image to **staging** first: production-like, but nobody depends on it. If it works there, promote the exact same image to **production**. Never rebuild between environments."],
+    ["Smoke tests and approvals", "After each deploy, a **smoke test** calls the live site (for example `curl -fsS .../health | grep $SHA`) to prove the new version is really serving. GitHub **environments** can require a reviewer: the production job waits until someone presses *Approve*."],
+    ["Secrets", "Tokens (like the PaaS deploy token) go in repository secrets, never in the workflow file. They reach a job as `${{ secrets.NAME }}`, usually through `env:`."]
+  ], cmds: [["gh secret set NAME < file", "store a secret"], ["environment: production", "make a job wait for approval"], ["gh run approve [sim]", "approve (the button in GitHub)"]] },
+  "s4-rollback": { min: 5, goal: "Recover from a bad release calmly: roll back first, fix second.", sections: [
+    ["Every team ships a bad release", "Tests can't catch everything. What matters is how fast you notice (check real pages, alerts on errors), and how fast you restore service."],
+    ["Rollback vs revert", "- **Rollback** puts the previous known-good release back in seconds. Your platform (PaaS, Kubernetes, Helm) keeps old releases around for exactly this.\n- **Revert** (`git revert SHA`) makes a new commit that undoes the bad one, so main is correct again and the pipeline ships the fix properly.\n\nDo the rollback during the incident; do the revert (or a real fix) afterwards, through the normal pipeline."],
+    ["Lesson for the pipeline", "If a bug reached production, add the check that would have caught it, for example a smoke test that hits a real page, not only `/health`."]
+  ], cmds: [["pawku releases / rollback --app X [sim]", "release history · go back"], ["git revert SHA", "undo a commit with a new commit"], ["curl -s https://.../api/toys", "check a real page"]] },
+  "s5-vps": { min: 7, goal: "Run the full stack on your own server: proxy, app and database.", sections: [
+    ["The simple road", "One VPS with Docker Compose runs a surprising amount of the internet: a reverse proxy with automatic TLS (Caddy), your app's container from the registry, and Postgres on a volume. It's cheap and you can see every moving part."],
+    ["Only the front door is public", "Only Caddy publishes ports 80 and 443. The app and database are reachable only on the Compose network, by service name (`reverse_proxy web:3000`)."],
+    ["Moving a domain", "Changing the A record is the switch-over. Resolvers (including your laptop) may keep the old IP until the TTL runs out, so lower the TTL beforehand and flush your own cache when testing."]
+  ], cmds: [["sudo apt install docker.io docker-compose-plugin", "Docker on Ubuntu"], ["echo TOKEN | docker login ghcr.io -u you --password-stdin", "log in to the registry"], ["docker compose up -d · ps · logs caddy", "start · check · certificate progress"], ["sudo resolvectl flush-caches", "forget cached DNS answers"]] },
+  "s5-cideploy": { min: 6, goal: "Let CI deploy to your server over SSH on every push to main.", sections: [
+    ["Push to deploy", "The pipeline builds and scans the image, then SSHes into the server and runs `docker compose pull && docker compose up -d` with the new image tag. Compose only recreates the containers that changed."],
+    ["A key just for CI", "Give the pipeline its **own** key pair, authorized only for the deploy user. Store the private key as a secret. If it leaks, you revoke that key without touching your own access."],
+    ["Host keys in CI", "A runner has no `known_hosts`, so add the server's key first with `ssh-keyscan`. Then smoke-test the live site for the new SHA."]
+  ], cmds: [["ssh-keygen -f ~/.ssh/catshop_ci -N ''", "a dedicated key"], ["ssh-copy-id -i key.pub deploy@host", "authorize it"], ["gh secret set VPS_SSH_KEY < key", "store it for CI"], ["ssh-keyscan host >> ~/.ssh/known_hosts", "trust the host in CI"]] },
+  "s5-backup": { min: 4, goal: "Keep backups off the server, and practise the restore.", sections: [
+    ["Off-site", "A backup on the same disk dies with the disk. Copy it somewhere else: another machine, object storage, your laptop for now (`scp`)."],
+    ["Practise the restore", "Restores fail in surprising ways (wrong user, missing table, old format). Rehearse it before you need it, and time it: that's your real recovery time."],
+    ["Automate it", "In real life a nightly job (cron or a systemd timer) dumps the database, compresses it, uploads it and deletes old copies. Monitor that it ran."]
+  ], cmds: [["pg_dump ... > ~/backups/x.sql", "dump on the server"], ["scp user@host:path local", "copy it off the server"], ["psql ... < x.sql", "restore"]] },
+  "s6-tf101": { min: 6, goal: "Create and destroy cloud resources from code.", sections: [
+    ["Infrastructure as Code", "Instead of clicking in a console, you describe resources in files, review them like code, and let a tool make reality match. Terraform reads `*.tf` files written in HCL."],
+    ["The loop", "- `terraform init` downloads providers (the plugins that talk to AWS and friends)\n- `terraform plan` shows what would change: `+` create, `~` update, `-` destroy\n- `terraform apply` does it (after you type `yes`)\n- `terraform destroy` removes everything it manages\n\n`terraform fmt` tidies files; `terraform validate` catches mistakes before you talk to the cloud."],
+    ["State", "Terraform remembers what it created in a **state** file (`terraform.tfstate`): the map from your code to real resource IDs. Lose it and Terraform forgets it owns things."]
+  ], cmds: [["terraform init · fmt · validate", "prepare and check"], ["terraform plan · apply · destroy", "the main loop"], ["terraform state list", "what Terraform manages"]] },
+  "s6-state": { min: 7, goal: "Use variables, outputs and shared remote state, and catch drift.", sections: [
+    ["Variables and outputs", "`variable \"x\" {}` blocks make code reusable; values come from `terraform.tfvars`, `-var` or defaults. `output \"x\" { value = ... }` publishes results (IPs, IDs) for people and scripts: `terraform output -raw x`."],
+    ["Remote state with locking", "On a team, state can't live on one laptop. A `backend \"s3\"` block stores it in a bucket, and a DynamoDB table gives a **lock** so two people can't apply at once. `terraform init` sets it up (and offers to migrate existing state)."],
+    ["Drift", "Someone \"quickly fixes\" something in the console, and reality no longer matches the code. `terraform plan` refreshes first and reports *changed outside of Terraform*; `apply` puts it back. Make the code the only way changes happen."]
+  ], cmds: [["terraform output · output -raw name", "read outputs"], ["terraform init (with a backend block)", "move state to S3"], ["terraform plan -refresh-only", "just show drift"]] },
+  "s6-fleet": { min: 8, goal: "Go from nothing to configured servers with code, and rebuild with one command.", sections: [
+    ["Two tools, two jobs", "**Terraform** creates infrastructure: machines, networks, firewall rules, key pairs. **Ansible** configures what's on the machines: packages, files, services. Terraform's outputs (the new IPs) become Ansible's inventory."],
+    ["Ansible basics", "An **inventory** lists hosts in groups. A **playbook** is YAML: which hosts, `become: true` for sudo, and tasks using modules (`apt`, `copy`, `service`...). Handlers run only when something changed (for example reload nginx after the config changes). Ansible connects over plain SSH; nothing to install on the servers."],
+    ["Idempotence", "Each task describes an end state, so running a playbook twice changes nothing the second time (`changed=0`). That's what makes \"delete everything and rebuild\" safe: `terraform destroy && terraform apply && ansible-playbook ...`."]
+  ], cmds: [["terraform output -raw inventory > inventory.ini", "inventory from Terraform"], ["ansible all -i inventory.ini -m ping", "can Ansible reach them?"], ["ansible-playbook -i inventory.ini site.yml", "configure everything"], ["ansible-playbook ... --check", "dry run"]] },
+  "s7-alb": { min: 7, goal: "Run N servers behind a cloud load balancer that routes around failures.", sections: [
+    ["Pieces of an AWS load balancer", "- **ALB**: the public entry point with a DNS name\n- **Listener**: \"on port 80, forward to...\"\n- **Target group**: the backends, with a **health check** (path `/health`, interval, healthy/unhealthy thresholds)\n- **Attachments**: which instances are in the group\n\nSecurity groups: the ALB accepts 80 from anywhere; the instances accept 3000 **only from the ALB's security group**."],
+    ["Failure and healing", "When an instance dies, health checks mark it unhealthy after a couple of failed checks and the ALB stops sending it traffic. Terraform notices on the next plan that the instance is gone and creates a new one: reality converges back to the code."],
+    ["count", "`count = var.app_count` creates N copies; refer to one with `aws_instance.app[count.index]` and to all with `aws_instance.app[*].id`."]
+  ], cmds: [["aws elbv2 describe-target-health --target-group-arn ARN", "health of each target"], ["aws ec2 terminate-instances --instance-ids ID", "kill one"], ["terraform plan · apply", "heal"]] },
+  "s8-cluster": { min: 7, goal: "Run an app on Kubernetes: Pods, Deployments and Services.", sections: [
+    ["What Kubernetes does", "You declare what you want (\"3 copies of this image, reachable on port 80\") and Kubernetes keeps making it true across many machines: placing containers, restarting them, replacing failed ones."],
+    ["The core objects", "- **Pod**: one or more containers scheduled together on a node\n- **Deployment**: \"keep N pods of this template running\"; it manages ReplicaSets for you\n- **Service**: a stable name and IP in front of the matching pods, routing only to Ready ones\n\nYou write them as YAML and `kubectl apply -f` them. Labels connect everything: the Deployment's selector and the Service's selector must match the pod labels."],
+    ["kind", "kind runs a whole cluster inside Docker on your laptop. It can't see your laptop's images, so `kind load docker-image` copies them in. `kubectl port-forward` reaches a Service from your laptop."]
+  ], cmds: [["kind create cluster --config kind.yaml", "a local cluster"], ["kubectl apply -f k8s/", "create or update objects"], ["kubectl get pods -o wide", "pods and their nodes"], ["kubectl port-forward svc/x 8888:80", "reach a service locally"]] },
+  "s8-probes": { min: 6, goal: "Use probes for health, scale out, and watch self-healing.", sections: [
+    ["Two probes, two jobs", "- **readinessProbe**: may this pod receive traffic? If it fails, the pod is removed from the Service's endpoints (but keeps running)\n- **livenessProbe**: is it stuck? If it fails, the container is restarted\n\nBoth usually call an HTTP path like `/health`. A wrong path means no pod ever becomes Ready, and the Service has no endpoints."],
+    ["Debugging Ready", "`kubectl get pods` shows `0/1` READY; `kubectl describe pod` shows the probe failures in its **Events**; `kubectl get endpoints` shows which pod IPs the Service actually uses."],
+    ["Scaling and self-healing", "`kubectl scale --replicas=5` changes the desired count. Delete a pod and its ReplicaSet notices one is missing and creates a replacement within seconds."]
+  ], cmds: [["kubectl describe pod NAME", "events, probes, restarts"], ["kubectl get endpoints svc", "which pods get traffic"], ["kubectl scale deploy/x --replicas=5", "scale"], ["kubectl delete pod NAME", "watch it come back"]] },
+  "s8-debug": { min: 7, goal: "Ship new versions safely and debug the two classic failures.", sections: [
+    ["Rolling updates", "When the pod template changes (a new image, new env), the Deployment creates a new ReplicaSet and shifts pods over gradually, only removing old pods as new ones become Ready. A broken release stalls, and the old pods keep serving."],
+    ["ImagePullBackOff", "The image can't be pulled: a typo in the tag, a missing image, or no credentials for a private registry. `kubectl describe pod` shows the exact error in Events."],
+    ["CrashLoopBackOff", "The container starts and exits, again and again, with growing delays between tries. The cause is in its output: `kubectl logs POD --previous` shows what the **last crashed** container printed. Bad config (env vars, ConfigMaps) is a frequent cause."],
+    ["Undo", "`kubectl rollout undo deployment/x` goes back to the previous revision; `rollout history` lists them; `rollout status` waits for a rollout to finish."]
+  ], cmds: [["kubectl set image deploy/x c=img:tag", "update the image"], ["kubectl rollout status / history / undo", "watch · list · go back"], ["kubectl logs POD --previous", "output of the crashed container"], ["kubectl rollout restart deploy/x", "restart pods (re-read config)"]] },
+  "s8-config": { min: 6, goal: "Keep config out of images, and route HTTP with Ingress.", sections: [
+    ["ConfigMaps and Secrets", "The same image should run everywhere; what changes is config. A **ConfigMap** holds plain settings, a **Secret** holds sensitive ones. Pods get them as env vars (`valueFrom.configMapKeyRef` / `secretKeyRef`, or `envFrom`) or as files."],
+    ["Secrets aren't encrypted by default", "Secret values are only **base64-encoded**: anyone who can read the Secret can decode it. Restrict access with RBAC and turn on encryption at rest."],
+    ["Ingress", "An **Ingress** routes HTTP by host and path to Services, through one front door. It needs an ingress controller (like ingress-nginx), usually installed with Helm."]
+  ], cmds: [["kubectl create secret generic x --from-literal=K=V", "a secret"], ["kubectl create configmap x --from-literal=K=V", "a configmap"], ["... -o jsonpath='{.data.K}' | base64 -d", "read a secret back"], ["curl -H 'Host: name' http://localhost/", "test an ingress host"]] },
+  "s8-helm": { min: 5, goal: "Package Kubernetes apps as charts with versioned releases.", sections: [
+    ["Charts and values", "A **chart** is a folder of templated manifests plus `values.yaml` with defaults. `helm install NAME ./chart --set key=value` renders and applies it as a **release**. `helm template` shows the rendered YAML without applying."],
+    ["Revisions", "Every install, upgrade and rollback creates a numbered **revision**. `helm history` lists them, and `helm rollback NAME N` re-applies revision N as a new revision. This makes bad upgrades cheap to undo."],
+    ["Ownership", "Helm only manages objects it created. If a Deployment with the same name already exists, `helm install` refuses rather than taking it over."]
+  ], cmds: [["helm template NAME ./chart", "preview"], ["helm install / upgrade NAME ./chart --set k=v", "deploy"], ["helm history NAME · rollback NAME N", "revisions · go back"], ["helm list", "releases"]] },
+  "s8-gitops": { min: 7, goal: "Make Git the only way changes reach the cluster.", sections: [
+    ["GitOps", "Instead of people (or CI) running `kubectl apply`, a controller inside the cluster watches a Git repo and continuously makes the cluster match it. Every change is a reviewed commit, the history is the audit log, and `git revert` is your rollback."],
+    ["Argo CD", "An Argo CD **Application** points at a repo, a path (like `k8s/`) and a destination namespace. With `syncPolicy.automated` it applies changes by itself; `selfHeal` puts back anything someone changes by hand."],
+    ["Where CI fits", "CI still builds, tests and pushes the image. Its last step edits the image tag in the manifest and commits it. Argo CD sees the commit and rolls it out: no kubectl from anyone."]
+  ], cmds: [["kubectl apply -n argocd -f install.yaml", "install Argo CD"], ["kubectl apply -f argocd-app.yaml", "register the app"], ["argocd app get NAME · app sync NAME", "status · sync now"]] },
+  "s9-metrics": { min: 7, goal: "Collect metrics and ask useful questions with PromQL.", sections: [
+    ["Metrics", "Metrics are numbers over time: requests, errors, latency, memory. Apps expose them at `/metrics`; **Prometheus** scrapes that endpoint every few seconds and stores each **series** (a name plus labels like `status=\"500\"`)."],
+    ["Counters and rate()", "Request counts only ever go up. `rate(http_requests_total[1m])` turns a counter into per-second speed over the last minute; `sum(...)` adds series together, `sum by (status) (...)` keeps one line per status."],
+    ["Latency percentiles", "Averages hide slow requests. Histograms count requests into buckets, and `histogram_quantile(0.95, sum by (le) (rate(..._bucket[1m])))` gives the 95th percentile: 95% of requests were faster than this."]
+  ], cmds: [["curl localhost:8080/metrics", "raw metrics"], ["promtool query instant URL 'expr'", "run PromQL"], ["hey -n 300 URL", "generate load"]] },
+  "s9-logs": { min: 5, goal: "Centralise logs and search them by field.", sections: [
+    ["Structured logs", "A line like `{\"level\":\"error\",\"path\":\"/api/orders\",\"status\":500}` can be filtered and counted by field. Plain sentences need fragile regexes."],
+    ["Loki and promtail", "**promtail** collects container logs (through the Docker socket) and ships them to **Loki**, labelled by container and service. Labels are for *which stream*; the content is searched at query time."],
+    ["LogQL", "- `{service=\"web\"}`: pick streams by label\n- `|= \"error\"`: keep lines containing text\n- `| json | status >= 500`: parse JSON and filter on a field"]
+  ], cmds: [["logcli labels service", "label values"], ["logcli query '{service=\"web\"}'", "recent lines"], ["... | json | status >= 500", "filter by field"]] },
+  "s9-alerts": { min: 7, goal: "Get paged for user-visible problems, tied to an SLO.", sections: [
+    ["Alert on symptoms", "Users feel errors and slowness, not CPU. A good alert: *more than 5% of requests failed for 30 seconds*. `for:` waits before firing so one blip doesn't wake you."],
+    ["Prometheus and Alertmanager", "Prometheus evaluates **alert rules**; firing alerts go to **Alertmanager**, which groups them, routes them to a receiver (pager, chat) and handles **silences** while you work on a known problem."],
+    ["SLOs and error budgets", "An SLO is a target like 99.9% of requests succeed over 30 days. The remaining 0.1% is your **error budget**: about 43.2 minutes of failure a month. Spend it on shipping; when it's gone, slow down and fix reliability."]
+  ], cmds: [["promtool check rules alerts.yml", "validate rules"], ["amtool alert query", "what's firing"], ["amtool silence add alertname=X --duration=30m", "mute while you fix"]] },
+  "s10-iam": { min: 6, goal: "Give identities only the permissions they need, and remove old keys.", sections: [
+    ["How IAM decides", "Every AWS call is checked against the caller's policies. An explicit **Deny** wins; otherwise an **Allow** is needed; anything not allowed is denied. Policies list actions (`s3:PutObject`) and resources (`arn:aws:s3:::bucket/*`)."],
+    ["Least privilege", "Give each person or robot exactly what its job needs. CI that uploads to one bucket needs `s3:PutObject` on that bucket, not `AdministratorAccess`."],
+    ["Access keys", "Long-lived keys leak (in logs, laptops, repos). Find unused ones with `get-access-key-last-used`, deactivate first (to see if anything breaks), then delete. Prefer short-lived credentials (roles, OIDC)."]
+  ], cmds: [["aws iam list-access-keys --user-name U", "a user's keys"], ["aws iam get-access-key-last-used --access-key-id K", "when it was last used"], ["aws iam update-access-key ... --status Inactive", "deactivate"], ["aws iam simulate-principal-policy ...", "test what's allowed"]] },
+  "s10-vpc": { min: 6, goal: "Understand VPCs and security groups, and lock down a database.", sections: [
+    ["VPCs and subnets", "A VPC is your private network in AWS. **Public** subnets route to an internet gateway; **private** ones don't. Databases belong in private subnets with no public IP: no route from the internet at all."],
+    ["Security groups", "A security group is a stateful firewall on each instance. Rules allow traffic by port and source, where the source is a CIDR (`0.0.0.0/0` = anyone) or **another security group**. \"5432 from the web servers' group\" stays correct even as servers come and go."],
+    ["Prove it both ways", "After a fix, check from outside (it should time out) and from the allowed side (it should connect)."]
+  ], cmds: [["aws ec2 describe-security-groups", "the rules"], ["aws ec2 revoke-security-group-ingress ...", "remove a rule"], ["aws ec2 authorize-security-group-ingress --source-group ...", "allow from a group"], ["nc -zv host 5432", "can I connect?"]] },
+  "s10-oidc": { min: 7, goal: "Let CI use short-lived AWS credentials with no stored secret.", sections: [
+    ["The problem with keys in CI", "An access key stored as a GitHub secret works forever, from anywhere, until someone notices it leaked."],
+    ["OIDC", "GitHub can issue each workflow run a signed identity token. AWS trusts GitHub as an **OIDC provider** and lets runs exchange that token for temporary credentials for a **role**, valid about an hour."],
+    ["Trust policies", "The role's trust policy decides who may assume it: `token.actions.githubusercontent.com:sub` like `repo:you/catshop:ref:refs/heads/main` means only main in your repo. The workflow needs `permissions: id-token: write` and `aws-actions/configure-aws-credentials` with `role-to-assume`."]
+  ], cmds: [["aws iam create-open-id-connect-provider ...", "trust GitHub"], ["aws iam create-role --assume-role-policy-document file://trust.json", "the role"], ["aws iam attach-role-policy ...", "its permissions"], ["gh secret delete AWS_ACCESS_KEY_ID", "remove the old key"]] },
+  "s10-eks": { min: 5, goal: "Run the same Kubernetes skills on a managed AWS cluster.", sections: [
+    ["Managed control plane", "With EKS, AWS runs and patches the Kubernetes control plane; you run workloads (and the nodes, or managed node groups). Everything you learned with kind still applies: kubectl, Deployments, Services."],
+    ["Cloud integrations", "A Service with `type: LoadBalancer` makes AWS create a real load balancer and put its hostname in EXTERNAL-IP. Private registries need a pull secret (attach it to the default service account)."],
+    ["Mind the bill", "Clusters cost money every hour, even idle. Delete what you don't use: `eksctl delete cluster`."]
+  ], cmds: [["eksctl create cluster --name x --nodes 2", "a cluster"], ["kubectl expose deploy/x --type=LoadBalancer", "a cloud LB"], ["kubectl get svc x", "its EXTERNAL-IP"], ["eksctl delete cluster --name x", "clean up"]] },
+  "s11-disk": { min: 5, goal: "Investigate and fix a full disk without making it worse.", sections: [
+    ["How to approach any incident", "1. Confirm the symptom yourself. 2. Narrow it down (which machine, which resource). 3. Restore service. 4. Prevent it happening again. 5. Write down the root cause."],
+    ["Full disks", "`df -h` shows usage per filesystem; `du -h --max-depth=1 DIR` finds which folder is big. Logs are the usual suspect: debug logging left on, no rotation."],
+    ["The deleted-file trap", "Deleting a file that a process still has open frees nothing: the space is held until the process closes it. `lsof +L1` lists deleted-but-open files. Restart the process, or `truncate -s 0 file` instead of deleting."]
+  ], cmds: [["df -h", "space per filesystem"], ["sudo du -h --max-depth=1 /var/log", "what's big"], ["sudo lsof +L1", "deleted but still open"], ["sudo truncate -s 0 FILE", "empty a file in place"]] },
+  "s11-tls": { min: 5, goal: "Diagnose and fix an expired certificate, and stop it recurring.", sections: [
+    ["Certificates expire on a known date", "An expired certificate makes every client refuse the site, yet it's completely predictable. The real failure is almost always that automatic renewal stopped working."],
+    ["Inspect", "`curl` says *certificate has expired*. `openssl s_client -connect host:443 | openssl x509 -noout -dates` shows `notBefore` and `notAfter`."],
+    ["Fix and prevent", "Renew (`certbot renew`), then **reload** the web server, because it keeps the old certificate in memory. Make sure the renewal timer is enabled, and alert when a certificate has less than ~14 days left."]
+  ], cmds: [["echo | openssl s_client -connect h:443 | openssl x509 -noout -dates", "certificate dates"], ["sudo certbot certificates · renew", "status · renew"], ["sudo systemctl enable --now certbot.timer", "automatic renewals"]] },
+  "s11-port": { min: 4, goal: "Find what's holding a port, and remove leftovers safely.", sections: [
+    ["Address already in use", "Only one process can listen on an address and port. When a deploy fails with *port is already allocated*, something else got there first, often an old version you forgot to remove during a migration."],
+    ["Find the owner", "`sudo ss -tlnp` or `sudo lsof -i :8080` show the process and PID. `ps` or `systemctl status` shows which service started it. If it's a systemd service, `disable --now` both stops it and keeps it from returning at boot."]
+  ], cmds: [["sudo ss -tlnp · sudo lsof -i :8080", "who listens"], ["systemctl list-units --type=service", "running services"], ["sudo systemctl disable --now NAME", "stop it for good"]] },
+  "s11-crashloop": { min: 5, goal: "Go from CrashLoopBackOff to root cause in minutes.", sections: [
+    ["The loop", "The container starts, exits, and Kubernetes restarts it with growing back-off. Nothing changes until you change something."],
+    ["Read what it said", "`kubectl logs deploy/x --previous` shows the output of the last crashed container: usually a stack trace or a config error. `kubectl describe pod` shows exit codes and events."],
+    ["Fix config safely", "Config changes need review like code. Re-create a ConfigMap with `--dry-run=client -o yaml | kubectl apply -f -`, then `kubectl rollout restart` so pods pick it up."]
+  ], cmds: [["kubectl get pods", "find the crashing pods"], ["kubectl logs deploy/x --previous", "why it crashed"], ["kubectl get configmap x -o yaml", "the config it gets"], ["kubectl rollout restart deploy/x", "pick up new config"]] },
+  "s11-dns": { min: 5, goal: "Spot a stale DNS record and work around caches.", sections: [
+    ["Migrations leave records behind", "One name points at the new server, another still points at the old one, which is now switched off. Users see timeouts, but only on that name."],
+    ["Compare answers", "`dig +short` for each name shows where they point. `dig @authoritative` shows what your provider says *now*; your resolver may still return the old answer until its TTL (here a whole day) runs out."],
+    ["Fix", "Point the stale name at the right place (a CNAME to the apex keeps them in sync), flush your own cache to verify, and expect other users to catch up as caches expire."]
+  ], cmds: [["dig +short name", "where it points (cached)"], ["dig @ns1.simdns.example name", "where it points now"], ["dnsctl rm/add ... [sim]", "edit the record"], ["sudo resolvectl flush-caches", "forget cached answers"]] },
+  "s11-baddeploy": { min: 4, goal: "Restore service after a bad release, then find how it got there.", sections: [
+    ["What changed?", "Most outages follow a change. Check the release history first: who deployed what, and when, compared with when the errors started."],
+    ["Restore first", "Roll back to the last good release: it takes seconds. Understand the bug afterwards, calmly."],
+    ["Close the gap", "A hand-deployed hotfix skipped CI, staging and review. The lasting fix is a process one: make the pipeline the only path to production."]
+  ], cmds: [["pawku releases --app X [sim]", "release history"], ["pawku rollback --app X [sim]", "go back"], ["curl -s https://.../api/toys", "verify from outside"]] }
+};
+
 /* ===================== generic game pieces ===================== */
 
 // Run a list of rounds one after another, then win.
@@ -12979,7 +13284,7 @@ const Academy = {
     Sfx.play("win"); Confetti.fire(); touchStreak(); announceAchievements(); App.renderStats();
     toast(`${m.title}: mission complete! +${xp} XP`);
     this.save();
-    setTimeout(() => this.renderPanel(), 400);
+    setTimeout(() => { this.renderPanel(); this.renderNow(); }, 400);
   },
   note(text) { if (text) this.print([`\x1b[36m[academy] ${text}\x1b[0m`]); },
 
@@ -12997,35 +13302,42 @@ const Academy = {
   picker() {
     const total = Sim.missions.length, done = Sim.missions.filter(m => this.prog.done[m.id]).length;
     const next = Sim.missions.find(m => !this.prog.done[m.id]);
-    const head = h("section", { class: "card pb2-head ac-hero" },
-      h("div", { class: "eyebrow" }, "Academy"),
-      h("h2", {}, "Learn DevOps by doing it, in a simulated world"),
-      h("p", {}, "Type real commands into a terminal. A simulated world of servers, DNS, containers, pipelines, clouds and clusters reacts, with nothing to install and nothing that can break for real. Every mission is checked live."),
-      h("div", { class: "pb2-prog" }, h("div", { class: "progress" }, h("i", { style: `width:${done / total * 100}%` })), h("span", { class: "pb2-count" }, `${done} of ${total} missions done`)),
-      h("div", { class: "pg2-actions" },
-        next ? h("button", { class: "btn btn-go", type: "button", onclick: () => this.open(next.id) }, done ? `Continue: ${next.title}` : "Start the first mission") : h("span", { class: "ac-alldone" }, "🏆 Every mission done!"),
-        h("button", { class: "btn", type: "button", onclick: () => App.show("playground") }, "Back to the Playground"),
-        h("button", { class: "link-btn", type: "button", onclick: () => { if (confirmInline(head, "Reset the simulated world? Servers, files and containers start fresh. Your mission progress and XP are kept.", () => this.resetSandbox())) {} } }, "Reset sandbox")));
+    const learnFirst = this.prog.learnFirst !== false;
+    const toggle = h("input", { type: "checkbox", id: "ac-learnfirst", onchange: e => { this.prog.learnFirst = e.target.checked; this.save(); } }); toggle.checked = learnFirst;
+    const head = h("section", { class: "ac-card ac-hero" },
+      h("div", { class: "ac-hero-text" },
+        h("div", { class: "ac-kicker" }, "Academy"),
+        h("h1", {}, "Learn DevOps by doing it"),
+        h("p", {}, "Each mission starts with a short lesson on the concepts and why they matter, then you practise in a simulated terminal. Servers, DNS, containers, pipelines, clouds and clusters react to real commands. Nothing to install, nothing to break.")),
+      h("div", { class: "ac-hero-side" },
+        h("div", { class: "ac-stat" }, h("b", {}, `${done}`), h("span", {}, `of ${total} missions done`)),
+        h("div", { class: "ac-bar", role: "progressbar", "aria-valuenow": String(done), "aria-valuemax": String(total) }, h("i", { style: `width:${done / total * 100}%` })),
+        next ? h("button", { class: "ac-btn primary", type: "button", onclick: () => this.open(next.id) }, done ? `Continue: ${next.title}` : "Start the first mission") : h("p", { class: "ac-muted" }, "Every mission done. Nice work."),
+        h("label", { class: "ac-check", for: "ac-learnfirst" }, toggle, "Show the lesson before each mission")));
     const stages = h("div", { class: "ac-stages" }, Sim.stages.map(st => {
       const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
-      return h("section", { class: "card ac-stage" + (ms.length && d === ms.length ? " done" : "") },
-        h("div", { class: "ac-stage-top" }, h("span", { class: "ac-stage-ic", "aria-hidden": "true" }, st.icon),
-          h("div", {}, h("div", { class: "eyebrow" }, `Stage ${st.n}`), h("h3", {}, st.title)),
-          h("span", { class: "ac-stage-count" }, ms.length ? `${d}/${ms.length}` : "soon")),
-        h("p", { class: "ac-stage-blurb" }, st.blurb),
-        h("ul", { class: "ac-mlist" }, ms.map(m => h("li", {}, h("button", { class: "ac-mbtn" + (this.prog.done[m.id] ? " done" : ""), type: "button", onclick: () => this.open(m.id) },
-          h("span", { class: "ac-m-ic", "aria-hidden": "true" }, this.prog.done[m.id] ? "✅" : m.icon), h("span", { class: "ac-m-title" }, m.title), h("span", { class: "ac-m-xp" }, this.prog.done[m.id] ? "done" : `+${m.xp} XP`))))));
+      return h("section", { class: "ac-card ac-stage" },
+        h("header", { class: "ac-stage-h" },
+          h("span", { class: "ac-stage-n" }, String(st.n)),
+          h("div", { class: "ac-stage-t" }, h("h2", {}, st.title), h("p", {}, st.blurb)),
+          h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, `${d}/${ms.length}`)),
+        h("ul", { class: "ac-mrows" }, ms.map(m => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
+          return h("li", {}, h("button", { class: "ac-mrow", type: "button", onclick: () => this.open(m.id) },
+            h("span", { class: "ac-dot " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }),
+            h("span", { class: "ac-mrow-t" }, m.title),
+            h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
-    return h("div", {}, head, stages);
+    return h("div", { class: "ac-page" }, head, stages);
   },
   open(id) {
     this.cur = id; this.solPtr = 0;
+    this.tab = this.prog.learnFirst !== false && !this.prog.done[id] && !(this.prog.read || {})[id] && !Object.keys(this.prog.tasks[id] || {}).length ? "learn" : "practice";
     acHash("#academy/" + id);
     const note = Sim.startMission(this.w, id);
     this.prog.lines = [];
     this.render();
     const m = Sim.mission(id);
-    this.print([`\x1b[1m${m.icon} ${m.title}\x1b[0m`]);
+    this.print([`\x1b[1m${m.title}\x1b[0m`]);
     this.note(note);
     this.print(["\x1b[2mType help for tips. Tab completes, ↑/↓ for history.\x1b[0m"]);
     this.evaluate(); this.save(); window.scrollTo(0, 0);
@@ -13033,59 +13345,96 @@ const Academy = {
   leave() { this.cur = null; acHash("#academy"); this.render(); window.scrollTo(0, 0); },
   playView() {
     const m = Sim.mission(this.cur);
-    this.panel = h("aside", { class: "card ac-panel", "aria-label": "Mission" });
+    if (!this.tab) this.tab = "practice";
+    this.panel = h("aside", { class: "ac-card ac-panel", "aria-label": "Mission" });
     this.out = h("div", { class: "ac-out", role: "log", "aria-live": "polite" });
     this.promptEl = h("span", { class: "ac-prompt" });
     this.input = h("input", { class: "ac-in", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", "aria-label": "Terminal input. Type a command and press Enter" });
     this.input.addEventListener("keydown", e => this.onKey(e));
     const form = h("form", { class: "ac-line", onsubmit: e => { e.preventDefault(); this.run(this.input.value); } }, this.promptEl, this.input);
-    const term = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString()) this.input.focus({ preventScroll: true }); } },
-      h("div", { class: "term-bar" }, h("i"), h("i"), h("i"), h("span", { class: "ac-term-title" }, "terminal"), h("span", { class: "ac-term-tools" },
-        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (Ctrl+L)", onclick: e => { e.stopPropagation(); this.prog.lines = []; this.out.innerHTML = ""; } }, "clear"))),
+    this.nowEl = h("div", { class: "ac-now", "aria-live": "polite" });
+    const term = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString() && !e.target.closest("button")) this.input.focus({ preventScroll: true }); } },
+      h("div", { class: "ac-term-bar" }, h("span", { class: "ac-term-title" }, "terminal"), h("span", { class: "ac-term-tools" },
+        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (Ctrl+L)", onclick: e => { e.stopPropagation(); this.prog.lines = []; this.out.innerHTML = ""; } }, "Clear"))),
       this.out, form);
-    this.viewsEl = h("section", { class: "card ac-views" });
-    const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, term, this.viewsEl));
+    this.viewsEl = h("section", { class: "ac-card ac-views" });
+    const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
     this.renderPanel(); this.renderViews();
-    // restore the terminal transcript
     this.out.innerHTML = ""; this.prog.lines.slice(-400).forEach(l => this.out.append(this.lineEl(l)));
     this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
     this.updateTitle();
-    return h("div", {}, h("div", { class: "ac-topbar" },
-      h("button", { class: "btn btn-small", type: "button", onclick: () => this.leave() }, "← All missions"),
-      h("div", { class: "ac-crumb" }, `Stage ${m.stage} · ${Sim.stages[m.stage].title}`),
-      h("button", { class: "btn btn-small btn-ghost", type: "button", title: "Run this mission's setup again", onclick: () => { this.note(Sim.startMission(this.w, m.id) || "Mission restarted."); this.renderAll(); } }, "Restart mission"),
-      h("button", { class: "btn btn-small btn-ghost", type: "button", onclick: e => confirmInline(e.target.parentElement, "Reset the whole simulated world? Your progress and XP stay.", () => this.resetSandbox()) }, "Reset sandbox")), wrap);
+    const more = h("details", { class: "ac-more" }, h("summary", {}, "Options"),
+      h("div", { class: "ac-menu" },
+        h("button", { type: "button", onclick: () => { this.note(Sim.startMission(this.w, m.id) || "Mission restarted."); more.open = false; this.renderAll(); } }, "Restart this mission"),
+        h("button", { type: "button", onclick: () => { more.open = false; confirmInline(this.topEl, "Reset the whole simulated world? Your progress and XP stay.", () => this.resetSandbox()); } }, "Reset the sandbox")));
+    this.topEl = h("div", { class: "ac-topbar" },
+      h("nav", { class: "ac-crumbs", "aria-label": "Breadcrumb" },
+        h("button", { class: "ac-link", type: "button", onclick: () => this.leave() }, "Academy"), h("span", { "aria-hidden": "true" }, "/"),
+        h("span", {}, `Stage ${m.stage}: ${Sim.stages[m.stage].title}`), h("span", { "aria-hidden": "true" }, "/"), h("b", {}, m.title)),
+      more);
+    return h("div", { class: "ac-page" }, this.topEl, wrap);
   },
-  md: s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"),
+  md: s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"),
+  // lesson text: paragraphs, "- " bullets, `code`, **bold**
+  prose(text) { return text.split(/\n\n+/).map(block => { const ls = block.split("\n"); if (ls.every(l => /^- /.test(l))) return `<ul>${ls.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; if (ls.some(l => /^- /.test(l))) { const first = ls.filter(l => !/^- /.test(l)); const items = ls.filter(l => /^- /.test(l)); return `<p>${this.md(first.join(" "))}</p><ul>${items.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; } if (/^\d\. /.test(block)) return `<ol>${block.split(/\s(?=\d\. )/).map(s => `<li>${this.md(s.replace(/^\d\. /, ""))}</li>`).join("")}</ol>`; return `<p>${this.md(block.replace(/\n/g, " "))}</p>`; }).join(""); },
+  setTab(t) { this.tab = t; if (t === "practice") { const m = Sim.mission(this.cur); (this.prog.read = this.prog.read || {})[m.id] = 1; this.save(); } this.renderPanel(); this.panel.scrollTop = 0; if (t === "practice") this.input.focus({ preventScroll: true }); },
   renderPanel() {
     const m = Sim.mission(this.cur); if (!m || !this.panel) return;
     const p = this.panel; p.innerHTML = "";
-    const done = this.prog.done[m.id];
+    const done = this.prog.done[m.id], st = this.prog.tasks[m.id] || {};
+    const nDone = m.tasks.filter(t => st[t.id]).length;
+    const L = Sim.lessons[m.id];
+    const tabs = h("div", { class: "ac-tabs2", role: "tablist" },
+      [["learn", "Learn"], ["practice", `Practice · ${nDone}/${m.tasks.length}`]].map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
+    p.append(h("header", { class: "ac-ph" },
+      h("div", { class: "ac-ph-top" }, h("span", { class: "ac-kicker" }, `Stage ${m.stage} · Mission`), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "Completed" : `${this.missionXp(m)} XP`)),
+      h("h1", {}, m.title)), tabs);
+    const body = h("div", { class: "ac-pbody" }); p.append(body);
+    if (this.tab === "learn" && L) {
+      body.append(h("p", { class: "ac-goal" }, h("span", {}, "Goal"), L.goal), h("p", { class: "ac-muted ac-small" }, `About ${L.min} minutes`));
+      L.sections.forEach(([t, text]) => body.append(h("section", { class: "ac-lesson" }, h("h2", {}, t), h("div", { html: this.prose(text) }))));
+      body.append(h("section", { class: "ac-lesson" }, h("h2", {}, "Commands you'll use"),
+        h("dl", { class: "ac-cmds" }, L.cmds.map(([c, d]) => [h("dt", {}, h("code", {}, c)), h("dd", {}, d)]))));
+      body.append(h("div", { class: "ac-pfoot" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising")));
+      this.renderNow(); return;
+    }
+    body.append(h("p", { class: "ac-story" }, m.story),
+      h("details", { class: "ac-why" }, h("summary", {}, "Why this matters"), h("p", {}, m.why)),
+      h("h2", { class: "ac-h2" }, "Tasks", h("span", {}, `${nDone} of ${m.tasks.length}`)),
+      this.tasksEl = h("ol", { class: "ac-tasks" }));
+    if (m.quiz) {
+      const answered = st.quiz;
+      const inp = h("input", { class: "ac-input", type: "text", placeholder: "Your answer", "aria-label": "Your answer", spellcheck: "false" });
+      body.append(h("section", { class: "ac-q" + (answered ? " ok" : "") }, h("h2", { class: "ac-h2" }, "Question"), h("p", { html: this.md(m.quiz.q) }),
+        answered ? h("p", { class: "ac-ok" }, "Answered correctly") : h("form", { class: "ac-q-form", onsubmit: e => { e.preventDefault(); if (inp.value.trim()) { this.run("submit " + inp.value.trim()); inp.value = ""; } } }, inp, h("button", { class: "ac-btn", type: "submit" }, "Submit"))));
+    }
     const hintsShown = this.prog.hints[m.id] || 0;
-    p.append(...[
-      h("div", { class: "ac-ptitle" }, h("span", { class: "ac-pic", "aria-hidden": "true" }, m.icon), h("div", {}, h("h2", {}, m.title), h("span", { class: "tl-time" + (done ? " ok" : "") }, done ? "Complete ✓" : `+${this.missionXp(m)} XP`))),
-      h("p", { class: "ac-story" }, m.story),
-      h("div", { class: "why-box" }, h("b", {}, "Why this matters"), h("p", {}, m.why)),
-      h("h3", { class: "ac-h" }, "Tasks"),
-      this.tasksEl = h("ol", { class: "ac-tasks" }),
-      m.quiz ? h("div", { class: "ac-quiz" + ((this.prog.tasks[m.id] || {}).quiz ? " ok" : "") }, h("b", {}, "Question"), h("p", { html: this.md(m.quiz.q) }), h("p", { class: "ac-quiz-how", html: (this.prog.tasks[m.id] || {}).quiz ? "✓ Answered" : "Type your answer below, or in the terminal: <code>submit your answer</code>" }),
-        (this.prog.tasks[m.id] || {}).quiz ? null : (() => { const inp = h("input", { class: "search ac-quiz-in", type: "text", placeholder: "Your answer", "aria-label": "Your answer", spellcheck: "false" }); return h("form", { class: "ac-quiz-form", onsubmit: e => { e.preventDefault(); if (inp.value.trim()) { this.run("submit " + inp.value.trim()); inp.value = ""; } } }, inp, h("button", { class: "btn btn-small btn-go", type: "submit" }, "Submit")); })()) : null,
-      h("div", { class: "ac-help" },
-        h("button", { class: "btn btn-small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); Sfx.play("click"); } }, hintsShown >= m.hints.length ? "No more hints" : `Show a hint (${hintsShown + 1}/${m.hints.length})`),
-        this.solBtn = h("button", { class: "btn btn-small", type: "button", onclick: () => this.toggleSolution() }, "Show solution")),
-      hintsShown ? h("ul", { class: "ac-hints" }, m.hints.slice(0, hintsShown).map(t => h("li", { html: this.md(t) }))) : null,
-      this.askEl = h("div", { class: "pg-ask", hidden: true }),
-      this.solEl = h("div", { class: "ac-sol", hidden: true })].filter(Boolean));
+    body.append(h("div", { class: "ac-help" },
+      h("button", { class: "ac-btn small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); } }, hintsShown >= m.hints.length ? "No more hints" : `Hint ${hintsShown + 1} of ${m.hints.length}`),
+      this.solBtn = h("button", { class: "ac-btn small", type: "button", onclick: () => this.toggleSolution() }, "Show solution"),
+      L ? h("button", { class: "ac-link", type: "button", onclick: () => this.setTab("learn") }, "Re-read the lesson") : null));
+    if (hintsShown) body.append(h("ol", { class: "ac-hints" }, m.hints.slice(0, hintsShown).map(t => h("li", { html: this.md(t) }))));
+    body.append(this.askEl = h("div", { class: "pg-ask", hidden: true }), this.solEl = h("div", { class: "ac-sol", hidden: true }));
     this.renderTasks(false);
   },
+  renderNow() {
+    const m = Sim.mission(this.cur); if (!m || !this.nowEl) return;
+    const st = this.prog.tasks[m.id] || {}; const next = m.tasks.find(t => !st[t.id]);
+    this.nowEl.className = "ac-now" + (this.prog.done[m.id] ? " done" : "");
+    this.nowEl.innerHTML = this.prog.done[m.id] ? `<b>Mission complete.</b> Pick another from the <span>Academy</span> list, or keep exploring.` : next ? `<b>Now</b>${this.md(next.text)}` : m.quiz && !st.quiz ? `<b>Last step</b>Answer the question: ${this.md(m.quiz.q)}` : "";
+    const link = this.nowEl.querySelector("span"); if (link) link.onclick = () => this.leave();
+  },
   renderTasks(flash) {
-    const m = Sim.mission(this.cur); if (!m || !this.tasksEl) return;
+    const m = Sim.mission(this.cur); if (!m) return;
+    this.renderNow(); if (!this.tasksEl || !this.tasksEl.isConnected) return;
     const st = this.prog.tasks[m.id] || {};
     const prev = new Set([...this.tasksEl.querySelectorAll("li.ok")].map(li => li.dataset.id));
+    const next = m.tasks.find(t => !st[t.id]);
     this.tasksEl.innerHTML = "";
-    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }, st[t.id] ? "✓" : ""), h("span", { html: this.md(t.text) }))));
-    const q = this.panel && this.panel.querySelector(".ac-quiz");
-    if (q && st.quiz && !q.classList.contains("ok")) { q.classList.add("ok"); q.querySelector(".ac-quiz-how").textContent = "✓ Answered"; }
+    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : t === next ? "next" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }), h("span", { html: this.md(t.text) }))));
+    const cnt = this.panel.querySelector(".ac-h2 span"); if (cnt) cnt.textContent = `${m.tasks.filter(t => st[t.id]).length} of ${m.tasks.length}`;
+    const tab = this.panel.querySelectorAll(".ac-tab2")[1]; if (tab) tab.textContent = `Practice · ${m.tasks.filter(t => st[t.id]).length}/${m.tasks.length}`;
+    const q = this.panel.querySelector(".ac-q"); if (q && st.quiz && !q.classList.contains("ok")) this.renderPanel();
   },
   toggleSolution() {
     const m = Sim.mission(this.cur);
@@ -13097,14 +13446,14 @@ const Academy = {
           const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
           return h("li", {}, h("button", { class: "ac-step mono", type: "button", onclick: () => this.useStep(s) }, label));
         })),
-        h("div", { class: "ac-sol-actions" }, h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
+        h("div", { class: "ac-sol-actions" }, h("button", { class: "ac-btn small", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
     };
     if (this.prog.peek[m.id] || this.prog.done[m.id]) return show();
     this.askEl.innerHTML = ""; this.askEl.hidden = false;
     this.askEl.append(h("p", { html: `<b>Try it yourself first?</b> Solving it alone gives <b>${m.xp} XP</b>. With the solution you get <b>${Math.round(m.xp / 2)} XP</b>. The hints might be enough!` }),
-      h("div", { class: "pg-ask-btns" }, h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => { this.prog.peek[m.id] = 1; this.save(); show(); this.renderPanelXp(); } }, "Show me anyway"), h("button", { class: "btn btn-small", type: "button", onclick: () => { this.askEl.hidden = true; } }, "Not yet")));
+      h("div", { class: "pg-ask-btns" }, h("button", { class: "ac-btn small primary", type: "button", onclick: () => { this.prog.peek[m.id] = 1; this.save(); show(); this.renderPanelXp(); } }, "Show me anyway"), h("button", { class: "ac-btn small", type: "button", onclick: () => { this.askEl.hidden = true; } }, "Not yet")));
   },
-  renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-ptitle .tl-time"); if (t && !this.prog.done[m.id]) t.textContent = `+${this.missionXp(m)} XP`; },
+  renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-xp"); if (t && !this.prog.done[m.id]) t.textContent = `${this.missionXp(m)} XP`; },
   useStep(s) {
     if (typeof s === "string") { this.input.value = s; this.input.focus(); return; }
     if (s.edit) {
@@ -13150,7 +13499,7 @@ const Academy = {
       if (pendingQ && pendingQ.length > 1) this.print(pendingQ.slice(0, -1));
       this.busy = false; this.input.disabled = false;
       this.input.type = res.secret ? "password" : "text";
-      this.input.placeholder = res.secret ? "typing is hidden · press Enter for none" : this.w.pending ? "type your answer and press Enter" : "";
+      this.input.placeholder = res.secret ? (/passphrase/i.test(this.w.pending.prompt) ? "typing is hidden · press Enter for none" : "typing is hidden") : this.w.pending ? "type your answer and press Enter" : "";
       this.input.focus({ preventScroll: true });
       if (res.editor) this.openEditor(res.editor);
       this.after();
@@ -13237,13 +13586,13 @@ const Academy = {
       if (andClose) close(); else this.after();
     };
     const close = () => { w.editor = null; closeOverlay(); this.after(); };
-    const box = h("div", { class: "card modal ac-editor", role: "dialog", "aria-label": "Editor" },
+    const box = h("div", { class: "card modal ac-editor ac-ui", role: "dialog", "aria-label": "Editor" },
       h("div", { class: "ac-ed-head" }, h("span", { class: "mono ac-ed-path" }, `${host && host.kind === "ctr" ? host.cname : host ? host.name : "?"}:${path}`), h("span", { class: "ac-ed-user" }, existing == null ? "new file" : "", ed.user === "root" ? " · as root" : "")),
       h("div", { class: "ac-ed-body" }, gutter, ta),
       lint,
       h("div", { class: "ac-ed-foot" }, status, h("span", { class: "ac-ed-keys" }, "Ctrl+S save · Esc close"),
-        h("button", { class: "btn btn-small", type: "button", onclick: close }, "Close"),
-        h("button", { class: "btn btn-small btn-go", type: "button", onclick: () => save(true) }, "Save & close")));
+        h("button", { class: "ac-btn small", type: "button", onclick: close }, "Close"),
+        h("button", { class: "ac-btn small primary", type: "button", onclick: () => save(true) }, "Save & close")));
     openOverlay(box, () => {});
     relint();
     setTimeout(() => ta.focus(), 30);
@@ -13253,9 +13602,9 @@ const Academy = {
   renderAll() { this.renderPanel(); this.renderViews(); this.after(); },
   renderViews() {
     const v = this.viewsEl; if (!v) return;
-    const tabs = [["map", "🗺️ Map"], ["pipeline", "🤖 Pipeline"], ["cluster", "☸️ Cluster"], ["metrics", "📈 Metrics"]];
+    const tabs = [["map", "Infrastructure"], ["pipeline", "Pipeline"], ["cluster", "Cluster"], ["metrics", "Metrics"]];
     v.innerHTML = "";
-    v.append(h("div", { class: "seg ac-tabs", role: "tablist" }, tabs.map(([id, label]) => h("button", { class: "seg-btn" + (this.view === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.view === id), onclick: () => { this.view = id; this.renderViews(); } }, label))));
+    v.append(h("div", { class: "ac-vtabs", role: "tablist" }, tabs.map(([id, label]) => h("button", { class: "ac-vtab" + (this.view === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.view === id), onclick: () => { this.view = id; this.renderViews(); } }, label))));
     const body = h("div", { class: "ac-view" });
     v.append(body);
     try {
@@ -13365,8 +13714,8 @@ const acHash = hash => { if (location.hash !== hash) { App._skipRoute = true; lo
 function confirmInline(anchor, text, onYes) {
   const old = anchor.parentElement && anchor.parentElement.querySelector(".ac-confirm"); if (old) old.remove();
   const box = h("div", { class: "pg-ask ac-confirm" }, h("p", {}, text), h("div", { class: "pg-ask-btns" },
-    h("button", { class: "btn btn-small btn-coral", type: "button", onclick: () => { box.remove(); onYes(); } }, "Yes, reset"),
-    h("button", { class: "btn btn-small", type: "button", onclick: () => box.remove() }, "Cancel")));
+    h("button", { class: "ac-btn small danger", type: "button", onclick: () => { box.remove(); onYes(); } }, "Yes, reset"),
+    h("button", { class: "ac-btn small", type: "button", onclick: () => box.remove() }, "Cancel")));
   anchor.after(box); return false;
 }
 // Views other modules extend (pipeline, cluster, metrics)
@@ -13639,7 +13988,7 @@ const App = {
     for (const s of SCREENS) $("#screen-" + s).hidden = s !== name;
     const tabOf = name === "map" || name === "level" ? "home" : name;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tabOf));
-    document.body.dataset.theme = name === "map" || name === "level" ? this.track.theme : name === "playground" || name === "academy" ? "lab" : "meadow";
+    document.body.dataset.theme = name === "map" || name === "level" ? this.track.theme : name === "playground" ? "lab" : name === "academy" ? "academy" : "meadow";
     if (name !== "academy") { document.body.dataset.wide = ""; Academy.stopTimer(); }
     if (name !== "level") Run.stop();
     if (name === "home") { this.renderHome(); window.scrollTo(0, 0); }

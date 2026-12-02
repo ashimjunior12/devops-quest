@@ -27,6 +27,14 @@ function assertDone(w, m, trace) {
   assert.deepStrictEqual(missing, [], `${m.id} has unfinished tasks:\n  ${missing.join("\n  ")}\n--- last output ---\n${trace.slice(-60).join("\n")}`);
 }
 
+test("every mission has a lesson (goal, sections, commands)", () => {
+  for (const m of Sim.missions) {
+    const L = Sim.lessons[m.id];
+    assert.ok(L && L.goal && L.min > 0 && L.sections.length >= 2 && L.cmds.length >= 2, `${m.id} needs a lesson`);
+  }
+  assert.strictEqual(Object.keys(Sim.lessons).filter(k => !Sim.mission(k)).length, 0, "lessons for missions that don't exist");
+});
+
 test("there are missions for every stage 0-11", () => {
   for (let n = 0; n <= 11; n++) assert.ok(Sim.missions.some(m => m.stage === n), `stage ${n} has no missions`);
 });

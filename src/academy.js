@@ -36,7 +36,7 @@ const Academy = {
     Sfx.play("win"); Confetti.fire(); touchStreak(); announceAchievements(); App.renderStats();
     toast(`${m.title}: mission complete! +${xp} XP`);
     this.save();
-    setTimeout(() => this.renderPanel(), 400);
+    setTimeout(() => { this.renderPanel(); this.renderNow(); }, 400);
   },
   note(text) { if (text) this.print([`\x1b[36m[academy] ${text}\x1b[0m`]); },
 
@@ -54,35 +54,42 @@ const Academy = {
   picker() {
     const total = Sim.missions.length, done = Sim.missions.filter(m => this.prog.done[m.id]).length;
     const next = Sim.missions.find(m => !this.prog.done[m.id]);
-    const head = h("section", { class: "card pb2-head ac-hero" },
-      h("div", { class: "eyebrow" }, "Academy"),
-      h("h2", {}, "Learn DevOps by doing it, in a simulated world"),
-      h("p", {}, "Type real commands into a terminal. A simulated world of servers, DNS, containers, pipelines, clouds and clusters reacts, with nothing to install and nothing that can break for real. Every mission is checked live."),
-      h("div", { class: "pb2-prog" }, h("div", { class: "progress" }, h("i", { style: `width:${done / total * 100}%` })), h("span", { class: "pb2-count" }, `${done} of ${total} missions done`)),
-      h("div", { class: "pg2-actions" },
-        next ? h("button", { class: "btn btn-go", type: "button", onclick: () => this.open(next.id) }, done ? `Continue: ${next.title}` : "Start the first mission") : h("span", { class: "ac-alldone" }, "🏆 Every mission done!"),
-        h("button", { class: "btn", type: "button", onclick: () => App.show("playground") }, "Back to the Playground"),
-        h("button", { class: "link-btn", type: "button", onclick: () => { if (confirmInline(head, "Reset the simulated world? Servers, files and containers start fresh. Your mission progress and XP are kept.", () => this.resetSandbox())) {} } }, "Reset sandbox")));
+    const learnFirst = this.prog.learnFirst !== false;
+    const toggle = h("input", { type: "checkbox", id: "ac-learnfirst", onchange: e => { this.prog.learnFirst = e.target.checked; this.save(); } }); toggle.checked = learnFirst;
+    const head = h("section", { class: "ac-card ac-hero" },
+      h("div", { class: "ac-hero-text" },
+        h("div", { class: "ac-kicker" }, "Academy"),
+        h("h1", {}, "Learn DevOps by doing it"),
+        h("p", {}, "Each mission starts with a short lesson on the concepts and why they matter, then you practise in a simulated terminal. Servers, DNS, containers, pipelines, clouds and clusters react to real commands. Nothing to install, nothing to break.")),
+      h("div", { class: "ac-hero-side" },
+        h("div", { class: "ac-stat" }, h("b", {}, `${done}`), h("span", {}, `of ${total} missions done`)),
+        h("div", { class: "ac-bar", role: "progressbar", "aria-valuenow": String(done), "aria-valuemax": String(total) }, h("i", { style: `width:${done / total * 100}%` })),
+        next ? h("button", { class: "ac-btn primary", type: "button", onclick: () => this.open(next.id) }, done ? `Continue: ${next.title}` : "Start the first mission") : h("p", { class: "ac-muted" }, "Every mission done. Nice work."),
+        h("label", { class: "ac-check", for: "ac-learnfirst" }, toggle, "Show the lesson before each mission")));
     const stages = h("div", { class: "ac-stages" }, Sim.stages.map(st => {
       const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
-      return h("section", { class: "card ac-stage" + (ms.length && d === ms.length ? " done" : "") },
-        h("div", { class: "ac-stage-top" }, h("span", { class: "ac-stage-ic", "aria-hidden": "true" }, st.icon),
-          h("div", {}, h("div", { class: "eyebrow" }, `Stage ${st.n}`), h("h3", {}, st.title)),
-          h("span", { class: "ac-stage-count" }, ms.length ? `${d}/${ms.length}` : "soon")),
-        h("p", { class: "ac-stage-blurb" }, st.blurb),
-        h("ul", { class: "ac-mlist" }, ms.map(m => h("li", {}, h("button", { class: "ac-mbtn" + (this.prog.done[m.id] ? " done" : ""), type: "button", onclick: () => this.open(m.id) },
-          h("span", { class: "ac-m-ic", "aria-hidden": "true" }, this.prog.done[m.id] ? "✅" : m.icon), h("span", { class: "ac-m-title" }, m.title), h("span", { class: "ac-m-xp" }, this.prog.done[m.id] ? "done" : `+${m.xp} XP`))))));
+      return h("section", { class: "ac-card ac-stage" },
+        h("header", { class: "ac-stage-h" },
+          h("span", { class: "ac-stage-n" }, String(st.n)),
+          h("div", { class: "ac-stage-t" }, h("h2", {}, st.title), h("p", {}, st.blurb)),
+          h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, `${d}/${ms.length}`)),
+        h("ul", { class: "ac-mrows" }, ms.map(m => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
+          return h("li", {}, h("button", { class: "ac-mrow", type: "button", onclick: () => this.open(m.id) },
+            h("span", { class: "ac-dot " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }),
+            h("span", { class: "ac-mrow-t" }, m.title),
+            h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
-    return h("div", {}, head, stages);
+    return h("div", { class: "ac-page" }, head, stages);
   },
   open(id) {
     this.cur = id; this.solPtr = 0;
+    this.tab = this.prog.learnFirst !== false && !this.prog.done[id] && !(this.prog.read || {})[id] && !Object.keys(this.prog.tasks[id] || {}).length ? "learn" : "practice";
     acHash("#academy/" + id);
     const note = Sim.startMission(this.w, id);
     this.prog.lines = [];
     this.render();
     const m = Sim.mission(id);
-    this.print([`\x1b[1m${m.icon} ${m.title}\x1b[0m`]);
+    this.print([`\x1b[1m${m.title}\x1b[0m`]);
     this.note(note);
     this.print(["\x1b[2mType help for tips. Tab completes, ↑/↓ for history.\x1b[0m"]);
     this.evaluate(); this.save(); window.scrollTo(0, 0);
@@ -90,59 +97,96 @@ const Academy = {
   leave() { this.cur = null; acHash("#academy"); this.render(); window.scrollTo(0, 0); },
   playView() {
     const m = Sim.mission(this.cur);
-    this.panel = h("aside", { class: "card ac-panel", "aria-label": "Mission" });
+    if (!this.tab) this.tab = "practice";
+    this.panel = h("aside", { class: "ac-card ac-panel", "aria-label": "Mission" });
     this.out = h("div", { class: "ac-out", role: "log", "aria-live": "polite" });
     this.promptEl = h("span", { class: "ac-prompt" });
     this.input = h("input", { class: "ac-in", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", "aria-label": "Terminal input. Type a command and press Enter" });
     this.input.addEventListener("keydown", e => this.onKey(e));
     const form = h("form", { class: "ac-line", onsubmit: e => { e.preventDefault(); this.run(this.input.value); } }, this.promptEl, this.input);
-    const term = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString()) this.input.focus({ preventScroll: true }); } },
-      h("div", { class: "term-bar" }, h("i"), h("i"), h("i"), h("span", { class: "ac-term-title" }, "terminal"), h("span", { class: "ac-term-tools" },
-        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (Ctrl+L)", onclick: e => { e.stopPropagation(); this.prog.lines = []; this.out.innerHTML = ""; } }, "clear"))),
+    this.nowEl = h("div", { class: "ac-now", "aria-live": "polite" });
+    const term = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString() && !e.target.closest("button")) this.input.focus({ preventScroll: true }); } },
+      h("div", { class: "ac-term-bar" }, h("span", { class: "ac-term-title" }, "terminal"), h("span", { class: "ac-term-tools" },
+        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (Ctrl+L)", onclick: e => { e.stopPropagation(); this.prog.lines = []; this.out.innerHTML = ""; } }, "Clear"))),
       this.out, form);
-    this.viewsEl = h("section", { class: "card ac-views" });
-    const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, term, this.viewsEl));
+    this.viewsEl = h("section", { class: "ac-card ac-views" });
+    const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
     this.renderPanel(); this.renderViews();
-    // restore the terminal transcript
     this.out.innerHTML = ""; this.prog.lines.slice(-400).forEach(l => this.out.append(this.lineEl(l)));
     this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
     this.updateTitle();
-    return h("div", {}, h("div", { class: "ac-topbar" },
-      h("button", { class: "btn btn-small", type: "button", onclick: () => this.leave() }, "← All missions"),
-      h("div", { class: "ac-crumb" }, `Stage ${m.stage} · ${Sim.stages[m.stage].title}`),
-      h("button", { class: "btn btn-small btn-ghost", type: "button", title: "Run this mission's setup again", onclick: () => { this.note(Sim.startMission(this.w, m.id) || "Mission restarted."); this.renderAll(); } }, "Restart mission"),
-      h("button", { class: "btn btn-small btn-ghost", type: "button", onclick: e => confirmInline(e.target.parentElement, "Reset the whole simulated world? Your progress and XP stay.", () => this.resetSandbox()) }, "Reset sandbox")), wrap);
+    const more = h("details", { class: "ac-more" }, h("summary", {}, "Options"),
+      h("div", { class: "ac-menu" },
+        h("button", { type: "button", onclick: () => { this.note(Sim.startMission(this.w, m.id) || "Mission restarted."); more.open = false; this.renderAll(); } }, "Restart this mission"),
+        h("button", { type: "button", onclick: () => { more.open = false; confirmInline(this.topEl, "Reset the whole simulated world? Your progress and XP stay.", () => this.resetSandbox()); } }, "Reset the sandbox")));
+    this.topEl = h("div", { class: "ac-topbar" },
+      h("nav", { class: "ac-crumbs", "aria-label": "Breadcrumb" },
+        h("button", { class: "ac-link", type: "button", onclick: () => this.leave() }, "Academy"), h("span", { "aria-hidden": "true" }, "/"),
+        h("span", {}, `Stage ${m.stage}: ${Sim.stages[m.stage].title}`), h("span", { "aria-hidden": "true" }, "/"), h("b", {}, m.title)),
+      more);
+    return h("div", { class: "ac-page" }, this.topEl, wrap);
   },
-  md: s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"),
+  md: s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"),
+  // lesson text: paragraphs, "- " bullets, `code`, **bold**
+  prose(text) { return text.split(/\n\n+/).map(block => { const ls = block.split("\n"); if (ls.every(l => /^- /.test(l))) return `<ul>${ls.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; if (ls.some(l => /^- /.test(l))) { const first = ls.filter(l => !/^- /.test(l)); const items = ls.filter(l => /^- /.test(l)); return `<p>${this.md(first.join(" "))}</p><ul>${items.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; } if (/^\d\. /.test(block)) return `<ol>${block.split(/\s(?=\d\. )/).map(s => `<li>${this.md(s.replace(/^\d\. /, ""))}</li>`).join("")}</ol>`; return `<p>${this.md(block.replace(/\n/g, " "))}</p>`; }).join(""); },
+  setTab(t) { this.tab = t; if (t === "practice") { const m = Sim.mission(this.cur); (this.prog.read = this.prog.read || {})[m.id] = 1; this.save(); } this.renderPanel(); this.panel.scrollTop = 0; if (t === "practice") this.input.focus({ preventScroll: true }); },
   renderPanel() {
     const m = Sim.mission(this.cur); if (!m || !this.panel) return;
     const p = this.panel; p.innerHTML = "";
-    const done = this.prog.done[m.id];
+    const done = this.prog.done[m.id], st = this.prog.tasks[m.id] || {};
+    const nDone = m.tasks.filter(t => st[t.id]).length;
+    const L = Sim.lessons[m.id];
+    const tabs = h("div", { class: "ac-tabs2", role: "tablist" },
+      [["learn", "Learn"], ["practice", `Practice · ${nDone}/${m.tasks.length}`]].map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
+    p.append(h("header", { class: "ac-ph" },
+      h("div", { class: "ac-ph-top" }, h("span", { class: "ac-kicker" }, `Stage ${m.stage} · Mission`), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "Completed" : `${this.missionXp(m)} XP`)),
+      h("h1", {}, m.title)), tabs);
+    const body = h("div", { class: "ac-pbody" }); p.append(body);
+    if (this.tab === "learn" && L) {
+      body.append(h("p", { class: "ac-goal" }, h("span", {}, "Goal"), L.goal), h("p", { class: "ac-muted ac-small" }, `About ${L.min} minutes`));
+      L.sections.forEach(([t, text]) => body.append(h("section", { class: "ac-lesson" }, h("h2", {}, t), h("div", { html: this.prose(text) }))));
+      body.append(h("section", { class: "ac-lesson" }, h("h2", {}, "Commands you'll use"),
+        h("dl", { class: "ac-cmds" }, L.cmds.map(([c, d]) => [h("dt", {}, h("code", {}, c)), h("dd", {}, d)]))));
+      body.append(h("div", { class: "ac-pfoot" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising")));
+      this.renderNow(); return;
+    }
+    body.append(h("p", { class: "ac-story" }, m.story),
+      h("details", { class: "ac-why" }, h("summary", {}, "Why this matters"), h("p", {}, m.why)),
+      h("h2", { class: "ac-h2" }, "Tasks", h("span", {}, `${nDone} of ${m.tasks.length}`)),
+      this.tasksEl = h("ol", { class: "ac-tasks" }));
+    if (m.quiz) {
+      const answered = st.quiz;
+      const inp = h("input", { class: "ac-input", type: "text", placeholder: "Your answer", "aria-label": "Your answer", spellcheck: "false" });
+      body.append(h("section", { class: "ac-q" + (answered ? " ok" : "") }, h("h2", { class: "ac-h2" }, "Question"), h("p", { html: this.md(m.quiz.q) }),
+        answered ? h("p", { class: "ac-ok" }, "Answered correctly") : h("form", { class: "ac-q-form", onsubmit: e => { e.preventDefault(); if (inp.value.trim()) { this.run("submit " + inp.value.trim()); inp.value = ""; } } }, inp, h("button", { class: "ac-btn", type: "submit" }, "Submit"))));
+    }
     const hintsShown = this.prog.hints[m.id] || 0;
-    p.append(...[
-      h("div", { class: "ac-ptitle" }, h("span", { class: "ac-pic", "aria-hidden": "true" }, m.icon), h("div", {}, h("h2", {}, m.title), h("span", { class: "tl-time" + (done ? " ok" : "") }, done ? "Complete ✓" : `+${this.missionXp(m)} XP`))),
-      h("p", { class: "ac-story" }, m.story),
-      h("div", { class: "why-box" }, h("b", {}, "Why this matters"), h("p", {}, m.why)),
-      h("h3", { class: "ac-h" }, "Tasks"),
-      this.tasksEl = h("ol", { class: "ac-tasks" }),
-      m.quiz ? h("div", { class: "ac-quiz" + ((this.prog.tasks[m.id] || {}).quiz ? " ok" : "") }, h("b", {}, "Question"), h("p", { html: this.md(m.quiz.q) }), h("p", { class: "ac-quiz-how", html: (this.prog.tasks[m.id] || {}).quiz ? "✓ Answered" : "Type your answer below, or in the terminal: <code>submit your answer</code>" }),
-        (this.prog.tasks[m.id] || {}).quiz ? null : (() => { const inp = h("input", { class: "search ac-quiz-in", type: "text", placeholder: "Your answer", "aria-label": "Your answer", spellcheck: "false" }); return h("form", { class: "ac-quiz-form", onsubmit: e => { e.preventDefault(); if (inp.value.trim()) { this.run("submit " + inp.value.trim()); inp.value = ""; } } }, inp, h("button", { class: "btn btn-small btn-go", type: "submit" }, "Submit")); })()) : null,
-      h("div", { class: "ac-help" },
-        h("button", { class: "btn btn-small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); Sfx.play("click"); } }, hintsShown >= m.hints.length ? "No more hints" : `Show a hint (${hintsShown + 1}/${m.hints.length})`),
-        this.solBtn = h("button", { class: "btn btn-small", type: "button", onclick: () => this.toggleSolution() }, "Show solution")),
-      hintsShown ? h("ul", { class: "ac-hints" }, m.hints.slice(0, hintsShown).map(t => h("li", { html: this.md(t) }))) : null,
-      this.askEl = h("div", { class: "pg-ask", hidden: true }),
-      this.solEl = h("div", { class: "ac-sol", hidden: true })].filter(Boolean));
+    body.append(h("div", { class: "ac-help" },
+      h("button", { class: "ac-btn small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); } }, hintsShown >= m.hints.length ? "No more hints" : `Hint ${hintsShown + 1} of ${m.hints.length}`),
+      this.solBtn = h("button", { class: "ac-btn small", type: "button", onclick: () => this.toggleSolution() }, "Show solution"),
+      L ? h("button", { class: "ac-link", type: "button", onclick: () => this.setTab("learn") }, "Re-read the lesson") : null));
+    if (hintsShown) body.append(h("ol", { class: "ac-hints" }, m.hints.slice(0, hintsShown).map(t => h("li", { html: this.md(t) }))));
+    body.append(this.askEl = h("div", { class: "pg-ask", hidden: true }), this.solEl = h("div", { class: "ac-sol", hidden: true }));
     this.renderTasks(false);
   },
+  renderNow() {
+    const m = Sim.mission(this.cur); if (!m || !this.nowEl) return;
+    const st = this.prog.tasks[m.id] || {}; const next = m.tasks.find(t => !st[t.id]);
+    this.nowEl.className = "ac-now" + (this.prog.done[m.id] ? " done" : "");
+    this.nowEl.innerHTML = this.prog.done[m.id] ? `<b>Mission complete.</b> Pick another from the <span>Academy</span> list, or keep exploring.` : next ? `<b>Now</b>${this.md(next.text)}` : m.quiz && !st.quiz ? `<b>Last step</b>Answer the question: ${this.md(m.quiz.q)}` : "";
+    const link = this.nowEl.querySelector("span"); if (link) link.onclick = () => this.leave();
+  },
   renderTasks(flash) {
-    const m = Sim.mission(this.cur); if (!m || !this.tasksEl) return;
+    const m = Sim.mission(this.cur); if (!m) return;
+    this.renderNow(); if (!this.tasksEl || !this.tasksEl.isConnected) return;
     const st = this.prog.tasks[m.id] || {};
     const prev = new Set([...this.tasksEl.querySelectorAll("li.ok")].map(li => li.dataset.id));
+    const next = m.tasks.find(t => !st[t.id]);
     this.tasksEl.innerHTML = "";
-    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }, st[t.id] ? "✓" : ""), h("span", { html: this.md(t.text) }))));
-    const q = this.panel && this.panel.querySelector(".ac-quiz");
-    if (q && st.quiz && !q.classList.contains("ok")) { q.classList.add("ok"); q.querySelector(".ac-quiz-how").textContent = "✓ Answered"; }
+    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : t === next ? "next" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }), h("span", { html: this.md(t.text) }))));
+    const cnt = this.panel.querySelector(".ac-h2 span"); if (cnt) cnt.textContent = `${m.tasks.filter(t => st[t.id]).length} of ${m.tasks.length}`;
+    const tab = this.panel.querySelectorAll(".ac-tab2")[1]; if (tab) tab.textContent = `Practice · ${m.tasks.filter(t => st[t.id]).length}/${m.tasks.length}`;
+    const q = this.panel.querySelector(".ac-q"); if (q && st.quiz && !q.classList.contains("ok")) this.renderPanel();
   },
   toggleSolution() {
     const m = Sim.mission(this.cur);
@@ -154,14 +198,14 @@ const Academy = {
           const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
           return h("li", {}, h("button", { class: "ac-step mono", type: "button", onclick: () => this.useStep(s) }, label));
         })),
-        h("div", { class: "ac-sol-actions" }, h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
+        h("div", { class: "ac-sol-actions" }, h("button", { class: "ac-btn small", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
     };
     if (this.prog.peek[m.id] || this.prog.done[m.id]) return show();
     this.askEl.innerHTML = ""; this.askEl.hidden = false;
     this.askEl.append(h("p", { html: `<b>Try it yourself first?</b> Solving it alone gives <b>${m.xp} XP</b>. With the solution you get <b>${Math.round(m.xp / 2)} XP</b>. The hints might be enough!` }),
-      h("div", { class: "pg-ask-btns" }, h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => { this.prog.peek[m.id] = 1; this.save(); show(); this.renderPanelXp(); } }, "Show me anyway"), h("button", { class: "btn btn-small", type: "button", onclick: () => { this.askEl.hidden = true; } }, "Not yet")));
+      h("div", { class: "pg-ask-btns" }, h("button", { class: "ac-btn small primary", type: "button", onclick: () => { this.prog.peek[m.id] = 1; this.save(); show(); this.renderPanelXp(); } }, "Show me anyway"), h("button", { class: "ac-btn small", type: "button", onclick: () => { this.askEl.hidden = true; } }, "Not yet")));
   },
-  renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-ptitle .tl-time"); if (t && !this.prog.done[m.id]) t.textContent = `+${this.missionXp(m)} XP`; },
+  renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-xp"); if (t && !this.prog.done[m.id]) t.textContent = `${this.missionXp(m)} XP`; },
   useStep(s) {
     if (typeof s === "string") { this.input.value = s; this.input.focus(); return; }
     if (s.edit) {
@@ -207,7 +251,7 @@ const Academy = {
       if (pendingQ && pendingQ.length > 1) this.print(pendingQ.slice(0, -1));
       this.busy = false; this.input.disabled = false;
       this.input.type = res.secret ? "password" : "text";
-      this.input.placeholder = res.secret ? "typing is hidden · press Enter for none" : this.w.pending ? "type your answer and press Enter" : "";
+      this.input.placeholder = res.secret ? (/passphrase/i.test(this.w.pending.prompt) ? "typing is hidden · press Enter for none" : "typing is hidden") : this.w.pending ? "type your answer and press Enter" : "";
       this.input.focus({ preventScroll: true });
       if (res.editor) this.openEditor(res.editor);
       this.after();
@@ -294,13 +338,13 @@ const Academy = {
       if (andClose) close(); else this.after();
     };
     const close = () => { w.editor = null; closeOverlay(); this.after(); };
-    const box = h("div", { class: "card modal ac-editor", role: "dialog", "aria-label": "Editor" },
+    const box = h("div", { class: "card modal ac-editor ac-ui", role: "dialog", "aria-label": "Editor" },
       h("div", { class: "ac-ed-head" }, h("span", { class: "mono ac-ed-path" }, `${host && host.kind === "ctr" ? host.cname : host ? host.name : "?"}:${path}`), h("span", { class: "ac-ed-user" }, existing == null ? "new file" : "", ed.user === "root" ? " · as root" : "")),
       h("div", { class: "ac-ed-body" }, gutter, ta),
       lint,
       h("div", { class: "ac-ed-foot" }, status, h("span", { class: "ac-ed-keys" }, "Ctrl+S save · Esc close"),
-        h("button", { class: "btn btn-small", type: "button", onclick: close }, "Close"),
-        h("button", { class: "btn btn-small btn-go", type: "button", onclick: () => save(true) }, "Save & close")));
+        h("button", { class: "ac-btn small", type: "button", onclick: close }, "Close"),
+        h("button", { class: "ac-btn small primary", type: "button", onclick: () => save(true) }, "Save & close")));
     openOverlay(box, () => {});
     relint();
     setTimeout(() => ta.focus(), 30);
@@ -310,9 +354,9 @@ const Academy = {
   renderAll() { this.renderPanel(); this.renderViews(); this.after(); },
   renderViews() {
     const v = this.viewsEl; if (!v) return;
-    const tabs = [["map", "🗺️ Map"], ["pipeline", "🤖 Pipeline"], ["cluster", "☸️ Cluster"], ["metrics", "📈 Metrics"]];
+    const tabs = [["map", "Infrastructure"], ["pipeline", "Pipeline"], ["cluster", "Cluster"], ["metrics", "Metrics"]];
     v.innerHTML = "";
-    v.append(h("div", { class: "seg ac-tabs", role: "tablist" }, tabs.map(([id, label]) => h("button", { class: "seg-btn" + (this.view === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.view === id), onclick: () => { this.view = id; this.renderViews(); } }, label))));
+    v.append(h("div", { class: "ac-vtabs", role: "tablist" }, tabs.map(([id, label]) => h("button", { class: "ac-vtab" + (this.view === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.view === id), onclick: () => { this.view = id; this.renderViews(); } }, label))));
     const body = h("div", { class: "ac-view" });
     v.append(body);
     try {
@@ -422,8 +466,8 @@ const acHash = hash => { if (location.hash !== hash) { App._skipRoute = true; lo
 function confirmInline(anchor, text, onYes) {
   const old = anchor.parentElement && anchor.parentElement.querySelector(".ac-confirm"); if (old) old.remove();
   const box = h("div", { class: "pg-ask ac-confirm" }, h("p", {}, text), h("div", { class: "pg-ask-btns" },
-    h("button", { class: "btn btn-small btn-coral", type: "button", onclick: () => { box.remove(); onYes(); } }, "Yes, reset"),
-    h("button", { class: "btn btn-small", type: "button", onclick: () => box.remove() }, "Cancel")));
+    h("button", { class: "ac-btn small danger", type: "button", onclick: () => { box.remove(); onYes(); } }, "Yes, reset"),
+    h("button", { class: "ac-btn small", type: "button", onclick: () => box.remove() }, "Cancel")));
   anchor.after(box); return false;
 }
 // Views other modules extend (pipeline, cluster, metrics)
