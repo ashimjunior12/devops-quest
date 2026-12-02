@@ -1,0 +1,495 @@
+/* ===================== ACADEMY (UI) =====================
+   A thin layer over the simulator (src/sim-*.js): a mission picker, the mission panel, a terminal,
+   an editor, and live views of the world (infrastructure map, pipelines, cluster, metrics).
+   All state lives in one JSON world, saved to localStorage with the learner's progress. */
+const Academy = {
+  key: "devopsquest.academy.v1",
+  w: null, prog: null, cur: null, view: "map", busy: false, lastFx: 0, timer: null, solPtr: 0,
+  load() {
+    let d = null; try { d = JSON.parse(localStorage.getItem(this.key) || "null"); } catch (e) {}
+    this.prog = Object.assign({ done: {}, tasks: {}, peek: {}, hints: {}, resets: 0, lines: [] }, d && d.prog);
+    this.w = d && d.w && d.w.v === 1 ? d.w : Sim.newWorld(1000 + this.prog.resets);
+    this.lastFx = this.w.seq;
+  },
+  save() { clearTimeout(this._st); this._st = setTimeout(() => { try { localStorage.setItem(this.key, JSON.stringify({ w: this.w, prog: this.prog })); } catch (e) { /* storage full or blocked: keep playing */ } }, 300); },
+  resetSandbox() {
+    this.prog.resets++; this.w = Sim.newWorld(1000 + this.prog.resets); this.lastFx = this.w.seq; this.prog.lines = [];
+    if (this.cur) this.note(Sim.startMission(this.w, this.cur));
+    this.save(); this.render();
+    toast("Fresh sandbox! Your mission progress is kept.");
+  },
+  missionXp(m) { return this.prog.peek[m.id] ? Math.round(m.xp / 2) : m.xp; },
+  // tasks tick off live and stay ticked
+  evaluate() {
+    const m = this.cur && Sim.mission(this.cur); if (!m) return;
+    const res = Sim.evaluate(this.w, m), st = this.prog.tasks[m.id] = this.prog.tasks[m.id] || {};
+    let fresh = 0;
+    for (const [k, v] of Object.entries(res)) if (v && !st[k]) { st[k] = true; fresh++; }
+    if (fresh) { Sfx.play("good"); this.renderTasks(true); }
+    const all = m.tasks.every(t => st[t.id]) && (!m.quiz || st.quiz);
+    if (all && !this.prog.done[m.id]) this.complete(m);
+    if (fresh) this.save();
+  },
+  complete(m) {
+    this.prog.done[m.id] = this.prog.peek[m.id] ? "peek" : "solo";
+    const xp = this.missionXp(m); addXp(xp);
+    Sfx.play("win"); Confetti.fire(); touchStreak(); announceAchievements(); App.renderStats();
+    toast(`${m.title}: mission complete! +${xp} XP`);
+    this.save();
+    setTimeout(() => this.renderPanel(), 400);
+  },
+  note(text) { if (text) this.print([`\x1b[36m[academy] ${text}\x1b[0m`]); },
+
+  /* ---------- rendering ---------- */
+  render() {
+    const root = $("#academy"); if (!root) return;
+    if (!this.w) this.load();
+    root.innerHTML = "";
+    document.body.dataset.wide = this.cur ? "1" : "";
+    if (!this.cur || !Sim.mission(this.cur)) { this.cur = null; document.body.dataset.wide = ""; root.append(this.picker()); this.stopTimer(); return; }
+    root.append(this.playView());
+    this.startTimer();
+    requestAnimationFrame(() => { this.input && this.input.focus({ preventScroll: true }); this.scrollTerm(); });
+  },
+  picker() {
+    const total = Sim.missions.length, done = Sim.missions.filter(m => this.prog.done[m.id]).length;
+    const next = Sim.missions.find(m => !this.prog.done[m.id]);
+    const head = h("section", { class: "card pb2-head ac-hero" },
+      h("div", { class: "eyebrow" }, "Academy"),
+      h("h2", {}, "Learn DevOps by doing it, in a simulated world"),
+      h("p", {}, "Type real commands into a terminal. A simulated world of servers, DNS, containers, pipelines, clouds and clusters reacts, with nothing to install and nothing that can break for real. Every mission is checked live."),
+      h("div", { class: "pb2-prog" }, h("div", { class: "progress" }, h("i", { style: `width:${done / total * 100}%` })), h("span", { class: "pb2-count" }, `${done} of ${total} missions done`)),
+      h("div", { class: "pg2-actions" },
+        next ? h("button", { class: "btn btn-go", type: "button", onclick: () => this.open(next.id) }, done ? `Continue: ${next.title}` : "Start the first mission") : h("span", { class: "ac-alldone" }, "🏆 Every mission done!"),
+        h("button", { class: "btn", type: "button", onclick: () => App.show("playground") }, "Back to the Playground"),
+        h("button", { class: "link-btn", type: "button", onclick: () => { if (confirmInline(head, "Reset the simulated world? Servers, files and containers start fresh. Your mission progress and XP are kept.", () => this.resetSandbox())) {} } }, "Reset sandbox")));
+    const stages = h("div", { class: "ac-stages" }, Sim.stages.map(st => {
+      const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
+      return h("section", { class: "card ac-stage" + (ms.length && d === ms.length ? " done" : "") },
+        h("div", { class: "ac-stage-top" }, h("span", { class: "ac-stage-ic", "aria-hidden": "true" }, st.icon),
+          h("div", {}, h("div", { class: "eyebrow" }, `Stage ${st.n}`), h("h3", {}, st.title)),
+          h("span", { class: "ac-stage-count" }, ms.length ? `${d}/${ms.length}` : "soon")),
+        h("p", { class: "ac-stage-blurb" }, st.blurb),
+        h("ul", { class: "ac-mlist" }, ms.map(m => h("li", {}, h("button", { class: "ac-mbtn" + (this.prog.done[m.id] ? " done" : ""), type: "button", onclick: () => this.open(m.id) },
+          h("span", { class: "ac-m-ic", "aria-hidden": "true" }, this.prog.done[m.id] ? "✅" : m.icon), h("span", { class: "ac-m-title" }, m.title), h("span", { class: "ac-m-xp" }, this.prog.done[m.id] ? "done" : `+${m.xp} XP`))))));
+    }));
+    return h("div", {}, head, stages);
+  },
+  open(id) {
+    this.cur = id; this.solPtr = 0;
+    acHash("#academy/" + id);
+    const note = Sim.startMission(this.w, id);
+    this.prog.lines = [];
+    this.render();
+    const m = Sim.mission(id);
+    this.print([`\x1b[1m${m.icon} ${m.title}\x1b[0m`]);
+    this.note(note);
+    this.print(["\x1b[2mType help for tips. Tab completes, ↑/↓ for history.\x1b[0m"]);
+    this.evaluate(); this.save(); window.scrollTo(0, 0);
+  },
+  leave() { this.cur = null; acHash("#academy"); this.render(); window.scrollTo(0, 0); },
+  playView() {
+    const m = Sim.mission(this.cur);
+    this.panel = h("aside", { class: "card ac-panel", "aria-label": "Mission" });
+    this.out = h("div", { class: "ac-out", role: "log", "aria-live": "polite" });
+    this.promptEl = h("span", { class: "ac-prompt" });
+    this.input = h("input", { class: "ac-in", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", "aria-label": "Terminal input. Type a command and press Enter" });
+    this.input.addEventListener("keydown", e => this.onKey(e));
+    const form = h("form", { class: "ac-line", onsubmit: e => { e.preventDefault(); this.run(this.input.value); } }, this.promptEl, this.input);
+    const term = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString()) this.input.focus({ preventScroll: true }); } },
+      h("div", { class: "term-bar" }, h("i"), h("i"), h("i"), h("span", { class: "ac-term-title" }, "terminal"), h("span", { class: "ac-term-tools" },
+        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (Ctrl+L)", onclick: e => { e.stopPropagation(); this.prog.lines = []; this.out.innerHTML = ""; } }, "clear"))),
+      this.out, form);
+    this.viewsEl = h("section", { class: "card ac-views" });
+    const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, term, this.viewsEl));
+    this.renderPanel(); this.renderViews();
+    // restore the terminal transcript
+    this.out.innerHTML = ""; this.prog.lines.slice(-400).forEach(l => this.out.append(this.lineEl(l)));
+    this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
+    this.updateTitle();
+    return h("div", {}, h("div", { class: "ac-topbar" },
+      h("button", { class: "btn btn-small", type: "button", onclick: () => this.leave() }, "← All missions"),
+      h("div", { class: "ac-crumb" }, `Stage ${m.stage} · ${Sim.stages[m.stage].title}`),
+      h("button", { class: "btn btn-small btn-ghost", type: "button", title: "Run this mission's setup again", onclick: () => { this.note(Sim.startMission(this.w, m.id) || "Mission restarted."); this.renderAll(); } }, "Restart mission"),
+      h("button", { class: "btn btn-small btn-ghost", type: "button", onclick: e => confirmInline(e.target.parentElement, "Reset the whole simulated world? Your progress and XP stay.", () => this.resetSandbox()) }, "Reset sandbox")), wrap);
+  },
+  md: s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"),
+  renderPanel() {
+    const m = Sim.mission(this.cur); if (!m || !this.panel) return;
+    const p = this.panel; p.innerHTML = "";
+    const done = this.prog.done[m.id];
+    const hintsShown = this.prog.hints[m.id] || 0;
+    p.append(
+      h("div", { class: "ac-ptitle" }, h("span", { class: "ac-pic", "aria-hidden": "true" }, m.icon), h("div", {}, h("h2", {}, m.title), h("span", { class: "tl-time" + (done ? " ok" : "") }, done ? "Complete ✓" : `+${this.missionXp(m)} XP`))),
+      h("p", { class: "ac-story" }, m.story),
+      h("div", { class: "why-box" }, h("b", {}, "Why this matters"), h("p", {}, m.why)),
+      h("h3", { class: "ac-h" }, "Tasks"),
+      this.tasksEl = h("ol", { class: "ac-tasks" }),
+      m.quiz ? h("div", { class: "ac-quiz" + ((this.prog.tasks[m.id] || {}).quiz ? " ok" : "") }, h("b", {}, "Question"), h("p", { html: this.md(m.quiz.q) }), h("p", { class: "ac-quiz-how", html: (this.prog.tasks[m.id] || {}).quiz ? "✓ Answered" : "Answer in the terminal: <code>submit your answer</code>" })) : null,
+      h("div", { class: "ac-help" },
+        h("button", { class: "btn btn-small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); Sfx.play("click"); } }, hintsShown >= m.hints.length ? "No more hints" : `Show a hint (${hintsShown + 1}/${m.hints.length})`),
+        this.solBtn = h("button", { class: "btn btn-small", type: "button", onclick: () => this.toggleSolution() }, "Show solution")),
+      hintsShown ? h("ul", { class: "ac-hints" }, m.hints.slice(0, hintsShown).map(t => h("li", { html: this.md(t) }))) : null,
+      this.askEl = h("div", { class: "pg-ask", hidden: true }),
+      this.solEl = h("div", { class: "ac-sol", hidden: true }));
+    this.renderTasks(false);
+  },
+  renderTasks(flash) {
+    const m = Sim.mission(this.cur); if (!m || !this.tasksEl) return;
+    const st = this.prog.tasks[m.id] || {};
+    const prev = new Set([...this.tasksEl.querySelectorAll("li.ok")].map(li => li.dataset.id));
+    this.tasksEl.innerHTML = "";
+    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }, st[t.id] ? "✓" : ""), h("span", { html: this.md(t.text) }))));
+    const q = this.panel && this.panel.querySelector(".ac-quiz");
+    if (q && st.quiz && !q.classList.contains("ok")) { q.classList.add("ok"); q.querySelector(".ac-quiz-how").textContent = "✓ Answered"; }
+  },
+  toggleSolution() {
+    const m = Sim.mission(this.cur);
+    if (!this.solEl.hidden) { this.solEl.hidden = true; this.solBtn.textContent = "Show solution"; return; }
+    const show = () => {
+      this.askEl.hidden = true; this.solEl.hidden = false; this.solBtn.textContent = "Hide solution"; this.solEl.innerHTML = "";
+      this.solEl.append(h("p", { class: "ac-sol-tip" }, "Click a step to type it into the terminal. Editor steps open the editor with the file filled in."),
+        h("ol", { class: "ac-steps" }, m.solution.map((s, i) => {
+          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
+          return h("li", {}, h("button", { class: "ac-step mono", type: "button", onclick: () => this.useStep(s) }, label));
+        })),
+        h("div", { class: "ac-sol-actions" }, h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
+    };
+    if (this.prog.peek[m.id] || this.prog.done[m.id]) return show();
+    this.askEl.innerHTML = ""; this.askEl.hidden = false;
+    this.askEl.append(h("p", { html: `<b>Try it yourself first?</b> Solving it alone gives <b>${m.xp} XP</b>. With the solution you get <b>${Math.round(m.xp / 2)} XP</b>. The hints might be enough!` }),
+      h("div", { class: "pg-ask-btns" }, h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => { this.prog.peek[m.id] = 1; this.save(); show(); this.renderPanelXp(); } }, "Show me anyway"), h("button", { class: "btn btn-small", type: "button", onclick: () => { this.askEl.hidden = true; } }, "Not yet")));
+  },
+  renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-ptitle .tl-time"); if (t && !this.prog.done[m.id]) t.textContent = `+${this.missionXp(m)} XP`; },
+  useStep(s) {
+    if (typeof s === "string") { this.input.value = s; this.input.focus(); return; }
+    if (s.edit) {
+      // if the step before was "sudo nano <file>", edit as root, like the real flow
+      const sol = Sim.mission(this.cur).solution, prev = sol[sol.indexOf(s) - 1];
+      const asRoot = typeof prev === "string" && /^sudo\s+(nano|vim?|code)\s/.test(prev);
+      this.openEditor({ host: null, path: s.edit, user: asRoot ? "root" : Sim.frame(this.w).user }, s.text); return;
+    }
+    if (s.answer != null) { this.input.value = "submit " + (typeof s.answer === "function" ? s.answer(this.w) : s.answer); this.input.focus(); }
+  },
+  runNextStep() {
+    const m = Sim.mission(this.cur); const s = m.solution[this.solPtr % m.solution.length]; this.solPtr++;
+    if (typeof s === "string" || s.answer != null) { const line = typeof s === "string" ? s : "submit " + (typeof s.answer === "function" ? s.answer(this.w) : s.answer); this.run(line); return; }
+    if (s.edit) { const r = Sim.runStep(this.w, s); this.print([`\x1b[2m[academy] wrote ${s.edit}\x1b[0m`, ...(r.out || [])]); this.after(); }
+  },
+
+  /* ---------- terminal ---------- */
+  ansi(text) {
+    const map = { 1: "b", 2: "dim", 31: "red", 32: "green", 33: "yellow", 34: "blue", 35: "mag", 36: "cyan", 90: "gray" };
+    const out = []; let cls = []; const re = /\x1b\[([0-9;]*)m/g; let last = 0, m;
+    const push = s => { if (!s) return; out.push(cls.length ? `<span class="${cls.map(c => "a-" + c).join(" ")}">${esc(s)}</span>` : esc(s)); };
+    while ((m = re.exec(text))) { push(text.slice(last, m.index)); last = re.lastIndex; const codes = m[1].split(";").filter(Boolean); if (!codes.length || codes.includes("0")) cls = []; else codes.forEach(c => map[c] && !cls.includes(map[c]) && cls.push(map[c])); }
+    push(text.slice(last));
+    return out.join("");
+  },
+  lineEl(l) { const d = document.createElement("div"); d.className = "ac-l" + (l.cmd ? " cmd" : ""); if (l.cmd) d.innerHTML = `<span class="ac-pr">${esc(l.p)}</span>${esc(l.cmd)}`; else d.innerHTML = this.ansi(l.t) || "&nbsp;"; return d; },
+  print(lines) { for (const t of lines) { const l = { t }; this.prog.lines.push(l); if (this.out) this.out.append(this.lineEl(l)); } if (this.prog.lines.length > 600) this.prog.lines.splice(0, this.prog.lines.length - 600); this.scrollTerm(); },
+  scrollTerm() { if (this.out) this.out.scrollTop = this.out.scrollHeight; },
+  run(raw) {
+    if (this.busy) return;
+    const w = this.w, secret = !!(w.pending && w.pending.secret);
+    const promptText = Sim.prompt(w).split("\n").pop();
+    if (w.pending) { const lines = Sim.prompt(w).split("\n"); const l = { cmd: secret ? "" : raw, p: lines.pop() }; this.prog.lines.push(l); this.out.append(this.lineEl(l)); }
+    else { const l = { cmd: raw, p: promptText }; this.prog.lines.push(l); this.out.append(this.lineEl(l)); }
+    this.input.value = ""; this.histPos = null;
+    let res;
+    try { res = Sim.exec(w, raw); } catch (e) { console.error(e); res = { out: [`\x1b[31m[sim] Oops, the simulator tripped over that command (${e.message}). Try another way?\x1b[0m`], prompt: Sim.prompt(w) }; }
+    if (res.clear) { this.prog.lines = []; this.out.innerHTML = ""; }
+    const lines = res.out || [];
+    // prompts like "Are you sure (yes/no)?" print their question as output lines before the input line
+    const pendingQ = w.pending ? w.pending.prompt.split("\n") : null;
+    const finish = () => {
+      if (pendingQ && pendingQ.length > 1) this.print(pendingQ.slice(0, -1));
+      this.busy = false; this.input.disabled = false;
+      this.input.type = res.secret ? "password" : "text";
+      this.input.focus({ preventScroll: true });
+      if (res.editor) this.openEditor(res.editor);
+      this.after();
+    };
+    if (res.slow && lines.length > 3) {
+      this.busy = true; this.input.disabled = true;
+      let i = 0; const step = Math.max(1, Math.ceil(lines.length / 40));
+      const tick = () => { this.print(lines.slice(i, i + step)); i += step; if (i < lines.length) setTimeout(tick, 35); else finish(); };
+      tick();
+    } else { this.print(lines); finish(); }
+  },
+  after() {
+    const pg = this.w.pager || []; this.prog.pagerSeen = Math.min(this.prog.pagerSeen ?? pg.length, pg.length);
+    for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1m📟 PAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32m📟 RESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`📟 ${e.name}: ${e.summary}`); } }
+    this.prog.pagerSeen = pg.length;
+    this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
+    this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
+  },
+  updateTitle() { const f = Sim.frame(this.w); const t = this.viewsEl && document.querySelector(".ac-term-title"); if (t) t.textContent = f.ctr ? `container ${f.ctr.slice(0, 12)} on ${f.host}` : f.k8s ? `pod ${f.k8s.pod}` : `${f.user}@${f.host}`; },
+  onKey(e) {
+    const w = this.w, hist = w.sess.hist;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      if (w.pending) return; e.preventDefault();
+      if (this.histPos == null) { this.histPos = hist.length; this.draft = this.input.value; }
+      this.histPos = Math.max(0, Math.min(hist.length, this.histPos + (e.key === "ArrowUp" ? -1 : 1)));
+      this.input.value = this.histPos === hist.length ? this.draft || "" : hist[this.histPos];
+      setTimeout(() => this.input.setSelectionRange(this.input.value.length, this.input.value.length));
+    } else if (e.key === "Tab") {
+      e.preventDefault(); if (w.pending) return;
+      const r = Sim.complete(w, this.input.value);
+      if (r.options.length) { const l = { cmd: this.input.value, p: Sim.prompt(w) }; this.prog.lines.push(l); this.out.append(this.lineEl(l)); this.print([r.options.join("  ")]); }
+      this.input.value = r.line;
+    } else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); this.prog.lines = []; this.out.innerHTML = ""; }
+    else if (e.key === "c" && e.ctrlKey && !getSelection().toString()) {
+      e.preventDefault(); const l = { cmd: this.input.value + "^C", p: Sim.prompt(w).split("\n").pop() }; this.prog.lines.push(l); this.out.append(this.lineEl(l));
+      if (w.pending) { w.pending = null; this.input.type = "text"; } this.input.value = ""; this.promptEl.textContent = Sim.prompt(w);
+    }
+  },
+
+  /* ---------- editor ---------- */
+  kindOf(path) {
+    const b = path.split("/").pop();
+    if (/Dockerfile/.test(b)) return "dockerfile";
+    if (/\.ya?ml$/.test(b)) return "yaml";
+    if (/\.tf$/.test(b)) return "hcl";
+    if (/Caddyfile/.test(b)) return "caddy";
+    if (/nginx|sites-(available|enabled)|conf\.d/.test(path)) return "nginx";
+    if (/sshd_config/.test(path)) return "sshd";
+    if (/\.service$/.test(b)) return "unit";
+    if (/inventory|hosts\.ini|\.ini$/.test(b)) return "ini";
+    return "text";
+  },
+  lint(kind, text, path) {
+    const P = Sim.parse;
+    const r = kind === "yaml" ? P.yaml(text) : kind === "hcl" ? P.hcl(text) : kind === "dockerfile" ? P.dockerfile(text) : kind === "caddy" ? P.caddy(text) : kind === "nginx" ? P.nginx(text, path) : kind === "sshd" ? P.sshd(text) : kind === "unit" ? P.unit(text) : null;
+    if (!r) return null;
+    const name = { yaml: "YAML", hcl: "HCL (Terraform)", dockerfile: "Dockerfile", caddy: "Caddyfile", nginx: "nginx config", sshd: "sshd_config", unit: "systemd unit" }[kind];
+    return r.ok ? { ok: true, msg: `✓ Valid ${name}` } : { ok: false, msg: `✗ ${r.error}`, line: r.line };
+  },
+  openEditor(ed, prefill) {
+    const w = this.w; w.editor = ed;
+    const host = ed.ctr ? Sim.ctrHost(w, ed.host || Sim.frame(w).host, ed.ctr) : ed.host ? w.hosts[ed.host] : Sim.frameHost(w, Sim.frame(w));
+    const path = ed.path.startsWith("/") ? ed.path : Sim.resolvePath(Sim.frame(w), ed.path);
+    const existing = host && FS.read(host, path);
+    const kind = this.kindOf(path);
+    const ta = h("textarea", { class: "ac-ed-ta mono", spellcheck: "false", autocapitalize: "off", "aria-label": `Editing ${path}` });
+    ta.value = prefill != null ? prefill : existing || "";
+    const lint = h("div", { class: "ac-ed-lint", "aria-live": "polite" });
+    const gutter = h("div", { class: "ac-ed-gutter", "aria-hidden": "true" });
+    const status = h("span", { class: "ac-ed-status" });
+    const relint = () => { const r = this.lint(kind, ta.value, path); lint.className = "ac-ed-lint" + (r ? r.ok ? " ok" : " bad" : ""); lint.textContent = r ? r.msg : kind === "text" ? "" : ""; const n = ta.value.split("\n").length; gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); gutter.scrollTop = ta.scrollTop; };
+    ta.addEventListener("input", relint); ta.addEventListener("scroll", () => (gutter.scrollTop = ta.scrollTop));
+    ta.addEventListener("keydown", e => {
+      if (e.key === "Tab") { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText(kind === "caddy" || kind === "hcl" && false ? "\t" : "  ", s, ta.selectionEnd, "end"); relint(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(false); }
+      else if (e.key === "Escape") { e.preventDefault(); close(); }
+    });
+    const save = andClose => {
+      w.editor = ed;
+      const r = Sim.writeFileAs(w, ed.ctr ? null : ed.host, path, ta.value, { user: ed.user });
+      if (!r.ok) { status.textContent = r.err; status.className = "ac-ed-status bad"; Sfx.play("bad"); return; }
+      status.textContent = `Saved ${new Date().toLocaleTimeString()}`; status.className = "ac-ed-status ok"; Sfx.play("pop");
+      this.print([`\x1b[2m[editor] saved ${path}\x1b[0m`]);
+      if (andClose) close(); else this.after();
+    };
+    const close = () => { w.editor = null; closeOverlay(); this.after(); };
+    const box = h("div", { class: "card modal ac-editor", role: "dialog", "aria-label": "Editor" },
+      h("div", { class: "ac-ed-head" }, h("span", { class: "mono ac-ed-path" }, `${host && host.kind === "ctr" ? host.cname : host ? host.name : "?"}:${path}`), h("span", { class: "ac-ed-user" }, existing == null ? "new file" : "", ed.user === "root" ? " · as root" : "")),
+      h("div", { class: "ac-ed-body" }, gutter, ta),
+      lint,
+      h("div", { class: "ac-ed-foot" }, status, h("span", { class: "ac-ed-keys" }, "Ctrl+S save · Esc close"),
+        h("button", { class: "btn btn-small", type: "button", onclick: close }, "Close"),
+        h("button", { class: "btn btn-small btn-go", type: "button", onclick: () => save(true) }, "Save & close")));
+    openOverlay(box, () => {});
+    relint();
+    setTimeout(() => ta.focus(), 30);
+  },
+
+  /* ---------- live views ---------- */
+  renderAll() { this.renderPanel(); this.renderViews(); this.after(); },
+  renderViews() {
+    const v = this.viewsEl; if (!v) return;
+    const tabs = [["map", "🗺️ Map"], ["pipeline", "🤖 Pipeline"], ["cluster", "☸️ Cluster"], ["metrics", "📈 Metrics"]];
+    v.innerHTML = "";
+    v.append(h("div", { class: "seg ac-tabs", role: "tablist" }, tabs.map(([id, label]) => h("button", { class: "seg-btn" + (this.view === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.view === id), onclick: () => { this.view = id; this.renderViews(); } }, label))));
+    const body = h("div", { class: "ac-view" });
+    v.append(body);
+    try {
+      if (this.view === "map") body.append(this.mapView());
+      else if (this.view === "pipeline") body.append(AcViews.pipeline ? AcViews.pipeline(this) : AcViews.empty("No pipelines yet. You'll build one in Stage 4."));
+      else if (this.view === "cluster") body.append(AcViews.cluster ? AcViews.cluster(this) : AcViews.empty("No cluster yet. You'll make one in Stage 8."));
+      else body.append(AcViews.metrics(this));
+    } catch (e) { console.error(e); body.append(AcViews.empty("This view hit a snag: " + e.message)); }
+  },
+  // Infrastructure map: nodes laid out in columns; packets animate along request paths
+  mapLayout() {
+    const w = this.w, nodes = [], lay = {};
+    const col = (x, items) => items.forEach((n, i) => nodes.push({ ...n, x, y: 0, i, n: items.length }));
+    const hosts = Object.values(w.hosts).filter(hh => hh.name !== "laptop");
+    const pub = hosts.filter(hh => hh.ip), priv = hosts.filter(hh => !hh.ip);
+    const services = [];
+    if (Object.values(w.dns.zones).some(z => z.records.length)) services.push({ id: "dns", kind: "svc", label: "SimDNS", sub: Object.keys(w.dns.zones).join(", "), icon: "📇" });
+    if (w.gh) services.push({ id: "github", kind: "svc", label: "GitHub", sub: w.gh.repo || "repo", icon: "🐙" });
+    if (Object.keys(w.registry.repos).length) services.push({ id: "registry", kind: "svc", label: "Registry", sub: Object.keys(w.registry.repos)[0], icon: "📦" });
+    (AcViews.extraNodes ? AcViews.extraNodes(this) : []).forEach(n => services.push(n));
+    col(0, [{ id: "laptop", kind: "host", host: w.hosts.laptop, label: "laptop", icon: "💻" }]);
+    if (services.length) col(1, services);
+    col(services.length ? 2 : 1, pub.map(hh => ({ id: hh.name, kind: "host", host: hh, label: hh.name, icon: "🖥️" })));
+    if (priv.length) col(services.length ? 3 : 2, priv.map(hh => ({ id: hh.name, kind: "host", host: hh, label: hh.name, icon: "🔒" })));
+    const cols = Math.max(...nodes.map(n => n.x)) + 1, W = 760, colW = W / cols;
+    const heightOf = n => n.kind === "host" ? 74 + Math.ceil(this.chips(n.host).length / 2) * 22 : 62;
+    const H = Math.max(260, ...[...Array(cols).keys()].map(c => nodes.filter(n => n.x === c).reduce((s, n) => s + heightOf(n) + 18, 18)));
+    for (let c = 0; c < cols; c++) { let y = 18; const items = nodes.filter(n => n.x === c); const tot = items.reduce((s, n) => s + heightOf(n) + 18, 0) - 18; y = Math.max(18, (H - tot) / 2); items.forEach(n => { n.h = heightOf(n); n.w = Math.min(170, colW - 24); n.cx = c * colW + colW / 2; n.y = y; n.cy = y + n.h / 2; y += n.h + 18; lay[n.id] = n; }); }
+    return { nodes, lay, W, H };
+  },
+  chips(hh) {
+    if (!hh) return [];
+    const out = [];
+    for (const [n, u] of Object.entries(hh.units || {})) if (!["ssh", "docker", "fail2ban"].includes(n) && (u.active === "active" || u.active === "failed" || u.active === "activating")) out.push({ id: hh.name + "#" + n, label: n, st: u.active === "active" ? "ok" : u.active === "failed" ? "bad" : "warn" });
+    if (hh.docker) for (const c of Object.values(hh.docker.ctrs)) if (c.state !== "exited" || c.project) out.push({ id: `${hh.name}/${c.cname}`, label: "🐳 " + c.cname.replace(/^catshop-/, ""), st: c.state === "running" ? (c.health ? (c.health.status === "healthy" ? "ok" : c.health.status === "unhealthy" ? "bad" : "warn") : "ok") : c.state === "restarting" ? "warn" : "bad" });
+    (AcViews.hostChips ? AcViews.hostChips(this, hh) : []).forEach(c => out.push(c));
+    return out.slice(0, 10);
+  },
+  mapView() {
+    const { nodes, lay, W, H } = this.mapLayout(); this.layout = lay;
+    const svgNS = "http://www.w3.org/2000/svg";
+    const el = (tag, attrs, text) => { const e = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "ac-map", role: "img", "aria-label": "Infrastructure map" });
+    const edges = el("g", { class: "ac-edges" }); svg.append(edges);
+    const link = (a, b, cls = "") => { const A = lay[a], B = lay[b]; if (!A || !B) return; edges.append(el("path", { d: `M${A.cx + A.w / 2} ${A.cy} C ${(A.cx + B.cx) / 2} ${A.cy}, ${(A.cx + B.cx) / 2} ${B.cy}, ${B.cx - B.w / 2} ${B.cy}`, class: "ac-edge " + cls })); };
+    for (const n of nodes) {
+      if (n.id === "laptop") continue;
+      if (n.kind === "svc") link("laptop", n.id);
+      else if (n.host && n.host.ip) link(lay.dns ? "laptop" : "laptop", n.id, "inet");
+      else if (n.host) { const gw = nodes.find(m => m.host && m.host.ip && m.host.vnet === n.host.vnet); if (gw) link(gw.id, n.id, "priv"); }
+    }
+    (AcViews.extraEdges ? AcViews.extraEdges(this, lay) : []).forEach(([a, b, c]) => link(a, b, c));
+    for (const n of nodes) {
+      const g = el("g", { class: "ac-node " + n.kind + (n.host && n.host.up === false ? " down" : ""), transform: `translate(${n.cx - n.w / 2},${n.y})` });
+      g.append(el("rect", { width: n.w, height: n.h, rx: 14, class: "ac-nbox" }));
+      g.append(el("text", { x: 12, y: 22, class: "ac-nlabel" }, `${n.icon} ${n.label}`));
+      const sub = n.kind === "host" ? [n.host.ip, n.host.priv].filter(Boolean).join(" · ") || "" : n.sub || "";
+      g.append(el("text", { x: 12, y: 40, class: "ac-nsub" }, sub.length > 26 ? sub.slice(0, 25) + "…" : sub));
+      if (n.host && n.host.ufw && n.host.ufw.on) g.append(el("text", { x: n.w - 22, y: 22, class: "ac-nsub" }, "🛡️"));
+      if (n.kind === "host") this.chips(n.host).forEach((c, i) => {
+        const cw = (n.w - 30) / 2, x = 10 + (i % 2) * (cw + 10), y = 52 + Math.floor(i / 2) * 22;
+        const cg = el("g", { class: "ac-chip " + c.st, transform: `translate(${x},${y})` });
+        cg.append(el("rect", { width: cw, height: 18, rx: 9 })); cg.append(el("text", { x: 8, y: 13 }, c.label.length > 13 ? c.label.slice(0, 12) + "…" : c.label));
+        g.append(cg);
+        lay[c.id.replace("#", "/")] = { cx: n.cx - n.w / 2 + x + cw / 2, cy: n.y + y + 9, w: 0 };
+      });
+      svg.append(g);
+    }
+    this.fxLayer = el("g", { class: "ac-fx" }); svg.append(this.fxLayer);
+    this.svg = svg;
+    const legend = h("p", { class: "ac-legend" }, "Requests you send animate along their path: green answered, red failed. Chips are services and containers on each machine.");
+    return h("div", {}, svg, legend);
+  },
+  animateFx() {
+    const w = this.w; const evs = w.fx.filter(e => e.id > this.lastFx); this.lastFx = w.seq;
+    if (!this.svg || this.view !== "map" || !this.layout) return;
+    const svgNS = "http://www.w3.org/2000/svg";
+    evs.filter(e => e.type === "packet").slice(-6).forEach((e, k) => {
+      const pts = e.path.map(id => this.layout[id] || this.layout[String(id).split("/")[0]]).filter(Boolean);
+      if (pts.length < 2) return;
+      const dot = document.createElementNS(svgNS, "circle"); dot.setAttribute("r", 7); dot.setAttribute("class", "ac-packet " + (e.ok ? "ok" : "bad"));
+      const lbl = document.createElementNS(svgNS, "text"); lbl.setAttribute("class", "ac-packet-l"); lbl.textContent = e.label || "";
+      this.fxLayer.append(dot, lbl); this.anims = (this.anims || 0) + 1;
+      const seg = pts.length - 1, dur = 450 * seg, t0 = performance.now() + k * 250;
+      const step = now => {
+        const t = Math.min(1, Math.max(0, (now - t0) / dur)); const s = Math.min(seg - 1, Math.floor(t * seg)), f = t * seg - s;
+        const A = pts[s], B = pts[s + 1] || A; const x = A.cx + (B.cx - A.cx) * f, y = A.cy + (B.cy - A.cy) * f;
+        dot.setAttribute("cx", x); dot.setAttribute("cy", y); lbl.setAttribute("x", x + 10); lbl.setAttribute("y", y - 8);
+        if (t < 1) requestAnimationFrame(step); else setTimeout(() => { dot.remove(); lbl.remove(); this.anims--; }, 500);
+      };
+      requestAnimationFrame(step);
+    });
+  },
+  // the world keeps moving while you think: healthchecks, pipelines, rollouts...
+  startTimer() {
+    this.stopTimer();
+    this.timer = setInterval(() => {
+      if (App.screen !== "academy" || !this.cur || this.busy || !$("#overlay").hidden || document.hidden) return;
+      Sim.tick(this.w, 1); this.evaluate(); if ((this.w.pager || []).length > (this.prog.pagerSeen || 0)) this.after(); else if (!this.anims) { this.renderViews(); this.animateFx(); } this.save();
+      this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
+    }, 2000);
+  },
+  stopTimer() { clearInterval(this.timer); this.timer = null; }
+};
+const acHash = hash => { if (location.hash !== hash) { App._skipRoute = true; location.hash = hash; } };
+// inline yes/no (no browser dialogs)
+function confirmInline(anchor, text, onYes) {
+  const old = anchor.parentElement && anchor.parentElement.querySelector(".ac-confirm"); if (old) old.remove();
+  const box = h("div", { class: "pg-ask ac-confirm" }, h("p", {}, text), h("div", { class: "pg-ask-btns" },
+    h("button", { class: "btn btn-small btn-coral", type: "button", onclick: () => { box.remove(); onYes(); } }, "Yes, reset"),
+    h("button", { class: "btn btn-small", type: "button", onclick: () => box.remove() }, "Cancel")));
+  anchor.after(box); return false;
+}
+// Views other modules extend (pipeline, cluster, metrics)
+const AcViews = {
+  empty: text => h("p", { class: "ac-empty" }, text),
+  metrics(A) {
+    const s = Sim.obs && Sim.obs.series ? Sim.obs.series(A.w) : null;
+    if (!s || !s.points.length) return AcViews.empty("No traffic yet. Send some requests (curl) and watch requests and errors per tick appear here.");
+    const W = 720, H = 220, pad = 30, pts = s.points.slice(-60), max = Math.max(5, ...pts.map(p => p.req));
+    const x = i => pad + i * (W - pad * 2) / Math.max(1, pts.length - 1), y = v => H - pad - v / max * (H - pad * 2);
+    const line = key => pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join(" ");
+    const tot = pts.reduce((a, p) => a + p.req, 0), errs = pts.reduce((a, p) => a + p.err, 0);
+    const wrap = h("div", { class: "ac-metrics" });
+    wrap.innerHTML = `<div class="ac-kpis"><div><b>${tot}</b><span>requests (last ${pts.length} ticks)</span></div><div><b>${tot ? (100 * errs / tot).toFixed(1) : "0.0"}%</b><span>errors (5xx)</span></div><div><b>${s.p95 || "-"} ms</b><span>p95 latency</span></div></div>
+      <svg viewBox="0 0 ${W} ${H}" class="ac-chart" role="img" aria-label="Requests and errors per tick"><line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" class="ax"/><text x="${pad}" y="${pad - 10}" class="axl">max ${max}/tick</text>
+      <path d="${line("req")}" class="s-req"/><path d="${line("err")}" class="s-err"/></svg>
+      <p class="ac-legend"><span class="lg req"></span> requests &nbsp; <span class="lg err"></span> errors (5xx) &nbsp;·&nbsp; one point per tick (2 simulated seconds)</p>`;
+    return wrap;
+  }
+};
+function renderAcademy() { Academy.render(); }
+
+/* ---------- Pipeline view (GitHub Actions + PRs + Pawku) ---------- */
+AcViews.pipeline = A => {
+  const w = A.w, gh = w.gh;
+  if (!gh || !gh.runs.length) return AcViews.empty(gh ? "No workflow runs yet. Push a .github/workflows/*.yml file to start one." : "No pipelines yet. You'll build one in Stage 4.");
+  const sel = gh.runs.find(r => r.id === A.pipeSel) || gh.runs[0];
+  const icon = (st, c) => st === "completed" ? (c === "success" ? "✅" : c === "skipped" ? "⚪" : "❌") : st === "waiting" ? "⏸️" : st === "in_progress" ? "🔄" : "⏳";
+  const list = h("div", { class: "ac-runs" }, gh.runs.slice(0, 8).map(r => h("button", { class: "ac-run" + (r === sel ? " on" : ""), type: "button", onclick: () => { A.pipeSel = r.id; A.renderViews(); } },
+    h("span", {}, icon(r.status, r.conclusion)), h("span", { class: "ac-run-t" }, `#${r.id} ${r.name}`), h("span", { class: "ac-run-s mono" }, `${r.event} · ${r.branch} · ${r.sha.slice(0, 7)}`))));
+  // jobs laid out by dependency depth
+  const depth = {}; const d = j => depth[j.id] ?? (depth[j.id] = j.needs.length ? 1 + Math.max(...j.needs.map(n => { const p = sel.jobs.find(z => z.id === n); return p ? d(p) : 0; })) : 0);
+  sel.jobs.forEach(d);
+  const cols = []; sel.jobs.forEach(j => (cols[depth[j.id]] = cols[depth[j.id]] || []).push(j));
+  const graph = h("div", { class: "ac-jobs" }, cols.map((js, i) => h("div", { class: "ac-jcol" }, i ? h("div", { class: "ac-jarrow", "aria-hidden": "true" }, "→") : null, js.map(j => h("div", { class: "ac-job " + (j.status === "completed" ? j.conclusion : j.status) },
+    h("div", { class: "ac-job-h" }, icon(j.status, j.conclusion), " ", h("b", {}, j.name), j.env ? h("span", { class: "ac-env" }, j.env) : null),
+    j.status === "waiting" ? h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => { Sim.gha.approve(w, sel.id); A.print([`\x1b[33m[pipeline] You approved the ${j.env} deployment for run #${sel.id}\x1b[0m`]); Sfx.play("pop"); A.after(); } }, "Approve deployment") : null,
+    h("ol", { class: "ac-jsteps" }, j.steps.map(s => h("li", { class: s.conclusion || s.status, title: s.log.slice(-6).map(l => Sim.strip(l)).join("\n") }, `${s.conclusion === "success" ? "✓" : s.conclusion === "failure" ? "✗" : s.conclusion === "skipped" ? "–" : "·"} ${s.name}`))))))));
+  const failed = sel.jobs.flatMap(j => j.steps.filter(s => s.conclusion === "failure").map(s => ({ j, s })));
+  const logBox = failed.length ? h("pre", { class: "ac-log mono", html: A.ansi(failed.map(({ j, s }) => `${j.name} › ${s.name}\n${s.log.slice(-14).join("\n")}`).join("\n\n")) }) : null;
+  const info = h("div", { class: "ac-pipe-info" },
+    sel.error ? h("p", { class: "ac-bad" }, sel.error) : null,
+    h("p", {}, h("b", {}, "Protection on main: "), gh.protection.main ? `PRs required${gh.protection.main.approvals ? `, ${gh.protection.main.approvals} approval` : ""}, checks: ${gh.protection.main.checks.join(", ") || "none"}` : "none (anyone can push straight to main)"),
+    h("p", {}, h("b", {}, "Secrets: "), Object.keys(gh.secrets).join(", ") || "none"),
+    gh.prs.length ? h("p", {}, h("b", {}, "Pull requests: "), gh.prs.slice(-4).map(p => `#${p.number} ${p.title} (${p.state.toLowerCase()}${p.approved ? ", approved" : ""})`).join(" · ")) : null,
+    w.paas ? h("p", {}, h("b", {}, "Pawku: "), Object.entries(w.paas.apps).map(([n, a]) => { const r = a.releases.find(z => z.v === a.current); return `${n} ${r ? "v" + r.v + " (" + r.version.slice(0, 7) + ")" : "nothing deployed"}`; }).join(" · ")) : null);
+  return h("div", { class: "ac-pipe" }, list, graph, logBox, info);
+};
+AcViews.extraNodes = A => { const w = A.w, out = []; if (w.paas && Object.values(w.paas.apps).some(a => a.current)) out.push({ id: "paas", kind: "svc", label: "Pawku (PaaS)", sub: Object.keys(w.paas.apps).filter(n => w.paas.apps[n].current).join(", "), icon: "🐾" }); return out; };
+AcViews.extraEdges = (A, lay) => [["github", "registry", ""], ["github", "paas", ""]].filter(([a, b]) => lay[a] && lay[b]);
+
+/* ---------- Cluster view (Kubernetes) ---------- */
+AcViews.cluster = A => {
+  const w = A.w, k = w.k8s; const names = k ? Object.keys(k.clusters) : [];
+  if (!names.length) return AcViews.empty("No cluster yet. You'll make one in Stage 8 (kind create cluster).");
+  const cur = Sim.k8s.cur(w), c = k.clusters[A.clusterSel] || cur || k.clusters[names[0]];
+  const pick = h("div", { class: "ac-runs" }, names.map(n => h("button", { class: "ac-run" + (k.clusters[n] === c ? " on" : ""), type: "button", onclick: () => { A.clusterSel = n; A.renderViews(); } }, `${k.clusters[n].type === "eks" ? "🌩️" : "☸️"} ${n}${k.clusters[n] === cur ? " (current)" : ""}`)));
+  const st = p => { const s = Sim.k8s.podStatus(p); return Sim.k8s.ready(p) ? "ok" : s === "Running" ? "warn" : /BackOff|Err|Error/.test(s) ? "bad" : "warn"; };
+  const pods = Object.values(c.objs).filter(o => o.kind === "Pod");
+  const nodes = h("div", { class: "ac-nodes" }, c.nodes.map(n => h("div", { class: "ac-knode" + (n.ready ? "" : " down") }, h("div", { class: "ac-knode-h" }, n.role === "control-plane" ? "🧠 " : "🖥️ ", h("b", {}, n.name)),
+    h("div", { class: "ac-pods" }, pods.filter(p => p.spec.nodeName === n.name).map(p => h("span", { class: "ac-pod " + st(p), title: `${p.metadata.namespace}/${p.metadata.name}\n${Sim.k8s.podStatus(p)} · restarts ${p.status.restarts}\n${p.spec.containers[0].image}` }, `${p.metadata.name.replace(/-[a-z0-9]{8,10}-[a-z0-9]{5}$/, "")}${p.status.restarts ? " ↻" + p.status.restarts : ""}`))))));
+  const pending = pods.filter(p => !p.spec.nodeName);
+  const deps = Object.values(c.objs).filter(o => o.kind === "Deployment" && o.metadata.namespace !== "argocd" && o.metadata.namespace !== "ingress-nginx");
+  const apps = Object.values(c.objs).filter(o => o.kind === "Application");
+  return h("div", { class: "ac-cluster" }, pick, nodes,
+    pending.length ? h("p", { class: "ac-bad" }, `Pending (not scheduled): ${pending.map(p => p.metadata.name).join(", ")}`) : null,
+    deps.length ? h("p", {}, h("b", {}, "Deployments: "), deps.map(d => `${d.metadata.name} ${(d.status || {}).readyReplicas || 0}/${d.spec.replicas} ready (${d.spec.template.spec.containers[0].image.replace(/^ghcr\.io\/you\//, "").replace(/:([0-9a-f]{7})[0-9a-f]{33}$/, ":$1")})`).join(" · ")) : null,
+    apps.length ? h("p", {}, h("b", {}, "Argo CD: "), apps.map(o => `${o.metadata.name} ${((o.status || {}).sync || {}).status || "Unknown"} / ${((o.status || {}).health || {}).status || "Missing"}`).join(" · ")) : null,
+    h("p", { class: "ac-legend" }, "Green: Ready · yellow: starting or not Ready · red: crashing or can't pull its image. ↻ = restarts."));
+};
+{ const prevNodes = AcViews.extraNodes; AcViews.extraNodes = A => { const out = prevNodes ? prevNodes(A) : []; const k = A.w.k8s; if (k) for (const c of Object.values(k.clusters)) { const pods = Object.values(c.objs).filter(o => o.kind === "Pod" && o.metadata.namespace === "default"); out.push({ id: "k8s:" + c.name, kind: "svc", label: `${c.type === "eks" ? "EKS" : "kind"}: ${c.name}`, sub: `${c.nodes.length} nodes · ${pods.filter(Sim.k8s.ready).length}/${pods.length} pods ready`, icon: "☸️" }); } if (A.w.aws) for (const lb of Object.values(A.w.aws.lbs)) out.push({ id: "lb:" + lb.name, kind: "svc", label: "ALB " + lb.name, sub: lb.dns_name, icon: "⚖️" }); return out; }; }

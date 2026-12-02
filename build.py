@@ -16,8 +16,10 @@ def tree(d):
 pg = json.dumps({"starter": tree("starter"), "solution": tree("solution")}, ensure_ascii=False).replace("</", "<\\/")
 shell = (src / "shell.html").read_text()
 css = (src / "style.css").read_text()
-order = ["core.js", "games.js", "engines2.js", "levels-act1.js", "levels-act2.js", "levels-act3.js", "levels-act4.js",
-         "levels-pro.js", "tracks.js", "rewards.js", "extras.js", "pages.js", "playground.js", "app.js"]
+# The Academy's simulation engine: plain scripts with no DOM, also loaded by tests/load-sim.js
+SIM_FILES = ["sim-core.js", "sim-parse.js", "sim-shell.js", "sim-linux.js", "sim-net.js", "sim-docker.js", "sim-world.js", "sim-cicd.js", "sim-cloud.js", "sim-k8s.js", "sim-obs.js", "sim-missions-a.js", "sim-missions-b.js", "sim-missions-c.js", "sim-missions-d.js", "sim-missions-e.js"]
+order = ["core.js"] + SIM_FILES + ["games.js", "engines2.js", "levels-act1.js", "levels-act2.js", "levels-act3.js", "levels-act4.js",
+         "levels-pro.js", "tracks.js", "rewards.js", "extras.js", "pages.js", "playground.js", "academy.js", "app.js"]
 js = f"const PG_FILES = {pg};\n" + "\n".join((src / f).read_text() for f in order)
 import datetime
 stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
