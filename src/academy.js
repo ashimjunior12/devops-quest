@@ -187,7 +187,7 @@ const Academy = {
     push(text.slice(last));
     return out.join("");
   },
-  lineEl(l) { const d = document.createElement("div"); d.className = "ac-l" + (l.cmd ? " cmd" : ""); if (l.cmd) d.innerHTML = `<span class="ac-pr">${esc(l.p)}</span>${esc(l.cmd)}`; else d.innerHTML = this.ansi(l.t) || "&nbsp;"; return d; },
+  lineEl(l) { const d = document.createElement("div"); const isCmd = l.cmd !== undefined && l.cmd !== null; d.className = "ac-l" + (isCmd ? " cmd" : ""); if (isCmd) d.innerHTML = `<span class="ac-pr">${esc(l.p)}</span>${esc(l.cmd)}`; else d.innerHTML = this.ansi(l.t ?? "") || "&nbsp;"; return d; },
   print(lines) { for (const t of lines) { const l = { t }; this.prog.lines.push(l); if (this.out) this.out.append(this.lineEl(l)); } if (this.prog.lines.length > 600) this.prog.lines.splice(0, this.prog.lines.length - 600); this.scrollTerm(); },
   scrollTerm() { if (this.out) this.out.scrollTop = this.out.scrollHeight; },
   run(raw) {
