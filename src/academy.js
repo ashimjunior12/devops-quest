@@ -469,3 +469,24 @@ AcViews.pipeline = A => {
 };
 AcViews.extraNodes = A => { const w = A.w, out = []; if (w.paas && Object.values(w.paas.apps).some(a => a.current)) out.push({ id: "paas", kind: "svc", label: "Pawku (PaaS)", sub: Object.keys(w.paas.apps).filter(n => w.paas.apps[n].current).join(", "), icon: "🐾" }); return out; };
 AcViews.extraEdges = (A, lay) => [["github", "registry", ""], ["github", "paas", ""]].filter(([a, b]) => lay[a] && lay[b]);
+
+/* ---------- Cluster view (Kubernetes) ---------- */
+AcViews.cluster = A => {
+  const w = A.w, k = w.k8s; const names = k ? Object.keys(k.clusters) : [];
+  if (!names.length) return AcViews.empty("No cluster yet. You'll make one in Stage 8 (kind create cluster).");
+  const cur = Sim.k8s.cur(w), c = k.clusters[A.clusterSel] || cur || k.clusters[names[0]];
+  const pick = h("div", { class: "ac-runs" }, names.map(n => h("button", { class: "ac-run" + (k.clusters[n] === c ? " on" : ""), type: "button", onclick: () => { A.clusterSel = n; A.renderViews(); } }, `${k.clusters[n].type === "eks" ? "🌩️" : "☸️"} ${n}${k.clusters[n] === cur ? " (current)" : ""}`)));
+  const st = p => { const s = Sim.k8s.podStatus(p); return Sim.k8s.ready(p) ? "ok" : s === "Running" ? "warn" : /BackOff|Err|Error/.test(s) ? "bad" : "warn"; };
+  const pods = Object.values(c.objs).filter(o => o.kind === "Pod");
+  const nodes = h("div", { class: "ac-nodes" }, c.nodes.map(n => h("div", { class: "ac-knode" + (n.ready ? "" : " down") }, h("div", { class: "ac-knode-h" }, n.role === "control-plane" ? "🧠 " : "🖥️ ", h("b", {}, n.name)),
+    h("div", { class: "ac-pods" }, pods.filter(p => p.spec.nodeName === n.name).map(p => h("span", { class: "ac-pod " + st(p), title: `${p.metadata.namespace}/${p.metadata.name}\n${Sim.k8s.podStatus(p)} · restarts ${p.status.restarts}\n${p.spec.containers[0].image}` }, `${p.metadata.name.replace(/-[a-z0-9]{8,10}-[a-z0-9]{5}$/, "")}${p.status.restarts ? " ↻" + p.status.restarts : ""}`))))));
+  const pending = pods.filter(p => !p.spec.nodeName);
+  const deps = Object.values(c.objs).filter(o => o.kind === "Deployment" && o.metadata.namespace !== "argocd" && o.metadata.namespace !== "ingress-nginx");
+  const apps = Object.values(c.objs).filter(o => o.kind === "Application");
+  return h("div", { class: "ac-cluster" }, pick, nodes,
+    pending.length ? h("p", { class: "ac-bad" }, `Pending (not scheduled): ${pending.map(p => p.metadata.name).join(", ")}`) : null,
+    deps.length ? h("p", {}, h("b", {}, "Deployments: "), deps.map(d => `${d.metadata.name} ${(d.status || {}).readyReplicas || 0}/${d.spec.replicas} ready (${d.spec.template.spec.containers[0].image.replace(/^ghcr\.io\/you\//, "").replace(/:([0-9a-f]{7})[0-9a-f]{33}$/, ":$1")})`).join(" · ")) : null,
+    apps.length ? h("p", {}, h("b", {}, "Argo CD: "), apps.map(o => `${o.metadata.name} ${((o.status || {}).sync || {}).status || "Unknown"} / ${((o.status || {}).health || {}).status || "Missing"}`).join(" · ")) : null,
+    h("p", { class: "ac-legend" }, "Green: Ready · yellow: starting or not Ready · red: crashing or can't pull its image. ↻ = restarts."));
+};
+{ const prevNodes = AcViews.extraNodes; AcViews.extraNodes = A => { const out = prevNodes ? prevNodes(A) : []; const k = A.w.k8s; if (k) for (const c of Object.values(k.clusters)) { const pods = Object.values(c.objs).filter(o => o.kind === "Pod" && o.metadata.namespace === "default"); out.push({ id: "k8s:" + c.name, kind: "svc", label: `${c.type === "eks" ? "EKS" : "kind"}: ${c.name}`, sub: `${c.nodes.length} nodes · ${pods.filter(Sim.k8s.ready).length}/${pods.length} pods ready`, icon: "☸️" }); } if (A.w.aws) for (const lb of Object.values(A.w.aws.lbs)) out.push({ id: "lb:" + lb.name, kind: "svc", label: "ALB " + lb.name, sub: lb.dns_name, icon: "⚖️" }); return out; }; }

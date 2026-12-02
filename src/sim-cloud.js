@@ -634,7 +634,7 @@ AWS.ghaCreds = (w, run, j, h, wi) => {
     return { ok: true, log: ["Proceeding with IAM user credentials (long-lived keys)"] };
   }
   if (!wi["role-to-assume"]) return { ok: false, log: ["Error: Credentials could not be loaded, please check your action inputs: Could not load credentials from any providers"] };
-  if (!GHA.permsAllow(run, "id-token", "write")) return { ok: false, log: ["Error: Credentials could not be loaded, please check your action inputs: Could not load credentials from any providers", C.dim("(the job needs  permissions: id-token: write  to request an OIDC token)")] };
+  if (!GHA.permsAllow(run, "id-token", "write", j)) return { ok: false, log: ["Error: Credentials could not be loaded, please check your action inputs: Could not load credentials from any providers", C.dim("(the job needs  permissions: id-token: write  to request an OIDC token)")] };
   const roleName = wi["role-to-assume"].split("/").pop(), role = A.iam.roles[roleName];
   const deny = () => ({ ok: false, log: [`Error: Not authorized to perform sts:AssumeRoleWithWebIdentity`] });
   if (!role) return deny();

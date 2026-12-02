@@ -1530,6 +1530,14 @@ body[data-wide="1"] #app{max-width:1480px}
 .ac-log{background:var(--term);color:#e8ebff;border-radius:10px;padding:10px;font-size:.76rem;max-height:220px;overflow:auto;white-space:pre-wrap;margin:0}
 .ac-pipe-info p{margin:4px 0;font-size:.88rem;font-weight:600}
 .ac-bad{color:#c0392b;font-family:var(--font-mono);white-space:pre-wrap}
+.ac-nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.ac-knode{border:2.5px solid var(--ink);border-radius:12px;padding:8px;background:#f4f8ff}
+.ac-knode.down{background:#e6e8f0;border-style:dashed}
+.ac-knode-h{font:700 .85rem var(--font-mono);margin-bottom:6px;word-break:break-all}
+.ac-pods{display:flex;flex-wrap:wrap;gap:5px}
+.ac-pod{font:700 .72rem var(--font-mono);border:1.5px solid var(--ink);border-radius:8px;padding:2px 6px;background:#e9fbe9}
+.ac-pod.warn{background:#fff0bf} .ac-pod.bad{background:#ffe0dc}
+.ac-cluster p{margin:4px 0;font-size:.88rem;font-weight:600}
 
 </style>
 </head>
@@ -1605,7 +1613,7 @@ body[data-wide="1"] #app{max-width:1480px}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-02 17:59</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-02 18:55</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -5356,13 +5364,14 @@ Git.push = (x, repo, dir, r) => {
   Object.assign(gh.commits, JSON.parse(JSON.stringify(repo.commits)));
   if (remote === local) { x.print("Everything up-to-date"); return 0; }
   if (remote && !Git.ancestors(gh.commits, local).has(remote) && !force) { x.error(`To ${repo.remote.url}\n ${C.red("! [rejected]")}        ${repo.branch} -> ${branch} (fetch first)\nerror: failed to push some refs to '${repo.remote.url}'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again.`); return 1; }
+  if (x.h.kind === "runner") { const p = (x.h.ghRun || {}).perms; const ok = p && (p === "write-all" || (typeof p === "object" && p.contents === "write")); if (!ok) { x.error(`remote: Permission to ${gh.repo}.git denied to github-actions[bot].\nfatal: unable to access 'https://github.com/${gh.repo}/': The requested URL returned error: 403\n${C.dim("(give the job  permissions: contents: write)")}`); return 128; } }
   const prot = gh.protection[branch];
   if (prot && prot.requirePR && x.h.kind !== "runner" && !(x.h.kind === "runner" && prot.allowBots)) { x.error(`remote: error: GH006: Protected branch update failed for refs/heads/${branch}.\nremote: error: Changes must be made through a pull request.\nTo ${repo.remote.url}\n ${C.red("! [remote rejected]")} ${repo.branch} -> ${branch} (protected branch hook declined)\nerror: failed to push some refs to '${repo.remote.url}'`); return 1; }
   gh.branches[branch] = local; repo.up = repo.up || {}; repo.up[branch] = local;
   x.print(`Enumerating objects: 7, done.\nWriting objects: 100% (4/4), 612 bytes | 612.00 KiB/s, done.\nTo ${repo.remote.url}\n   ${(remote || "0000000").slice(0, 7)}..${local.slice(0, 7)}  ${repo.branch} -> ${branch}`);
   if (!remote && branch !== "main") x.print(`remote:\nremote: Create a pull request for '${branch}' on GitHub by visiting:\nremote:      https://github.com/${gh.repo}/pull/new/${branch}\nremote:`);
   Sim.fx(w, { type: "packet", path: [Sim.mapId(w, x.h), "github"], ok: true, label: "push" });
-  const n = Sim.gha.trigger(w, "push", branch, local);
+  const n = x.h.kind === "runner" ? 0 : Sim.gha.trigger(w, "push", branch, local); // pushes made with GITHUB_TOKEN don't start new runs
   if (n) x.print(C.dim(`(GitHub Actions: ${n} workflow run${n > 1 ? "s" : ""} started. Watch with gh run watch, or the Pipeline tab.)`));
   return 0;
 };
@@ -5420,7 +5429,7 @@ GHA.runnerHost = w => {
   return h;
 };
 Sim.mapIdBefore = Sim.mapId; Sim.mapId = (w, h) => (h && h.kind === "runner" ? "github" : Sim.mapIdBefore(w, h));
-GHA.permsAllow = (run, scope, level) => { const p = run.perms; if (p == null) return run.def === "write" || level === "read"; if (typeof p === "string") return p === "write-all" || (p === "read-all" && level === "read"); const v = p[scope]; return v === "write" || (level === "read" && v === "read"); };
+GHA.permsAllow = (run, scope, level, job) => { const p = job && job.def && job.def.permissions ? job.def.permissions : run.perms; if (p == null) return run.def === "write" || level === "read"; if (typeof p === "string") return p === "write-all" || (p === "read-all" && level === "read"); const v = p[scope]; return v === "write" || (level === "read" && v === "read"); };
 // one tick: start runnable jobs, advance each running job by one step
 Sim.tickers.push({ name: "actions", run(w) {
   const gh = w.gh; if (!gh) return;
@@ -5454,7 +5463,7 @@ GHA.startJob = (w, run, j) => {
   const steps = (j.def.steps || []).map((s, i) => ({ i, name: s.name || (s.uses ? `Run ${s.uses}` : `Run ${String(s.run || "").split("\n")[0].slice(0, 50)}`), def: s, status: "queued", conclusion: null, log: [] }));
   j.steps = [{ name: "Set up job", status: "completed", conclusion: "success", log: [`Current runner version: '2.321.0'`, `Runner Image: ubuntu-24.04`, `GITHUB_TOKEN Permissions: ${run.perms ? JSON.stringify(run.perms) : "default (contents: read)"}`, ...(j.env ? [`Environment: ${j.env}`] : [])] }, ...steps];
   j.envVars = { ...run.env, ...(j.def.env || {}) }; j.outputs = {};
-  j.runner = GHA.runnerHost(w); delete w.hosts["gh-runner"];
+  j.runner = GHA.runnerHost(w); delete w.hosts["gh-runner"]; j.runner.ghRun = { perms: j.def.permissions || run.perms };
 };
 GHA.withRunner = (w, j, fn) => { w.hosts["gh-runner"] = j.runner; try { return fn(j.runner); } finally { j.runner = w.hosts["gh-runner"]; delete w.hosts["gh-runner"]; } };
 GHA.stepJob = (w, run, j) => {
@@ -5492,7 +5501,7 @@ GHA.execStep = (w, run, j, s, h, extra) => {
     case "actions/cache": case "actions/upload-artifact": case "actions/download-artifact": case "docker/setup-buildx-action": case "docker/setup-qemu-action": case "azure/setup-kubectl": case "azure/setup-helm": case "docker/metadata-action": return { ok: true, log: ["done"] };
     case "docker/login-action": {
       const reg = wi.registry || "docker.io";
-      if (reg === "ghcr.io" && wi.password === j.token && !GHA.permsAllow(run, "packages", "write") && !GHA.permsAllow(run, "packages", "read")) return { ok: false, log: ["Logging into ghcr.io...", "Error: Error response from daemon: denied: denied"] };
+      if (reg === "ghcr.io" && wi.password === j.token && !GHA.permsAllow(run, "packages", "write", j) && !GHA.permsAllow(run, "packages", "read", j)) return { ok: false, log: ["Logging into ghcr.io...", "Error: Error response from daemon: denied: denied"] };
       if (!wi.password) return { ok: false, log: ["Error: Username and password required"] };
       h.docker.logins[reg] = wi.username || "you"; return { ok: true, log: [`Logging into ${reg}...`, "Login Succeeded!"] };
     }
@@ -5507,7 +5516,7 @@ GHA.execStep = (w, run, j, s, h, extra) => {
         const m = Sim.docker.normRef(t).match(/^([\w.-]+\.[\w]+)\/(.+):([^:]+)$/);
         if (!m) return { ok: false, log: [...log, `ERROR: failed to push ${t}: push access denied, repository does not exist or may require authorization`] };
         if (!h.docker.logins[m[1]]) return { ok: false, log: [...log, `ERROR: failed to push ${t}: unexpected status from POST request to https://${m[1]}/v2/${m[2]}/blobs/uploads/: 401 Unauthorized`] };
-        if (m[1] === "ghcr.io" && !GHA.permsAllow(run, "packages", "write")) return { ok: false, log: [...log, `ERROR: failed to push ${t}: denied: installation not allowed to Write organization package`, C.dim("(add  permissions: packages: write  to the workflow or job)")] };
+        if (m[1] === "ghcr.io" && !GHA.permsAllow(run, "packages", "write", j)) return { ok: false, log: [...log, `ERROR: failed to push ${t}: denied: installation not allowed to Write organization package`, C.dim("(add  permissions: packages: write  to the workflow or job)")] };
         Sim.registry.push(w, m[1] + "/" + m[2], m[3], Sim.docker.findImage(h.docker, t)); log.push(`pushed ${t}`);
       }
       return { ok: true, log };
@@ -6395,7 +6404,7 @@ AWS.ghaCreds = (w, run, j, h, wi) => {
     return { ok: true, log: ["Proceeding with IAM user credentials (long-lived keys)"] };
   }
   if (!wi["role-to-assume"]) return { ok: false, log: ["Error: Credentials could not be loaded, please check your action inputs: Could not load credentials from any providers"] };
-  if (!GHA.permsAllow(run, "id-token", "write")) return { ok: false, log: ["Error: Credentials could not be loaded, please check your action inputs: Could not load credentials from any providers", C.dim("(the job needs  permissions: id-token: write  to request an OIDC token)")] };
+  if (!GHA.permsAllow(run, "id-token", "write", j)) return { ok: false, log: ["Error: Credentials could not be loaded, please check your action inputs: Could not load credentials from any providers", C.dim("(the job needs  permissions: id-token: write  to request an OIDC token)")] };
   const roleName = wi["role-to-assume"].split("/").pop(), role = A.iam.roles[roleName];
   const deny = () => ({ ok: false, log: [`Error: Not authorized to perform sts:AssumeRoleWithWebIdentity`] });
   if (!role) return deny();
@@ -6561,6 +6570,522 @@ Sim.cmds["ansible-playbook"] = (x, a) => {
   return rc;
 };
 Sim.mapIdCloud = Sim.mapId; Sim.mapId = (w, h) => (h && h.kind === "lb" ? "lb:" + h.name : Sim.mapIdCloud(w, h));
+
+/* ===================== Academy simulator: Kubernetes, Helm, Argo CD =====================
+   A small but honest control loop: Deployments make ReplicaSets, ReplicaSets make Pods, the scheduler
+   places them, the kubelet pulls images (ImagePullBackOff), starts containers (CrashLoopBackOff with
+   backoff), and runs liveness/readiness probes against your app. Services route only to Ready pods. */
+const K = Sim.k8s = {};
+K.ensure = w => { const k = (w.k8s = w.k8s || {}); k.clusters = k.clusters || {}; k.contexts = k.contexts || {}; if (k.ctx === undefined) k.ctx = null; return k; };
+K.cur = w => { const k = K.ensure(w); const c = k.contexts[k.ctx]; return c ? k.clusters[c] : null; };
+K.key = (kind, ns, name) => `${kind}/${kind === "Namespace" || kind === "Node" ? "" : ns}/${name}`;
+K.kinds = { po: "Pod", pod: "Pod", pods: "Pod", deploy: "Deployment", deployment: "Deployment", deployments: "Deployment", rs: "ReplicaSet", replicaset: "ReplicaSet", replicasets: "ReplicaSet", svc: "Service", service: "Service", services: "Service", ep: "Endpoints", endpoints: "Endpoints", ing: "Ingress", ingress: "Ingress", ingresses: "Ingress", cm: "ConfigMap", configmap: "ConfigMap", configmaps: "ConfigMap", secret: "Secret", secrets: "Secret", ns: "Namespace", namespace: "Namespace", namespaces: "Namespace", no: "Node", node: "Node", nodes: "Node", ev: "Event", events: "Event", app: "Application", apps: "Application", application: "Application", applications: "Application", sa: "ServiceAccount", serviceaccount: "ServiceAccount" };
+K.api = { Pod: "v1", Service: "v1", ConfigMap: "v1", Secret: "v1", Namespace: "v1", Endpoints: "v1", ServiceAccount: "v1", Deployment: "apps/v1", ReplicaSet: "apps/v1", Ingress: "networking.k8s.io/v1", Application: "argoproj.io/v1alpha1" };
+K.newCluster = (w, name, o = {}) => {
+  const c = { name, type: o.type || "kind", nodes: (o.nodes || [{ role: "control-plane" }]).map((n, i) => ({ name: o.type === "eks" ? `ip-192-168-${10 + i}-${20 + i * 7}.${REGION}.compute.internal` : `${name}-${n.role === "control-plane" ? "control-plane" : "worker" + (i > 1 ? i : "")}`, role: n.role, ready: true })), objs: {}, images: {}, seq: 1, ports: o.ports || [], events: [], helm: {}, ipNext: 10, svcNext: 10, created: w.tick, pullSecretsSA: [] };
+  ["default", "kube-system", "kube-public"].forEach(ns => (c.objs[K.key("Namespace", "", ns)] = { apiVersion: "v1", kind: "Namespace", metadata: { name: ns, creationTimestamp: w.tick }, status: { phase: "Active" } }));
+  c.objs[K.key("Service", "default", "kubernetes")] = { apiVersion: "v1", kind: "Service", metadata: { name: "kubernetes", namespace: "default", creationTimestamp: w.tick }, spec: { type: "ClusterIP", clusterIP: "10.96.0.1", ports: [{ port: 443, targetPort: 6443 }] } };
+  const k = K.ensure(w); k.clusters[name] = c;
+  const ctx = o.type === "eks" ? `you@${name}.${REGION}.eksctl.io` : `kind-${name}`; k.contexts[ctx] = name; k.ctx = ctx;
+  return c;
+};
+K.list = (c, kind, ns) => Object.values(c.objs).filter(o => o.kind === kind && (ns === "*" || !ns || o.metadata.namespace === ns || kind === "Namespace" || kind === "Node"));
+K.get = (c, kind, ns, name) => c.objs[K.key(kind, ns, name)];
+K.put = (c, o) => { c.objs[K.key(o.kind, o.metadata.namespace, o.metadata.name)] = o; return o; };
+K.del = (c, o) => { delete c.objs[K.key(o.kind, o.metadata.namespace, o.metadata.name)]; };
+K.event = (w, c, obj, type, reason, msg) => { c.events.push({ t: w.tick, type, reason, msg, obj: `${obj.kind.toLowerCase()}/${obj.metadata.name}`, ns: obj.metadata.namespace }); if (c.events.length > 200) c.events.shift(); };
+K.match = (sel, labels) => !!sel && Object.entries(sel).every(([k, v]) => (labels || {})[k] === v);
+K.rand = (w, n) => { const a = "bcdfghjklmnpqrstvwxz2456789"; let s = ""; for (let i = 0; i < n; i++) s += a[Math.floor(Sim.rand(w) * a.length)]; return s; };
+K.age = (w, t) => { const s = (w.tick - t) * 2; return s < 120 ? s + "s" : s < 7200 ? Math.floor(s / 60) + "m" : Math.floor(s / 3600) + "h"; };
+
+/* ---------- images: what does this ref run? ---------- */
+K.image = (w, c, ref, pullSecrets) => {
+  const full = Sim.docker.normRef(ref);
+  if (c.images[full]) return { img: c.images[full] };
+  const m = full.match(/^([\w.-]+\.[\w]+(?::\d+)?)\/(.+):([^:]+)$/);
+  if (m) { const repo = w.registry.repos[m[1] + "/" + m[2]]; const img = repo && repo.tags[m[3]]; if (!img) return { err: `failed to pull and unpack image "${full}": failed to resolve reference "${full}": ${full}: not found` }; if (repo.private && !(pullSecrets || []).some(s => s)) return { err: `failed to pull and unpack image "${full}": failed to resolve reference "${full}": failed to authorize: failed to fetch anonymous token: unexpected status from GET request to https://${m[1]}/token?scope=repository%3A${m[2]}%3Apull: 401 Unauthorized` }; return { img }; }
+  const b = Sim.docker.base(ref); if (b) return { img: { base: b.name, kind: b.kind || null, app: null, files: {}, env: {}, user: b.user || "root", tools: b.tools, cmd: b.cmd, expose: b.expose || [] } };
+  return { err: `failed to pull and unpack image "docker.io/library/${full}": failed to resolve reference "docker.io/library/${full}": pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed` };
+};
+
+/* ---------- controllers (one pass per tick) ---------- */
+K.hash = t => Sim.hash(JSON.stringify(t)).slice(0, 8).replace(/[aeiou]/g, "x");
+K.reconcile = (w, c) => {
+  // Deployments → ReplicaSets
+  for (const d of K.list(c, "Deployment", "*")) {
+    const ns = d.metadata.namespace, h = K.hash(d.spec.template); const replicas = d.spec.replicas ?? 1;
+    const rss = K.list(c, "ReplicaSet", ns).filter(r => r.metadata.ownerReferences && r.metadata.ownerReferences[0].name === d.metadata.name);
+    let cur = rss.find(r => r.metadata.labels["pod-template-hash"] === h);
+    if (!cur) { const rev = Math.max(0, ...rss.map(r => Number(r.metadata.annotations["deployment.kubernetes.io/revision"]))) + 1; cur = K.put(c, { apiVersion: "apps/v1", kind: "ReplicaSet", metadata: { name: `${d.metadata.name}-${h}`, namespace: ns, labels: { ...d.spec.template.metadata.labels, "pod-template-hash": h }, annotations: { "deployment.kubernetes.io/revision": String(rev), "kubernetes.io/change-cause": d.metadata.annotations && d.metadata.annotations["kubernetes.io/change-cause"] || "" }, ownerReferences: [{ kind: "Deployment", name: d.metadata.name }], creationTimestamp: w.tick }, spec: { replicas: 0, selector: d.spec.selector, template: JSON.parse(JSON.stringify(d.spec.template)) }, status: {} }); K.event(w, c, d, "Normal", "ScalingReplicaSet", `Scaled up replica set ${cur.metadata.name} to ${rss.length ? 1 : replicas}`); }
+    else if (Number(cur.metadata.annotations["deployment.kubernetes.io/revision"]) < Math.max(...rss.map(r => Number(r.metadata.annotations["deployment.kubernetes.io/revision"])))) cur.metadata.annotations["deployment.kubernetes.io/revision"] = String(Math.max(...rss.map(r => Number(r.metadata.annotations["deployment.kubernetes.io/revision"]))) + 1);
+    const podsOf = rs => K.list(c, "Pod", ns).filter(p => p.metadata.ownerReferences && p.metadata.ownerReferences[0].name === rs.metadata.name);
+    const readyNew = podsOf(cur).filter(K.ready).length;
+    const surge = Math.max(1, Math.ceil(replicas * 0.25)); const old = rss.filter(r => r !== cur);
+    const oldPods = old.reduce((n, r) => n + podsOf(r).length, 0);
+    cur.spec.replicas = old.length && oldPods ? Math.min(replicas, readyNew + surge) : replicas;
+    let allowedOld = Math.max(0, replicas - readyNew);
+    for (const r of old.sort((a, b) => b.metadata.creationTimestamp - a.metadata.creationTimestamp)) { const keep = Math.min(r.spec.replicas, allowedOld); if (keep !== r.spec.replicas && r.spec.replicas > 0) K.event(w, c, d, "Normal", "ScalingReplicaSet", `Scaled down replica set ${r.metadata.name} to ${keep}`); r.spec.replicas = keep; allowedOld -= keep; }
+    // keep history to 10 revisions
+    const allPods = K.list(c, "Pod", ns).filter(p => K.match(d.spec.selector.matchLabels, p.metadata.labels));
+    d.status = { replicas: allPods.length, readyReplicas: allPods.filter(K.ready).length, updatedReplicas: podsOf(cur).length, availableReplicas: allPods.filter(K.ready).length, observedGeneration: d.metadata.generation };
+  }
+  // ReplicaSets → Pods
+  for (const rs of K.list(c, "ReplicaSet", "*")) {
+    const ns = rs.metadata.namespace; const pods = K.list(c, "Pod", ns).filter(p => p.metadata.ownerReferences && p.metadata.ownerReferences[0].name === rs.metadata.name && !p.deleting);
+    for (let i = pods.length; i < rs.spec.replicas; i++) { const p = K.newPod(w, c, rs.spec.template, ns, `${rs.metadata.name}-${K.rand(w, 5)}`, { kind: "ReplicaSet", name: rs.metadata.name }); K.event(w, c, rs, "Normal", "SuccessfulCreate", `Created pod: ${p.metadata.name}`); }
+    if (pods.length > rs.spec.replicas) pods.sort((a, b) => (K.ready(a) - K.ready(b)) || b.metadata.creationTimestamp - a.metadata.creationTimestamp).slice(0, pods.length - rs.spec.replicas).forEach(p => { K.del(c, p); K.event(w, c, rs, "Normal", "SuccessfulDelete", `Deleted pod: ${p.metadata.name}`); });
+    rs.status = { replicas: pods.length, readyReplicas: pods.filter(K.ready).length };
+  }
+  for (const p of K.list(c, "Pod", "*")) K.kubelet(w, c, p);
+  // Endpoints follow Ready pods
+  for (const s of K.list(c, "Service", "*")) { if (!s.spec.selector) continue; const ips = K.list(c, "Pod", s.metadata.namespace).filter(p => K.match(s.spec.selector, p.metadata.labels) && K.ready(p)).map(p => p.status.podIP); K.put(c, { apiVersion: "v1", kind: "Endpoints", metadata: { name: s.metadata.name, namespace: s.metadata.namespace, creationTimestamp: s.metadata.creationTimestamp }, subsets: ips.length ? [{ addresses: ips.map(ip => ({ ip })), ports: (s.spec.ports || []).map(p => ({ port: Number(p.targetPort || p.port) })) }] : [] });
+    if (s.spec.type === "LoadBalancer" && c.type === "eks" && !s.status.loadBalancer.ingress && w.tick - s.metadata.creationTimestamp > 3) { const host = `a${Sim.hex(w, 24)}-${Sim.int(w, 100000000, 999999999)}.${REGION}.elb.sim-aws.example`; const ip = `198.51.100.${AWS.ensure(w).lbNext++}`; s.status.loadBalancer.ingress = [{ hostname: host, ip }]; w.dns.zones["sim-aws.example"].records.push({ name: host.replace(/\.sim-aws\.example$/, ""), type: "A", ttl: 60, value: ip }); } }
+};
+K.ready = p => !!(p.status && p.status.phase === "Running" && p.status.ready);
+K.newPod = (w, c, tpl, ns, name, owner) => {
+  const p = { apiVersion: "v1", kind: "Pod", metadata: { name, namespace: ns, labels: { ...(tpl.metadata.labels || {}) }, ownerReferences: owner ? [owner] : undefined, creationTimestamp: w.tick, uid: Sim.hex(w, 8) }, spec: JSON.parse(JSON.stringify(tpl.spec)), status: { phase: "Pending", reason: "Pending", ready: false, restarts: 0, logs: [], prevLogs: [], since: w.tick } };
+  return K.put(c, p);
+};
+K.env = (c, p, ctr) => {
+  const env = {}, ns = p.metadata.namespace;
+  for (const ef of ctr.envFrom || []) { const ref = ef.configMapRef || ef.secretRef; const kind = ef.configMapRef ? "ConfigMap" : "Secret"; const o = K.get(c, kind, ns, ref.name); if (!o) return { err: `${kind.toLowerCase()} "${ref.name}" not found` }; Object.entries(o.data || {}).forEach(([k, v]) => (env[k] = kind === "Secret" ? K.b64d(v) : String(v))); }
+  for (const e of ctr.env || []) {
+    if (e.value !== undefined) { env[e.name] = String(e.value); continue; }
+    const vf = e.valueFrom || {}; const ref = vf.configMapKeyRef || vf.secretKeyRef; if (!ref) continue;
+    const kind = vf.configMapKeyRef ? "ConfigMap" : "Secret"; const o = K.get(c, kind, ns, ref.name);
+    if (!o) return { err: `${kind.toLowerCase()} "${ref.name}" not found` };
+    if (!(ref.key in (o.data || {}))) return { err: `couldn't find key ${ref.key} in ${kind} ${ns}/${ref.name}` };
+    env[e.name] = kind === "Secret" ? K.b64d(o.data[ref.key]) : String(o.data[ref.key]);
+  }
+  return { env };
+};
+K.b64d = v => { try { return atob(String(v)); } catch (e) { return String(v); } };
+K.b64e = v => btoa(String(v));
+K.probe = (w, p, probe) => {
+  if (!probe) return true; const hg = probe.httpGet; if (!hg) return true;
+  const proc = p.status.proc; if (!proc) return false;
+  const port = Number(hg.port); if (port !== proc.listen[0].port) return false;
+  const r = Net.handlers.app(w, null, proc, { method: "GET", path: hg.path || "/", host: "pod", port, hops: [], V: [] });
+  return r.status >= 200 && r.status < 400;
+};
+K.kubelet = (w, c, p) => {
+  const st = p.status, ctr = (p.spec.containers || [])[0]; if (!ctr || p.deleting) return;
+  if (!p.spec.nodeName) { const nodes = c.nodes.filter(n => n.ready && (n.role !== "control-plane" || c.nodes.length === 1)); if (!nodes.length) { st.reason = "Pending"; return; } const load = n => K.list(c, "Pod", "*").filter(q => q.spec.nodeName === n.name).length; const n = nodes.sort((a, b) => load(a) - load(b))[0]; p.spec.nodeName = n.name; st.podIP = `10.244.${c.nodes.indexOf(n)}.${c.ipNext++ % 250 + 2}`; st.reason = "ContainerCreating"; K.event(w, c, p, "Normal", "Scheduled", `Successfully assigned ${p.metadata.namespace}/${p.metadata.name} to ${n.name}`); st.since = w.tick; return; }
+  if (st.wait && w.tick < st.wait) return;
+  if (st.phase === "Running") {
+    const liveOk = K.probe(w, p, ctr.livenessProbe), delay = Math.round(((ctr.readinessProbe || {}).initialDelaySeconds || 0) / 2);
+    if (ctr.livenessProbe && w.tick - st.started > Math.round((ctr.livenessProbe.initialDelaySeconds || 0) / 2) && !liveOk) { st.liveFails = (st.liveFails || 0) + 1; if (st.liveFails >= (ctr.livenessProbe.failureThreshold || 3)) { K.event(w, c, p, "Warning", "Unhealthy", `Liveness probe failed: HTTP probe failed with statuscode: 404`); K.event(w, c, p, "Normal", "Killing", `Container ${ctr.name} failed liveness probe, will be restarted`); st.restarts++; st.prevLogs = st.logs; st.logs = []; st.phase = "Pending"; st.reason = "ContainerCreating"; st.ready = false; st.liveFails = 0; st.wait = w.tick + 1; return; } } else st.liveFails = 0;
+    const rd = w.tick - st.started >= delay && K.probe(w, p, ctr.readinessProbe);
+    if (!rd && ctr.readinessProbe && w.tick - st.started >= delay && st.ready !== false) K.event(w, c, p, "Warning", "Unhealthy", `Readiness probe failed: HTTP probe failed with statuscode: ${st.proc ? 404 : 0}`);
+    if (!rd && ctr.readinessProbe && w.tick - st.started >= delay && !(st.lastUnhealthy > w.tick - 10)) { st.lastUnhealthy = w.tick; K.event(w, c, p, "Warning", "Unhealthy", `Readiness probe failed: HTTP probe failed with statuscode: 404`); }
+    st.ready = rd; return;
+  }
+  // pull the image
+  const pullSecrets = (p.spec.imagePullSecrets || []).map(s => K.get(c, "Secret", p.metadata.namespace, s.name)).concat(c.pullSecretsSA.map(n => K.get(c, "Secret", p.metadata.namespace, n)));
+  const im = K.image(w, c, ctr.image, pullSecrets.filter(Boolean));
+  if (im.err) { const first = st.reason !== "ErrImagePull" && st.reason !== "ImagePullBackOff"; st.reason = first || st.reason === "ImagePullBackOff" ? "ErrImagePull" : "ImagePullBackOff"; st.message = im.err; if (st.reason === "ErrImagePull") { K.event(w, c, p, "Normal", "Pulling", `Pulling image "${ctr.image}"`); K.event(w, c, p, "Warning", "Failed", `Failed to pull image "${ctr.image}": ${im.err}`); K.event(w, c, p, "Warning", "Failed", "Error: ErrImagePull"); } else K.event(w, c, p, "Normal", "BackOff", `Back-off pulling image "${ctr.image}"`); st.wait = w.tick + 2; return; }
+  const ev = K.env(c, p, ctr); if (ev.err) { st.reason = "CreateContainerConfigError"; st.message = ev.err; if (!(st.lastCfgErr > w.tick - 10)) { st.lastCfgErr = w.tick; K.event(w, c, p, "Warning", "Failed", `Error: ${ev.err}`); } st.wait = w.tick + 2; return; }
+  const img = im.img; const env = { ...(img.env || {}), ...ev.env };
+  if (!img.app) { if (img.kind === "static" || img.kind === "postgres") { st.proc = { kind: img.kind === "postgres" ? "pg" : "static", listen: (img.expose || [80]).map(port => ({ port, addr: "0.0.0.0" })) }; st.phase = "Running"; st.reason = "Running"; st.started = w.tick; st.ready = !ctr.readinessProbe; K.event(w, c, p, "Normal", "Started", `Started container ${ctr.name}`); return; } return K.crash(w, c, p, ["exec /usr/local/bin/docker-entrypoint.sh: no such file or directory"]); }
+  const chk = Sim.apps.check(img.app, env); if (chk.crash) return K.crash(w, c, p, chk.crash);
+  if (env.REQUIRE_DB === "true" && !env.DATABASE_URL) return K.crash(w, c, p, [Sim.apps.logLine("fatal", "DATABASE_URL is required")]);
+  st.proc = Sim.apps.proc(w, img.app, env, p.metadata.name); st.proc.app.instance = p.metadata.name;
+  st.phase = "Running"; st.reason = "Running"; st.started = w.tick; st.ready = !ctr.readinessProbe; st.image = ctr.image;
+  st.logs.push(Sim.apps.logLine("info", "listening", { port: st.proc.listen[0].port, version: st.proc.app.version }));
+  K.event(w, c, p, "Normal", "Pulled", `Container image "${ctr.image}" already present on machine`); K.event(w, c, p, "Normal", "Created", `Created container ${ctr.name}`); K.event(w, c, p, "Normal", "Started", `Started container ${ctr.name}`);
+};
+K.crash = (w, c, p, lines) => { const st = p.status; st.prevLogs = lines.slice(); st.logs = []; st.restarts++; st.phase = "Pending"; st.reason = st.restarts > 1 ? "CrashLoopBackOff" : "Error"; st.ready = false; st.wait = w.tick + Math.min(20, 2 ** Math.min(st.restarts, 4)); K.event(w, c, p, "Warning", "BackOff", `Back-off restarting failed container ${p.spec.containers[0].name} in pod ${p.metadata.name}`); };
+Sim.tickers.push({ name: "k8s", run(w) { if (!w.k8s) return; for (const c of Object.values(w.k8s.clusters)) { K.reconcile(w, c); K.argo(w, c); } } });
+// a pod as a host-like object, for kubectl exec
+Sim.podHost = (w, ref) => {
+  const c = w.k8s && w.k8s.clusters[ref.cluster]; const p = c && K.get(c, "Pod", ref.ns, ref.pod); if (!p) return null;
+  const im = K.image(w, c, p.spec.containers[0].image, [true]).img || {}; const fs = {}; for (const d of ["/", "/app", "/tmp", "/etc", "/bin"]) fs[d] = { t: "d", m: 0o755, o: "root", g: "root" };
+  for (const [k, v] of Object.entries(im.files || {})) fs[k] = { t: "f", c: v, m: 0o644, o: "root", g: "root" };
+  const env = { ...(im.env || {}), ...(K.env(c, p, p.spec.containers[0]).env || {}), HOSTNAME: p.metadata.name, KUBERNETES_SERVICE_HOST: "10.96.0.1" };
+  return { name: p.metadata.name, kind: "pod", cluster: c.name, pod: p.metadata.name, ns: p.metadata.namespace, ip: null, priv: p.status.podIP, fs, users: { root: { uid: 0, home: "/root", groups: [] }, node: { uid: 1000, home: "/home/node", groups: [] } }, procs: p.status.proc ? [{ pid: 1, user: im.user || "root", cmd: (p.spec.containers[0].command || im.cmd || ["node", "server.js"]).join(" "), cpu: 0.4, mem: 2, start: p.status.started, ...p.status.proc }] : [], pkgs: {}, units: {}, journal: [], env, disk: { total: 60 * GB, base: 200 * MB }, mem: { total: 2 * GB, base: 4 * MB }, tools: im.tools || ["sh", "wget"], cpus: 2 };
+};
+// cluster DNS: service names resolve inside pods
+Net.resolvers.push((w, h, name) => { if (h.kind !== "pod") return null; const c = w.k8s.clusters[h.cluster]; const m = name.match(/^([\w-]+)(?:\.([\w-]+))?(?:\.svc(?:\.cluster\.local)?)?$/); if (!m) return null; const s = K.get(c, "Service", m[2] || h.ns, m[1]); return s ? s.spec.clusterIP : null; });
+Net.finders.push((w, ip) => { if (!w.k8s) return null; for (const c of Object.values(w.k8s.clusters)) for (const s of K.list(c, "Service", "*")) { if (s.spec.clusterIP === ip) return { kind: "svc", id: "k8s:" + c.name, svc: s, cluster: c }; if (s.status && s.status.loadBalancer && (s.status.loadBalancer.ingress || []).some(i => i.ip === ip)) return { kind: "svc", id: "k8s:" + c.name, svc: s, cluster: c, external: true }; } return null; });
+const prevConnect = Net.connect;
+Net.connect = (w, from, ip, port) => { const n = Net.find(w, ip); if (n && n.kind === "svc") { const sp = (n.svc.spec.ports || []).find(p => Number(p.port) === port); if (!sp) return { err: n.external ? "timeout" : "refused" }; return { node: n, lb: { ...n, kind: "svc", port: sp } }; } return prevConnect(w, from, ip, port); };
+Net.handlers.svc = (w, node, req) => K.toService(w, node.cluster, node.svc, req, node.port || null);
+K.toService = (w, c, s, req, sp) => {
+  sp = sp || (s.spec.ports || [])[0]; const ep = K.get(c, "Endpoints", s.metadata.namespace, s.metadata.name);
+  const ips = ep && ep.subsets[0] ? ep.subsets[0].addresses.map(a => a.ip) : [];
+  if (!ips.length) return { err: "curl: (7) Failed to connect: no endpoints available (no Ready pods behind the service)", code: 7 };
+  s.rr = ((s.rr ?? -1) + 1) % ips.length;
+  const pod = K.list(c, "Pod", s.metadata.namespace).find(p => p.status.podIP === ips[s.rr]);
+  const tp = Number(sp.targetPort || sp.port); if (!pod.status.proc || pod.status.proc.listen[0].port !== tp) return { err: "curl: (56) Recv failure: Connection reset by peer", code: 56 };
+  req.hops && req.hops.push(`pod:${c.name}/${pod.metadata.name}`);
+  pod.status.logs.push(Sim.apps.logLine("info", "request", { method: req.method, path: req.path }));
+  if (pod.status.logs.length > 200) pod.status.logs.splice(0, 100);
+  return pod.status.proc.kind === "app" ? Net.handlers.app(w, null, pod.status.proc, req) : resp(200, "<h1>Welcome to nginx!</h1>", "text/html");
+};
+// kubectl port-forward and the kind ingress port open listeners on the laptop
+Net.handlers["k8s-pf"] = (w, h, p, req) => { const c = w.k8s.clusters[p.cluster]; if (!c) return { err: "curl: (52) Empty reply from server", code: 52 }; const s = K.get(c, "Service", p.ns, p.svc); if (!s) return { err: "curl: (52) Empty reply from server", code: 52 }; return K.toService(w, c, s, req, (s.spec.ports || []).find(z => Number(z.port) === p.port)); };
+Net.handlers["k8s-ingress"] = (w, h, p, req) => {
+  const c = w.k8s.clusters[p.cluster]; if (!c || !K.ingressReady(c)) return { err: "curl: (52) Empty reply from server", code: 52 };
+  for (const ing of K.list(c, "Ingress", "*")) for (const r of ing.spec.rules || []) { if (r.host && r.host !== req.host) continue; for (const pth of (r.http || {}).paths || []) if (req.path.startsWith(pth.path || "/")) { const be = pth.backend.service; const s = K.get(c, "Service", ing.metadata.namespace, be.name); if (!s) return resp(503, "<html><center><h1>503 Service Temporarily Unavailable</h1></center><hr><center>nginx</center></html>", "text/html"); return K.toService(w, c, s, req, (s.spec.ports || []).find(z => Number(z.port) === Number(be.port.number)) || null); } }
+  return resp(404, "<html><head><title>404 Not Found</title></head><body><center><h1>404 Not Found</h1></center><hr><center>nginx</center></body></html>", "text/html");
+};
+K.ingressReady = c => K.list(c, "Deployment", "ingress-nginx").some(d => d.status && d.status.readyReplicas > 0);
+
+/* ---------- apply / validation ---------- */
+K.validate = (o, file) => {
+  const kind = o.kind;
+  if (!kind || !o.apiVersion) return `error: error validating "${file}": error validating data: [apiVersion not set, kind not set]; if you choose to ignore these errors, turn validation off with --validate=false`;
+  if (!K.api[kind]) return `error: resource mapping not found for name: "${(o.metadata || {}).name}" namespace: "" from "${file}": no matches for kind "${kind}" in version "${o.apiVersion}"\nensure CRDs are installed first`;
+  if (K.api[kind] !== o.apiVersion && !(kind === "Ingress" && /networking/.test(o.apiVersion))) return `error: resource mapping not found for name: "${(o.metadata || {}).name}" namespace: "" from "${file}": no matches for kind "${kind}" in version "${o.apiVersion}"`;
+  if (!o.metadata || !o.metadata.name) return `error: error validating "${file}": error validating data: ValidationError(${kind}.metadata): missing required field "name"`;
+  if (kind === "Deployment") {
+    const s = o.spec || {}; const ml = s.selector && s.selector.matchLabels, tl = s.template && s.template.metadata && s.template.metadata.labels;
+    if (!s.template || !(s.template.spec || {}).containers) return `error: error validating "${file}": error validating data: ValidationError(Deployment.spec.template.spec): missing required field "containers" in io.k8s.api.core.v1.PodSpec`;
+    if (!ml) return `The Deployment "${o.metadata.name}" is invalid: spec.selector: Required value`;
+    if (!K.match(ml, tl)) return `The Deployment "${o.metadata.name}" is invalid: spec.template.metadata.labels: Invalid value: ${JSON.stringify(tl || {})}: \`selector\` does not match template \`labels\``;
+    for (const ct of s.template.spec.containers) { if (!ct.name) return `The Deployment "${o.metadata.name}" is invalid: spec.template.spec.containers[0].name: Required value`; if (!ct.image) return `The Deployment "${o.metadata.name}" is invalid: spec.template.spec.containers[0].image: Required value`; for (const pr of [ct.readinessProbe, ct.livenessProbe]) if (pr && pr.httpGet && !pr.httpGet.port) return `The Deployment "${o.metadata.name}" is invalid: spec.template.spec.containers[0].readinessProbe.httpGet.port: Invalid value: 0: must be between 1 and 65535, inclusive`; }
+  }
+  if (kind === "Service" && !(o.spec && o.spec.ports && o.spec.ports.length)) return `The Service "${o.metadata.name}" is invalid: spec.ports: Required value`;
+  return null;
+};
+K.applyObj = (w, c, o, nsDefault, opts = {}) => {
+  const kind = o.kind; o = JSON.parse(JSON.stringify(o)); o.metadata.namespace = kind === "Namespace" ? undefined : o.metadata.namespace || nsDefault || "default";
+  if (kind !== "Namespace" && !K.get(c, "Namespace", "", o.metadata.namespace)) return { err: `Error from server (NotFound): error when creating "${opts.file || "STDIN"}": namespaces "${o.metadata.namespace}" not found` };
+  const res = kind === "Deployment" ? "deployment.apps" : kind === "Ingress" ? "ingress.networking.k8s.io" : kind === "Application" ? "application.argoproj.io" : kind.toLowerCase();
+  const cur = K.get(c, kind, o.metadata.namespace, o.metadata.name);
+  if (opts.owner && cur && !(cur.metadata.labels || {})["app.kubernetes.io/managed-by"] && !(cur.metadata.annotations || {})["argocd.argoproj.io/tracking-id"] && opts.owner.helm) return { err: `Error: INSTALLATION FAILED: rendered manifests contain a resource that already exists. Unable to continue with install: ${kind} "${o.metadata.name}" in namespace "${o.metadata.namespace}" exists and cannot be imported into the current release: invalid ownership metadata; label validation error: missing key "app.kubernetes.io/managed-by": must be set to "Helm"` };
+  if (kind === "Secret" && o.stringData) { o.data = { ...(o.data || {}) }; Object.entries(o.stringData).forEach(([k, v]) => (o.data[k] = K.b64e(v))); delete o.stringData; }
+  if (kind === "Service") { o.spec.type = o.spec.type || "ClusterIP"; o.spec.clusterIP = cur ? cur.spec.clusterIP : `10.96.${c.svcNext++ % 250}.${Sim.int(w, 2, 250)}`; o.spec.ports = o.spec.ports.map(p => ({ protocol: "TCP", ...p, targetPort: p.targetPort ?? p.port, ...(o.spec.type === "NodePort" || o.spec.type === "LoadBalancer" ? { nodePort: (cur && cur.spec.ports[0] && cur.spec.ports[0].nodePort) || Sim.int(w, 30000, 32767) } : {}) })); o.status = cur ? cur.status : { loadBalancer: {} }; }
+  if (kind === "Deployment") { o.spec.replicas = o.spec.replicas ?? 1; o.metadata.generation = cur ? cur.metadata.generation + (JSON.stringify(cur.spec) !== JSON.stringify(o.spec) ? 1 : 0) : 1; o.spec.template.spec.containers.forEach(ct => { if (ct.imagePullPolicy === undefined) ct.imagePullPolicy = /:latest$|^[^:]+$/.test(ct.image) ? "Always" : "IfNotPresent"; }); o.status = cur ? cur.status : {}; if (cur && opts.keepReplicas) o.spec.replicas = cur.spec.replicas; }
+  if (kind === "Pod") { if (cur) return { out: `pod/${o.metadata.name} unchanged` }; K.newPod(w, c, { metadata: o.metadata, spec: o.spec }, o.metadata.namespace, o.metadata.name, null); return { out: `pod/${o.metadata.name} created` }; }
+  o.metadata.creationTimestamp = cur ? cur.metadata.creationTimestamp : w.tick;
+  if (opts.owner && opts.owner.helm) { o.metadata.labels = { ...(o.metadata.labels || {}), "app.kubernetes.io/managed-by": "Helm" }; o.metadata.annotations = { ...(o.metadata.annotations || {}), "meta.helm.sh/release-name": opts.owner.helm }; }
+  if (opts.owner && opts.owner.argo) o.metadata.annotations = { ...(o.metadata.annotations || {}), "argocd.argoproj.io/tracking-id": opts.owner.argo };
+  const same = cur && JSON.stringify({ s: cur.spec, d: cur.data, l: cur.metadata.labels }) === JSON.stringify({ s: o.spec, d: o.data, l: o.metadata.labels });
+  if (cur && cur.metadata.uid) o.metadata.uid = cur.metadata.uid; else o.metadata.uid = Sim.hex(w, 8);
+  K.put(c, o);
+  return { out: `${res}/${o.metadata.name} ${cur ? (same ? "unchanged" : "configured") : "created"}`, changed: !same };
+};
+// well-known install manifests (kubectl apply -f <url>)
+K.addons = {
+  argocd: (w, c) => { const mk = n => K.applyObj(w, c, { apiVersion: "apps/v1", kind: "Deployment", metadata: { name: n, namespace: "argocd", labels: { app: n } }, spec: { replicas: 1, selector: { matchLabels: { app: n } }, template: { metadata: { labels: { app: n } }, spec: { containers: [{ name: n, image: "nginx:1.27-alpine" }] } } } }, "argocd"); ["argocd-server", "argocd-repo-server", "argocd-application-controller", "argocd-redis"].forEach(mk); K.applyObj(w, c, { apiVersion: "v1", kind: "Service", metadata: { name: "argocd-server", namespace: "argocd" }, spec: { selector: { app: "argocd-server" }, ports: [{ port: 443, targetPort: 80 }] } }, "argocd"); const pw = Sim.b64(w, 16).replace(/[+/=]/g, "x"); K.applyObj(w, c, { apiVersion: "v1", kind: "Secret", metadata: { name: "argocd-initial-admin-secret", namespace: "argocd" }, data: { password: K.b64e(pw) } }, "argocd"); c.argoPw = pw; return ["customresourcedefinition.apiextensions.k8s.io/applications.argoproj.io created", "serviceaccount/argocd-application-controller created", "deployment.apps/argocd-server created", "deployment.apps/argocd-repo-server created", "statefulset.apps/argocd-application-controller created", "service/argocd-server created"]; },
+  "ingress-nginx": (w, c) => { if (!K.get(c, "Namespace", "", "ingress-nginx")) K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name: "ingress-nginx" } }); K.applyObj(w, c, { apiVersion: "apps/v1", kind: "Deployment", metadata: { name: "ingress-nginx-controller", namespace: "ingress-nginx", labels: { app: "ingress-nginx" } }, spec: { replicas: 1, selector: { matchLabels: { app: "ingress-nginx" } }, template: { metadata: { labels: { app: "ingress-nginx" } }, spec: { containers: [{ name: "controller", image: "nginx:1.27-alpine" }] } } } }, "ingress-nginx"); return ["namespace/ingress-nginx created", "deployment.apps/ingress-nginx-controller created", "service/ingress-nginx-controller created"]; },
+  "metrics-server": (w, c) => { c.metrics = true; return ["deployment.apps/metrics-server created"]; }
+};
+K.addonFor = url => /argo-cd|argocd/.test(url) ? "argocd" : /ingress-nginx/.test(url) ? "ingress-nginx" : /metrics-server/.test(url) ? "metrics-server" : null;
+K.docs = (x, src) => {
+  const files = [];
+  if (/^https?:\/\//.test(src)) return { addon: K.addonFor(src), err: K.addonFor(src) ? null : `error: unable to read URL "${src}", server reported 404 Not Found` };
+  const p = Sim.resolvePath(x.f, src);
+  if (src === "-") files.push(["STDIN", x.stdin]); else if (FS.isDir(x.h, p)) FS.ls(x.h, p).filter(n => /\.ya?ml$/.test(n)).forEach(n => files.push([src.replace(/\/$/, "") + "/" + n, FS.read(x.h, p + "/" + n)])); else { const t = FS.read(x.h, p); if (t == null) return { err: `error: the path "${src}" does not exist` }; files.push([src, t]); }
+  const out = [];
+  for (const [f, t] of files) { const y = Parse.yaml(t); if (!y.ok) return { err: `error: error parsing ${f}: error converting YAML to JSON: yaml: line ${y.line}: ${y.error}` }; y.docs.forEach(d => { if (d && d.kind === "List") (d.items || []).forEach(i => out.push([f, i])); else if (d) out.push([f, d]); }); }
+  return { docs: out };
+};
+
+/* ---------- printing ---------- */
+K.podStatus = p => p.deleting ? "Terminating" : p.status.phase === "Running" ? "Running" : p.status.reason || "Pending";
+K.toYaml = o => { const c = JSON.parse(JSON.stringify(o)); if (c.status) { delete c.status.proc; delete c.status.logs; delete c.status.prevLogs; delete c.status.wait; } return Parse.toYaml(c); };
+K.printGet = (x, c, kind, list, f) => {
+  const w = x.w, wide = f.o === "wide";
+  if (f.o === "yaml") { x.print(list.length === 1 && !f.listForce ? K.toYaml(list[0]) : K.toYaml({ apiVersion: "v1", kind: "List", items: list })); return; }
+  if (f.o === "json") { x.print(JSON.stringify(list.length === 1 ? list[0] : { apiVersion: "v1", kind: "List", items: list }, (k, v) => (["proc", "logs", "prevLogs", "wait"].includes(k) ? undefined : v), 2)); return; }
+  if (f.o && f.o.startsWith("jsonpath")) { const path = f.o.replace(/^jsonpath=/, "").replace(/^'|'$/g, "").replace(/^\{|\}$/g, ""); const target = list.length === 1 && !/items/.test(path) ? list[0] : { items: list }; const get = (o, p) => p.split(".").filter(Boolean).reduce((acc, k) => { if (acc == null) return null; if (k.endsWith("[*]")) return [].concat(...[].concat(acc).map(a => a[k.slice(0, -3)] || [])); const mm = k.match(/^(\w+)\[(\d+)\]$/); if (mm) return [].concat(acc).map(a => (a[mm[1]] || [])[Number(mm[2])]); return Array.isArray(acc) ? acc.map(a => a && a[k]) : acc[k]; }, o); const v = get(target, path); x.print(Array.isArray(v) ? v.join(" ") : v == null ? "" : String(v)); return; }
+  if (f.o === "name") { list.forEach(o => x.print(`${kind.toLowerCase()}${kind === "Deployment" ? ".apps" : ""}/${o.metadata.name}`)); return; }
+  const nsCol = f.A; const pre = o => (nsCol ? [o.metadata.namespace || ""] : []);
+  const hdr = n => (nsCol ? ["NAMESPACE"] : []).concat(n);
+  if (!list.length) { x.print(`No resources found${f.A ? "" : ` in ${f.n || "default"} namespace`}.`); return; }
+  const rows = {
+    Pod: () => [hdr(["NAME", "READY", "STATUS", "RESTARTS", "AGE", ...(wide ? ["IP", "NODE"] : [])]), ...list.map(p => [...pre(p), p.metadata.name, `${K.ready(p) ? 1 : 0}/1`, (s => s === "Running" ? C.green(s) : /BackOff|Err|Error/.test(s) ? C.red(s) : C.yellow(s))(K.podStatus(p)), p.status.restarts ? `${p.status.restarts} (${K.age(w, p.status.wait ? p.status.wait - 2 : p.status.started || 0)} ago)` : "0", K.age(w, p.metadata.creationTimestamp), ...(wide ? [p.status.podIP || "<none>", p.spec.nodeName || "<none>"] : [])])],
+    Deployment: () => [hdr(["NAME", "READY", "UP-TO-DATE", "AVAILABLE", "AGE", ...(wide ? ["CONTAINERS", "IMAGES"] : [])]), ...list.map(d => [...pre(d), d.metadata.name, `${(d.status || {}).readyReplicas || 0}/${d.spec.replicas}`, (d.status || {}).updatedReplicas || 0, (d.status || {}).availableReplicas || 0, K.age(w, d.metadata.creationTimestamp), ...(wide ? [d.spec.template.spec.containers.map(c2 => c2.name).join(","), d.spec.template.spec.containers.map(c2 => c2.image).join(",")] : [])])],
+    ReplicaSet: () => [hdr(["NAME", "DESIRED", "CURRENT", "READY", "AGE"]), ...list.map(r => [...pre(r), r.metadata.name, r.spec.replicas, (r.status || {}).replicas || 0, (r.status || {}).readyReplicas || 0, K.age(w, r.metadata.creationTimestamp)])],
+    Service: () => [hdr(["NAME", "TYPE", "CLUSTER-IP", "EXTERNAL-IP", "PORT(S)", "AGE"]), ...list.map(s => [...pre(s), s.metadata.name, s.spec.type, s.spec.clusterIP, s.spec.type === "LoadBalancer" ? ((s.status.loadBalancer.ingress || [])[0] || {}).hostname || "<pending>" : "<none>", s.spec.ports.map(p => `${p.port}${p.nodePort ? ":" + p.nodePort : ""}/TCP`).join(","), K.age(w, s.metadata.creationTimestamp)])],
+    Endpoints: () => [hdr(["NAME", "ENDPOINTS", "AGE"]), ...list.map(e => [...pre(e), e.metadata.name, e.subsets && e.subsets[0] ? e.subsets[0].addresses.map(a => `${a.ip}:${e.subsets[0].ports[0].port}`).slice(0, 3).join(",") + (e.subsets[0].addresses.length > 3 ? ` + ${e.subsets[0].addresses.length - 3} more...` : "") : "<none>", K.age(w, e.metadata.creationTimestamp)])],
+    ConfigMap: () => [hdr(["NAME", "DATA", "AGE"]), ...list.map(o => [...pre(o), o.metadata.name, Object.keys(o.data || {}).length, K.age(w, o.metadata.creationTimestamp)])],
+    Secret: () => [hdr(["NAME", "TYPE", "DATA", "AGE"]), ...list.map(o => [...pre(o), o.metadata.name, o.type || "Opaque", Object.keys(o.data || {}).length, K.age(w, o.metadata.creationTimestamp)])],
+    Namespace: () => [["NAME", "STATUS", "AGE"], ...list.map(o => [o.metadata.name, "Active", K.age(w, o.metadata.creationTimestamp)])],
+    Node: () => [["NAME", "STATUS", "ROLES", "AGE", "VERSION"], ...c.nodes.map(n => [n.name, n.ready ? "Ready" : C.red("NotReady"), n.role === "control-plane" ? "control-plane" : "<none>", K.age(w, c.created), c.type === "eks" ? "v1.31.2-eks-94953ac" : "v1.31.2"])],
+    Ingress: () => [hdr(["NAME", "CLASS", "HOSTS", "ADDRESS", "PORTS", "AGE"]), ...list.map(o => [...pre(o), o.metadata.name, o.spec.ingressClassName || "<none>", (o.spec.rules || []).map(r => r.host || "*").join(","), K.ingressReady(c) ? "localhost" : "", "80", K.age(w, o.metadata.creationTimestamp)])],
+    Application: () => [hdr(["NAME", "SYNC STATUS", "HEALTH STATUS"]), ...list.map(o => [...pre(o), o.metadata.name, ((o.status || {}).sync || {}).status || "Unknown", ((o.status || {}).health || {}).status || "Missing"])],
+    ServiceAccount: () => [hdr(["NAME", "SECRETS", "AGE"]), ...list.map(o => [...pre(o), o.metadata.name, 0, K.age(w, o.metadata.creationTimestamp)])]
+  };
+  x.print(Sim.table((rows[kind] || rows.ConfigMap)()));
+};
+K.describe = (x, c, o) => {
+  const w = x.w, ev = c.events.filter(e => e.obj === `${o.kind.toLowerCase()}/${o.metadata.name}` && e.ns === o.metadata.namespace).slice(-12);
+  const evs = ev.length ? `Events:\n  Type     Reason     Age   From               Message\n  ----     ------     ----  ----               -------\n${ev.map(e => `  ${e.type.padEnd(8)} ${e.reason.padEnd(10)} ${K.age(w, e.t).padEnd(5)} ${(e.reason === "Scheduled" ? "default-scheduler" : o.kind === "Pod" ? "kubelet" : "deployment-controller").padEnd(18)} ${e.type === "Warning" ? C.yellow(e.msg) : e.msg}`).join("\n")}` : "Events:  <none>";
+  if (o.kind === "Pod") { const ct = o.spec.containers[0], st = o.status; x.print(`Name:             ${o.metadata.name}\nNamespace:        ${o.metadata.namespace}\nNode:             ${o.spec.nodeName || "<none>"}\nLabels:           ${Object.entries(o.metadata.labels || {}).map(([k, v]) => `${k}=${v}`).join("\n                  ")}\nStatus:           ${st.phase}\nIP:               ${st.podIP || ""}\nContainers:\n  ${ct.name}:\n    Image:          ${ct.image}\n    Port:           ${(ct.ports || [{}])[0].containerPort || "<none>"}/TCP\n    State:          ${st.phase === "Running" ? "Running" : "Waiting"}\n${st.phase !== "Running" ? `      Reason:       ${st.reason}\n${st.message ? `      Message:      ${st.message}\n` : ""}` : ""}    Ready:          ${K.ready(o)}\n    Restart Count:  ${st.restarts}\n${ct.livenessProbe ? `    Liveness:       http-get http://:${ct.livenessProbe.httpGet.port}${ct.livenessProbe.httpGet.path} delay=${ct.livenessProbe.initialDelaySeconds || 0}s period=${ct.livenessProbe.periodSeconds || 10}s\n` : ""}${ct.readinessProbe ? `    Readiness:      http-get http://:${ct.readinessProbe.httpGet.port}${ct.readinessProbe.httpGet.path} delay=${ct.readinessProbe.initialDelaySeconds || 0}s period=${ct.readinessProbe.periodSeconds || 10}s\n` : ""}    Environment:    ${(ct.env || []).map(e => `\n      ${e.name}: ${e.value !== undefined ? e.value : `<set to the key '${(e.valueFrom.configMapKeyRef || e.valueFrom.secretKeyRef).key}' of ${e.valueFrom.secretKeyRef ? "secret" : "config map"} '${(e.valueFrom.configMapKeyRef || e.valueFrom.secretKeyRef).name}'>`}`).join("") || "<none>"}\nConditions:\n  Type              Status\n  Ready             ${K.ready(o) ? "True" : "False"}\n${evs}`); return; }
+  if (o.kind === "Deployment") { const rs = K.list(c, "ReplicaSet", o.metadata.namespace).filter(r => r.metadata.ownerReferences && r.metadata.ownerReferences[0].name === o.metadata.name); const cur = rs.find(r => r.metadata.labels["pod-template-hash"] === K.hash(o.spec.template)); x.print(`Name:                   ${o.metadata.name}\nNamespace:              ${o.metadata.namespace}\nSelector:               ${Object.entries(o.spec.selector.matchLabels).map(([k, v]) => `${k}=${v}`).join(",")}\nReplicas:               ${o.spec.replicas} desired | ${(o.status || {}).updatedReplicas || 0} updated | ${(o.status || {}).replicas || 0} total | ${(o.status || {}).availableReplicas || 0} available | ${((o.status || {}).replicas || 0) - ((o.status || {}).availableReplicas || 0)} unavailable\nStrategyType:           RollingUpdate\nRollingUpdateStrategy:  25% max unavailable, 25% max surge\nPod Template:\n  Containers:\n${o.spec.template.spec.containers.map(ct => `   ${ct.name}:\n    Image:      ${ct.image}`).join("\n")}\nOldReplicaSets:  ${rs.filter(r => r !== cur && r.spec.replicas).map(r => `${r.metadata.name} (${r.status.replicas}/${r.spec.replicas} replicas created)`).join(", ") || "<none>"}\nNewReplicaSet:   ${cur ? `${cur.metadata.name} (${cur.status.replicas || 0}/${cur.spec.replicas} replicas created)` : "<none>"}\n${evs}`); return; }
+  x.print(K.toYaml(o) + "\n" + evs);
+};
+
+/* ---------- kubectl ---------- */
+K.findPod = (c, ns, ref) => { if (!ref) return null; const [t, n] = ref.includes("/") ? ref.split("/") : ["pod", ref]; const kind = K.kinds[t]; if (kind === "Pod") return K.get(c, "Pod", ns, n); const d = K.get(c, kind, ns, n); if (!d) return null; return K.list(c, "Pod", ns).filter(p => K.match(d.spec.selector.matchLabels || d.spec.selector, p.metadata.labels)).sort((a, b) => K.ready(b) - K.ready(a))[0] || null; };
+Sim.cmds.kubectl = (x, a) => {
+  const w = x.w; const [f, ops] = flags(a, "n: namespace: o: output: f: filename: l: selector: c: container: image: replicas: port: target-port: type: from-literal: tail: name: docker-server: docker-username: docker-password: p: patch: to-revision:"); const ns = f.n || f.namespace || "default"; f.n = ns; f.o = f.o || f.output; const file = f.f || f.filename; f.A = f.A || f["all-namespaces"];
+  const verb = ops[0];
+  if (!verb) { x.print("kubectl controls the Kubernetes cluster manager.\n\nBasic Commands:\n  create, expose, run, set, get, explain, edit, delete\nDeploy Commands:\n  rollout, scale, autoscale\nTroubleshooting:\n  describe, logs, attach, exec, port-forward, top\nAdvanced:\n  apply, patch"); return 0; }
+  if (verb === "version") { x.print(`Client Version: v1.31.2\nKustomize Version: v5.4.2${K.cur(w) ? "\nServer Version: v1.31.2" : ""}`); return 0; }
+  if (verb === "config") { const k = K.ensure(w); const sub = ops[1]; if (sub === "get-contexts") { x.print(Sim.table([["CURRENT", "NAME", "CLUSTER", "AUTHINFO", "NAMESPACE"], ...Object.entries(k.contexts).map(([n, cl]) => [n === k.ctx ? "*" : "", n, n, n, ""])])); return 0; } if (sub === "current-context") { if (!k.ctx) { x.error("error: current-context is not set"); return 1; } x.print(k.ctx); return 0; } if (sub === "use-context") { if (!k.contexts[ops[2]]) { x.error(`error: no context exists with the name: "${ops[2]}"`); return 1; } k.ctx = ops[2]; x.print(`Switched to context "${ops[2]}".`); return 0; } return 1; }
+  const c = K.cur(w);
+  if (!c) { x.error(`E1202 ${Sim.fmtTime(Sim.now(w))}.000000   12345 memcache.go:265] couldn't get current server API group list: Get "http://localhost:8080/api?timeout=32s": dial tcp 127.0.0.1:8080: connect: connection refused\nThe connection to the server localhost:8080 was refused - did you specify the right host or port?\n${C.dim("(no cluster yet: kind create cluster --name catshop)")}`); return 1; }
+  const kindOf = t => { const k = K.kinds[(t || "").toLowerCase()]; if (!k) Sim.die(1, `error: the server doesn't have a resource type "${t}"`); return k; };
+  const parseRef = (t, n) => { if (t && t.includes("/")) { const [a1, b1] = t.split("/"); return [kindOf(a1), b1]; } return [kindOf(t), n]; };
+  switch (verb) {
+    case "cluster-info": x.print(`${C.green("Kubernetes control plane")} is running at ${C.yellow(c.type === "eks" ? `https://${Sim.hex(w, 32).toUpperCase()}.gr7.${REGION}.eks.sim-aws.example` : "https://127.0.0.1:40123")}\n${C.green("CoreDNS")} is running at ${C.yellow("https://127.0.0.1:40123/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy")}`); return 0;
+    case "get": {
+      if (!ops[1]) { x.error("You must specify the type of resource to get. Use \"kubectl api-resources\" for a complete list of supported resources."); return 1; }
+      if (ops[1] === "all") { for (const k of ["Pod", "Service", "Deployment", "ReplicaSet"]) { const l = K.list(c, k, f.A ? "*" : ns); if (l.length) { K.printGet(x, c, k, l, f); x.print(""); } } return 0; }
+      const types = ops[1].split(",");
+      for (const t of types) {
+        const [kind, name] = parseRef(t, ops[2]);
+        if (kind === "Event") { const evs = c.events.filter(e => f.A || e.ns === ns).slice(-25); x.print(Sim.table([["LAST SEEN", "TYPE", "REASON", "OBJECT", "MESSAGE"], ...evs.map(e => [K.age(w, e.t), e.type, e.reason, e.obj, e.msg.slice(0, 90)])])); continue; }
+        let list = kind === "Node" ? c.nodes.map(n => ({ kind: "Node", metadata: { name: n.name } })) : K.list(c, kind, f.A ? "*" : ns);
+        if (name) { list = list.filter(o => o.metadata.name === name); if (!list.length) { x.error(`Error from server (NotFound): ${kind === "Deployment" ? "deployments.apps" : kind.toLowerCase() + "s"} "${name}" not found`); return 1; } }
+        if (f.l) { const sel = Object.fromEntries(f.l.split(",").map(s => s.split("="))); list = list.filter(o => K.match(sel, o.metadata.labels)); }
+        K.printGet(x, c, kind, list, f);
+      }
+      if (f.w || f.watch) x.print(C.dim("[sim] -w would keep watching; run the command again to see changes"));
+      return 0;
+    }
+    case "describe": { const [kind, name] = parseRef(ops[1], ops[2]); if (kind === "Node") { const n = c.nodes.find(z => z.name === name) || c.nodes[0]; x.print(`Name:               ${n.name}\nRoles:              ${n.role}\nConditions:\n  Ready   ${n.ready ? "True" : "False"}   KubeletReady   kubelet is posting ready status\nNon-terminated Pods: (${K.list(c, "Pod", "*").filter(p => p.spec.nodeName === n.name).length} in total)`); return 0; } const list = name ? [K.get(c, kind, ns, name)].filter(Boolean) : K.list(c, kind, ns); if (!list.length) { x.error(`Error from server (NotFound): ${kind.toLowerCase()}s "${name}" not found`); return 1; } list.forEach(o => K.describe(x, c, o)); return 0; }
+    case "apply": case "create": {
+      if (verb === "create" && !file) return K.create(x, c, ops.slice(1), f, ns);
+      if (!file) { x.error("error: must specify one of -f and -k"); return 1; }
+      const D = K.docs(x, file); if (D.err) { x.error(D.err); return 1; }
+      if (D.addon) { (K.addons[D.addon](w, c) || []).forEach(l => x.print(l)); return 0; }
+      let code = 0;
+      for (const [fn, o] of D.docs) { const e = K.validate(o, fn); if (e) { x.error(e); code = 1; continue; } const r = K.applyObj(w, c, o, f.n !== "default" ? ns : o.metadata.namespace || ns, { file: fn }); if (r.err) { x.error(r.err); code = 1; } else x.print(verb === "create" ? r.out.replace(/ (configured|unchanged)$/, " created") : r.out); }
+      return code;
+    }
+    case "delete": {
+      let objs = [];
+      if (file) { const D = K.docs(x, file); if (D.err) { x.error(D.err); return 1; } objs = D.docs.map(([, o]) => K.get(c, o.kind, o.kind === "Namespace" ? "" : o.metadata.namespace || ns, o.metadata.name)).filter(Boolean); }
+      else { const [kind, name] = parseRef(ops[1], ops[2]); const names = ops[1] && ops[1].includes("/") ? [name] : ops.slice(2); if (f.all) objs = K.list(c, kind, ns); else if (f.l) { const sel = Object.fromEntries(f.l.split(",").map(s => s.split("="))); objs = K.list(c, kind, ns).filter(o => K.match(sel, o.metadata.labels)); } else for (const n of names) { const o = K.get(c, kind, kind === "Namespace" ? "" : ns, n); if (!o) { x.error(`Error from server (NotFound): ${kind === "Deployment" ? "deployments.apps" : kind.toLowerCase() + "s"} "${n}" not found`); return 1; } objs.push(o); } }
+      for (const o of objs) { K.del(c, o); if (o.kind === "Deployment") K.list(c, "ReplicaSet", o.metadata.namespace).filter(r => r.metadata.ownerReferences && r.metadata.ownerReferences[0].name === o.metadata.name).forEach(r => { K.del(c, r); K.list(c, "Pod", o.metadata.namespace).filter(p => p.metadata.ownerReferences && p.metadata.ownerReferences[0].name === r.metadata.name).forEach(p => K.del(c, p)); }); if (o.kind === "Namespace") Object.values(c.objs).filter(z => z.metadata.namespace === o.metadata.name).forEach(z => K.del(c, z)); if (o.kind === "Pod") K.event(w, c, o, "Normal", "Killing", `Stopping container ${o.spec.containers[0].name}`); x.print(`${o.kind === "Deployment" ? "deployment.apps" : o.kind.toLowerCase()} "${o.metadata.name}" deleted`); }
+      return 0;
+    }
+    case "logs": {
+      const prev = f.p || f.previous;
+      let p = K.findPod(c, ns, ops[1]);
+      if (prev && ops[1] && ops[1].includes("/") && !/^po/.test(ops[1])) { const d = K.get(c, K.kinds[ops[1].split("/")[0]] || "Deployment", ns, ops[1].split("/")[1]); const crashed = d && K.list(c, "Pod", ns).filter(q => K.match(d.spec.selector.matchLabels, q.metadata.labels) && q.status.restarts); if (crashed && crashed.length) p = crashed[0]; }
+      if (!p) { x.error(`error: ${ops[1] && ops[1].includes("/") ? ops[1] : `pods "${ops[1]}"`} not found`); return 1; } if (prev && !p.status.restarts) { x.error(`Error from server (BadRequest): previous terminated container "${p.spec.containers[0].name}" in pod "${p.metadata.name}" not found`); return 1; }
+      if (!prev && p.status.phase !== "Running" && !p.status.logs.length) { x.error(`Error from server (BadRequest): container "${p.spec.containers[0].name}" in pod "${p.metadata.name}" is waiting to start: ${p.status.reason === "ImagePullBackOff" || p.status.reason === "ErrImagePull" ? "trying and failing to pull image" : p.status.reason === "CreateContainerConfigError" ? "CreateContainerConfigError" : "ContainerCreating"}`); return 1; }
+      let L = prev ? p.status.prevLogs : p.status.logs; if (f.tail) L = L.slice(-Number(f.tail)); L.forEach(l => x.print(l)); return 0;
+    }
+    case "exec": {
+      const di = a.indexOf("--"); const cmd = di >= 0 ? a.slice(di + 1) : []; const p = K.findPod(c, ns, ops[1]);
+      if (!p) { x.error(`Error from server (NotFound): pods "${ops[1]}" not found`); return 1; }
+      if (!K.ready(p) && p.status.phase !== "Running") { x.error(`error: unable to upgrade connection: container not found ("${p.spec.containers[0].name}")`); return 1; }
+      const ref = { cluster: c.name, ns: p.metadata.namespace, pod: p.metadata.name }; const ph = Sim.podHost(w, ref);
+      if (!cmd.length) { x.error("error: you must specify at least one command for the container"); return 1; }
+      if (/^(\/bin\/)?(ba)?sh$/.test(cmd[0]) && cmd.length === 1) { if (!(ph.tools || []).includes("sh")) { x.error(`OCI runtime exec failed: exec failed: unable to start container process: exec: "${cmd[0]}": executable file not found in $PATH: unknown\ncommand terminated with exit code 126`); return 126; } w.sess.stack.push({ host: x.f.host, k8s: ref, user: ph.procs[0] ? ph.procs[0].user : "root", cwd: "/app", env: { ...ph.env, HOME: "/root" } }); return 0; }
+      const sub = Sim.ctx(w, { host: x.f.host, k8s: ref, user: "root", cwd: "/app", env: ph.env }); let code; try { code = Sim.runList(sub, Sim.parseLine(cmd.map(s => /\s/.test(s) ? `'${s}'` : s).join(" "))); } catch (e) { code = 1; } x.outBuf.push(...sub.outBuf); x.errBuf.push(...sub.errBuf); return code;
+    }
+    case "scale": { const [kind, name] = parseRef(ops[1], ops[2]); const d = K.get(c, kind, ns, name); if (!d) { x.error(`Error from server (NotFound): deployments.apps "${name}" not found`); return 1; } d.spec.replicas = Number(f.replicas); x.print(`deployment.apps/${name} scaled`); return 0; }
+    case "set": { if (ops[1] !== "image") { x.error("error: [sim] only kubectl set image is supported"); return 1; } const [kind, name] = parseRef(ops[2], null); const d = K.get(c, kind, ns, name); if (!d) { x.error(`Error from server (NotFound): deployments.apps "${name}" not found`); return 1; } for (const kv of ops.slice(3)) { const [cn, img] = kv.split("="); const ct = d.spec.template.spec.containers.find(z => z.name === cn); if (!ct) { x.error(`error: unable to find container named "${cn}"`); return 1; } ct.image = img; } d.metadata.annotations = { ...(d.metadata.annotations || {}), "kubernetes.io/change-cause": `kubectl set image ${ops.slice(2).join(" ")}` }; x.print(`deployment.apps/${name} image updated`); return 0; }
+    case "rollout": return K.rollout(x, c, ops.slice(1), f, ns);
+    case "expose": { const [kind, name] = parseRef(ops[1], ops[2]); const d = K.get(c, kind, ns, name); if (!d) { x.error(`Error from server (NotFound): deployments.apps "${name}" not found`); return 1; } const r = K.applyObj(w, c, { apiVersion: "v1", kind: "Service", metadata: { name: f.name || name, namespace: ns, labels: d.metadata.labels }, spec: { type: f.type || "ClusterIP", selector: d.spec.selector.matchLabels, ports: [{ port: Number(f.port), targetPort: Number(f["target-port"] || f.port) }] } }, ns); x.print(`service/${f.name || name} exposed`); return r.err ? 1 : 0; }
+    case "port-forward": {
+      const [ref, map] = [ops[1], ops[2]]; const [lp, rp] = (map || "").split(":").map(Number); const [kind, name] = parseRef(ref, null);
+      let svc = kind === "Service" ? K.get(c, "Service", ns, name) : null;
+      if (kind !== "Service") { const p = K.findPod(c, ns, ref); if (!p) { x.error(`Error from server (NotFound): ${kind.toLowerCase()}s "${name}" not found`); return 1; } svc = { metadata: { name: "__pod-" + p.metadata.name, namespace: ns }, spec: { selector: p.metadata.labels, ports: [{ port: rp || lp, targetPort: rp || lp }] } }; K.put(c, { apiVersion: "v1", kind: "Service", ...svc, spec: { ...svc.spec, type: "ClusterIP", clusterIP: "None" }, status: {} }); }
+      if (!svc) { x.error(`Error from server (NotFound): services "${name}" not found`); return 1; }
+      const lh = w.hosts[x.f.host]; const clash = Net.listeners(w, lh).find(l => l.port === lp); if (clash) { x.error(`Unable to listen on port ${lp}: Listeners failed to create with the following errors: [unable to create listener: Error listen tcp4 127.0.0.1:${lp}: bind: address already in use]\nerror: unable to listen on any of the requested ports: [{${lp} ${rp}}]`); return 1; }
+      Sim.spawn(w, lh, { user: x.user, cmd: `kubectl port-forward ${ref} ${map}`, kind: "k8s-pf", cluster: c.name, ns, svc: svc.metadata.name, port: rp || lp, listen: [{ port: lp, addr: "127.0.0.1" }] });
+      x.print(`Forwarding from 127.0.0.1:${lp} -> ${rp || lp}\nForwarding from [::1]:${lp} -> ${rp || lp}\n${C.dim(`[sim] port-forward keeps running in the background here (a real one blocks this terminal). Stop it with: pkill -f port-forward`)}`); return 0;
+    }
+    case "edit": { const [kind, name] = parseRef(ops[1], ops[2]); const o = K.get(c, kind, ns, name); if (!o) { x.error(`Error from server (NotFound): ${kind.toLowerCase()}s "${name}" not found`); return 1; } const p = `/tmp/kubectl-edit-${Sim.hex(w, 6)}.yaml`; const copy = JSON.parse(JSON.stringify(o)); delete copy.status; FS.write(x.h, p, K.toYaml(copy) + "\n", { o: x.user }); w.k8sEdit = { path: p, cluster: c.name }; x.edit(p); return 0; }
+    case "patch": { const [kind, name] = parseRef(ops[1], ops[2]); const body = JSON.parse(f.p || f.patch || "{}"); if (kind === "ServiceAccount") { (body.imagePullSecrets || []).forEach(s => c.pullSecretsSA.includes(s.name) || c.pullSecretsSA.push(s.name)); x.print(`serviceaccount/${name} patched`); return 0; } const o = K.get(c, kind, ns, name); if (!o) return 1; const merge = (t, s) => { for (const [k, v] of Object.entries(s)) { if (v && typeof v === "object" && !Array.isArray(v)) { t[k] = t[k] || {}; merge(t[k], v); } else t[k] = v; } }; merge(o, body); x.print(`${kind.toLowerCase()}/${name} patched`); return 0; }
+    case "label": { const [kind, name] = parseRef(ops[1], ops[2]); const o = K.get(c, kind, ns, name); if (!o) return 1; ops.slice(ops[1].includes("/") ? 2 : 3).forEach(kv => { const [k, v] = kv.split("="); o.metadata.labels = o.metadata.labels || {}; if (k.endsWith("-")) delete o.metadata.labels[k.slice(0, -1)]; else o.metadata.labels[k] = v; }); x.print(`${kind.toLowerCase()}/${name} labeled`); return 0; }
+    case "top": { if (!c.metrics) { x.error("error: Metrics API not available"); return 1; } if (ops[1] === "nodes" || ops[1] === "node") { x.print(Sim.table([["NAME", "CPU(cores)", "CPU(%)", "MEMORY(bytes)", "MEMORY(%)"], ...c.nodes.map(n => [n.name, Sim.int(w, 80, 300) + "m", Sim.int(w, 2, 9) + "%", Sim.int(w, 600, 1200) + "Mi", Sim.int(w, 8, 30) + "%"])])); return 0; } x.print(Sim.table([["NAME", "CPU(cores)", "MEMORY(bytes)"], ...K.list(c, "Pod", ns).filter(K.ready).map(p => [p.metadata.name, Sim.int(w, 1, 8) + "m", Sim.int(w, 30, 60) + "Mi"])])); return 0; }
+    case "explain": x.print(`KIND:       ${kindOf(ops[1])}\nVERSION:    ${K.api[kindOf(ops[1])]}\n\n${C.dim("[sim] short explanations only. See kubernetes.io/docs for the full field reference.")}`); return 0;
+    case "api-resources": x.print(Sim.table([["NAME", "SHORTNAMES", "KIND"], ["pods", "po", "Pod"], ["services", "svc", "Service"], ["deployments", "deploy", "Deployment"], ["replicasets", "rs", "ReplicaSet"], ["configmaps", "cm", "ConfigMap"], ["secrets", "", "Secret"], ["ingresses", "ing", "Ingress"], ["namespaces", "ns", "Namespace"], ["nodes", "no", "Node"]])); return 0;
+    default: x.error(`error: unknown command "${verb}" for "kubectl"\n\nDid you mean this?\n\t${["get", "apply", "describe", "logs"].find(v => v[0] === verb[0]) || "get"}`); return 1;
+  }
+};
+K.create = (x, c, ops, f, ns) => {
+  const w = x.w; const [what, name] = ops;
+  if (what === "namespace" || what === "ns") { const r = K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name } }); if (/unchanged|configured/.test(r.out)) { x.error(`Error from server (AlreadyExists): namespaces "${name}" already exists`); return 1; } x.print(`namespace/${name} created`); return 0; }
+  if (what === "deployment" || what === "deploy") { if (!f.image) { x.error("error: required flag(s) \"image\" not set"); return 1; } const cn = f.image.split("/").pop().split(":")[0].replace(/[^a-z0-9-]/g, "-"); const r = K.applyObj(w, c, { apiVersion: "apps/v1", kind: "Deployment", metadata: { name, namespace: ns, labels: { app: name } }, spec: { replicas: Number(f.replicas || 1), selector: { matchLabels: { app: name } }, template: { metadata: { labels: { app: name } }, spec: { containers: [{ name: cn, image: f.image, ...(f.port ? { ports: [{ containerPort: Number(f.port) }] } : {}) }] } } } }, ns); if (/unchanged|configured/.test(r.out)) { x.error(`error: failed to create deployment: deployments.apps "${name}" already exists`); return 1; } x.print(`deployment.apps/${name} created`); return 0; }
+  if (what === "configmap" || what === "cm" || what === "secret") {
+    const isSecret = what === "secret"; const sub = isSecret ? ops[1] : null; const nm = isSecret ? ops[2] : name;
+    const lits = x.kLits || [];
+    const data = {}; lits.forEach(kv => { const i = kv.indexOf("="); data[kv.slice(0, i)] = isSecret ? K.b64e(kv.slice(i + 1)) : kv.slice(i + 1); });
+    if (isSecret && sub === "docker-registry") { data[".dockerconfigjson"] = K.b64e(JSON.stringify({ auths: { [f["docker-server"]]: { username: f["docker-username"], password: f["docker-password"] } } })); }
+    if (K.get(c, isSecret ? "Secret" : "ConfigMap", ns, nm)) { x.error(`error: failed to create ${isSecret ? "secret" : "configmap"}: ${isSecret ? "secrets" : "configmaps"} "${nm}" already exists`); return 1; }
+    K.applyObj(w, c, { apiVersion: "v1", kind: isSecret ? "Secret" : "ConfigMap", metadata: { name: nm, namespace: ns }, ...(isSecret && sub === "docker-registry" ? { type: "kubernetes.io/dockerconfigjson" } : {}), data }, ns);
+    x.print(`${isSecret ? "secret" : "configmap"}/${nm} created`); return 0;
+  }
+  x.error(`error: [sim] supported: kubectl create namespace|deployment|configmap|secret generic|secret docker-registry`); return 1;
+};
+// --from-literal can repeat: collect them before flags() keeps only the last
+const kubectlRaw = Sim.cmds.kubectl;
+Sim.cmds.kubectl = (function (raw) { return (x, a) => { const lits = []; a.forEach((s, i) => { if (s === "--from-literal") lits.push(a[i + 1]); else if (s.startsWith("--from-literal=")) lits.push(s.slice(15)); }); x.kLits = lits; return raw(x, a); }; })(kubectlRaw);
+K.rollout = (x, c, ops, f, ns) => {
+  const w = x.w; const [verb, ref] = ops; const name = (ref || "").split("/").pop(); const d = K.get(c, "Deployment", ns, name);
+  if (!d) { x.error(`Error from server (NotFound): deployments.apps "${name}" not found`); return 1; }
+  const rss = () => K.list(c, "ReplicaSet", ns).filter(r => r.metadata.ownerReferences && r.metadata.ownerReferences[0].name === name).sort((p, q) => Number(p.metadata.annotations["deployment.kubernetes.io/revision"]) - Number(q.metadata.annotations["deployment.kubernetes.io/revision"]));
+  if (verb === "status") {
+    x.slow(); let k = 0; const done = () => d.status && d.status.updatedReplicas === d.spec.replicas && d.status.readyReplicas === d.spec.replicas && (d.status.replicas === d.spec.replicas);
+    while (!done() && k++ < 30) { Sim.tick(w, 1); if (k % 4 === 1) x.print(`Waiting for deployment "${name}" rollout to finish: ${d.status.updatedReplicas || 0} of ${d.spec.replicas} updated replicas are available...`); }
+    if (done()) { x.print(`deployment "${name}" successfully rolled out`); return 0; }
+    x.error(`error: deployment "${name}" exceeded its progress deadline`); return 1;
+  }
+  if (verb === "history") { const list = rss(); if (f["to-revision"]) { const r = list.find(z => z.metadata.annotations["deployment.kubernetes.io/revision"] === String(f["to-revision"])); x.print(`deployment.apps/${name} with revision #${f["to-revision"]}\nPod Template:\n  Containers:\n   ${r.spec.template.spec.containers.map(z => `${z.name}:\n    Image:\t${z.image}`).join("\n   ")}`); return 0; } x.print(`deployment.apps/${name}\nREVISION  CHANGE-CAUSE\n${list.map(r => `${r.metadata.annotations["deployment.kubernetes.io/revision"].padEnd(10)}${r.metadata.annotations["kubernetes.io/change-cause"] || "<none>"}`).join("\n")}`); return 0; }
+  if (verb === "undo") { const list = rss(); const cur = list.find(r => r.metadata.labels["pod-template-hash"] === K.hash(d.spec.template)); const target = f["to-revision"] ? list.find(r => r.metadata.annotations["deployment.kubernetes.io/revision"] === String(f["to-revision"])) : list.filter(r => r !== cur).pop(); if (!target) { x.error(`error: no rollout history found for deployment "${name}"`); return 1; } const tpl = JSON.parse(JSON.stringify(target.spec.template)); delete tpl.metadata.labels["pod-template-hash"]; d.spec.template = tpl; d.metadata.annotations = { ...(d.metadata.annotations || {}), "kubernetes.io/change-cause": target.metadata.annotations["kubernetes.io/change-cause"] }; x.print(`deployment.apps/${name} rolled back`); return 0; }
+  if (verb === "restart") { d.spec.template.metadata.annotations = { ...(d.spec.template.metadata.annotations || {}), "kubectl.kubernetes.io/restartedAt": Sim.iso(Sim.now(w)) }; x.print(`deployment.apps/${name} restarted`); return 0; }
+  if (verb === "pause" || verb === "resume") { x.print(`deployment.apps/${name} ${verb}d`); return 0; }
+  x.error(`error: unknown command "${verb}" for "kubectl rollout"`); return 1;
+};
+// saving a "kubectl edit" buffer applies it
+const prevOnWrite = Sim.onWrite;
+Sim.onWrite = (w, h, p) => { if (prevOnWrite) prevOnWrite(w, h, p); const e = w.k8sEdit; if (e && e.path === p) { const c = K.ensure(w).clusters[e.cluster]; const y = Parse.yaml(FS.read(h, p)); if (y.ok && y.value) { const err = K.validate(y.value, p); if (!err) K.applyObj(w, c, y.value, y.value.metadata.namespace); } } };
+
+/* ---------- kind ---------- */
+Sim.cmds.kind = (x, a) => {
+  const w = x.w; const [f, ops] = flags(a, "name: config: image:"); const [verb, what] = ops; const name = f.name || "kind";
+  if (verb === "create" && what === "cluster") {
+    if (K.ensure(w).clusters[name]) { x.error(`ERROR: failed to create cluster: node(s) already exist for a cluster with the name "${name}"`); return 1; }
+    let nodes = [{ role: "control-plane" }], ports = [];
+    if (f.config) { const y = Parse.yaml(FS.read(x.h, Sim.resolvePath(x.f, f.config)) || ""); if (!y.ok || !y.value) { x.error(`ERROR: failed to create cluster: unable to decode config: ${y.error || "empty file"}`); return 1; } if (y.value.kind !== "Cluster") { x.error(`ERROR: failed to create cluster: unknown kind "${y.value.kind}"`); return 1; } nodes = y.value.nodes || nodes; ports = nodes.flatMap(n => (n.extraPortMappings || []).map(m => Number(m.hostPort))); }
+    x.slow(); const c = K.newCluster(w, name, { nodes, ports });
+    const lap = w.hosts[x.f.host]; for (const port of ports) Sim.spawn(w, lap, { user: "root", cmd: `/usr/bin/docker-proxy -proto tcp -host-port ${port} (kind ${name})`, kind: "k8s-ingress", cluster: name, listen: [{ port, addr: "0.0.0.0" }] });
+    x.print(`Creating cluster "${name}" ...\n ✓ Ensuring node image (kindest/node:v1.31.2) 🖼\n ✓ Preparing nodes ${nodes.map(() => "📦").join(" ")}\n ✓ Writing configuration 📜\n ✓ Starting control-plane 🕹️\n ✓ Installing CNI 🔌\n ✓ Installing StorageClass 💾${nodes.length > 1 ? "\n ✓ Joining worker nodes 🚜" : ""}\nSet kubectl context to "kind-${name}"\nYou can now use your cluster with:\n\nkubectl cluster-info --context kind-${name}\n\nHave a nice day! 👋`);
+    Sim.tick(w, 3); return 0;
+  }
+  if (verb === "delete" && what === "cluster") { const k = K.ensure(w); if (!k.clusters[name]) { x.print(`Deleting cluster "${name}" ...`); return 0; } delete k.clusters[name]; delete k.contexts["kind-" + name]; if (k.ctx === "kind-" + name) k.ctx = Object.keys(k.contexts)[0] || null; w.hosts[x.f.host].procs = w.hosts[x.f.host].procs.filter(p => p.cluster !== name); x.print(`Deleting cluster "${name}" ...\nDeleted nodes: ["${name}-control-plane"]`); return 0; }
+  if (verb === "get" && what === "clusters") { const cl = Object.values(K.ensure(w).clusters).filter(c => c.type === "kind"); x.print(cl.length ? cl.map(c => c.name).join("\n") : "No kind clusters found."); return 0; }
+  if (verb === "load" && what === "docker-image") { const c = K.ensure(w).clusters[name]; if (!c) { x.error(`ERROR: no nodes found for cluster "${name}"`); return 1; } for (const ref of ops.slice(2)) { const img = Sim.docker.findImage(w.hosts[x.f.host].docker, ref); if (!img) { x.error(`ERROR: image: "${ref}" not present locally`); return 1; } c.images[Sim.docker.normRef(ref)] = JSON.parse(JSON.stringify(img)); x.print(`Image: "${ref}" with ID "sha256:${img.id.slice(0, 64)}" not yet present on node "${name}-control-plane", loading...`); } return 0; }
+  x.print("kind creates and manages local Kubernetes clusters using Docker container 'nodes'\n\nUsage:\n  kind create cluster [--name NAME] [--config FILE]\n  kind delete cluster [--name NAME]\n  kind load docker-image IMAGE [--name NAME]\n  kind get clusters"); return verb ? 1 : 0;
+};
+
+/* ---------- Helm ---------- */
+K.helmRender = (x, chartDir, rel, values) => {
+  const h = x.h; const chart = Parse.yaml(FS.read(h, chartDir + "/Chart.yaml") || ""); if (!chart.ok || !chart.value) return { err: `Error: INSTALLATION FAILED: Chart.yaml file is missing` };
+  const docs = []; const tdir = chartDir + "/templates";
+  for (const n of FS.ls(h, tdir).filter(n => /\.ya?ml$/.test(n))) {
+    let t = FS.read(h, tdir + "/" + n);
+    t = t.replace(/\{\{-?\s*(.*?)\s*-?\}\}/g, (m, e) => { const [expr, ...pipes] = e.split("|").map(s => s.trim()); let v; if (expr.startsWith(".Values.")) v = expr.slice(8).split(".").reduce((o, k) => (o == null ? undefined : o[k]), values); else if (expr === ".Release.Name") v = rel; else if (expr === ".Release.Namespace") v = "default"; else if (expr === ".Chart.Name") v = chart.value.name; else if (expr === ".Chart.Version") v = chart.value.version; else if (expr === ".Chart.AppVersion") v = chart.value.appVersion; else return m; for (const p of pipes) { if (p === "quote") v = JSON.stringify(String(v ?? "")); else if (p.startsWith("default")) v = v ?? p.replace(/^default\s+/, "").replace(/^"|"$/g, ""); } return v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v); });
+    const y = Parse.yaml(t); if (!y.ok) return { err: `Error: INSTALLATION FAILED: YAML parse error on ${chart.value.name}/templates/${n}: error converting YAML to JSON: yaml: line ${y.line}: ${y.error}` };
+    y.docs.forEach(d => d && docs.push(d));
+  }
+  return { docs, chart: chart.value };
+};
+K.setVal = (vals, path, v) => { const ks = path.split("."); let o = vals; ks.slice(0, -1).forEach(k => (o = o[k] = o[k] && typeof o[k] === "object" ? o[k] : {})); o[ks[ks.length - 1]] = /^\d+$/.test(v) ? Number(v) : v === "true" ? true : v === "false" ? false : v; };
+K.repoCharts = { "ingress-nginx/ingress-nginx": "ingress-nginx", "argo/argo-cd": "argocd", "metrics-server/metrics-server": "metrics-server" };
+Sim.cmds.helm = (x, a) => {
+  const w = x.w; const [f, ops] = flags(a, "n: namespace: f: values: set: version:"); const verb = ops[0];
+  if (verb === "version") { x.print('version.BuildInfo{Version:"v3.16.3", GitCommit:"cfd07493", GoVersion:"go1.22.7"}'); return 0; }
+  if (verb === "repo") { const k = (w.helmRepos = w.helmRepos || {}); if (ops[1] === "add") { k[ops[2]] = ops[3]; x.print(`"${ops[2]}" has been added to your repositories`); return 0; } if (ops[1] === "update") { x.print(`Hang tight while we grab the latest from your chart repositories...\n${Object.keys(k).map(n => `...Successfully got an update from the "${n}" chart repository`).join("\n")}\nUpdate Complete. ⎈Happy Helming!⎈`); return 0; } if (ops[1] === "list") { x.print(Sim.table([["NAME", "URL"], ...Object.entries(k)])); return 0; } return 1; }
+  if (verb === "create") { const dir = Sim.resolvePath(x.f, ops[1]); FS.write(x.h, dir + "/Chart.yaml", `apiVersion: v2\nname: ${ops[1]}\nversion: 0.1.0\nappVersion: "1.0"\n`, { o: x.user }); FS.write(x.h, dir + "/values.yaml", "replicaCount: 1\nimage:\n  repository: nginx\n  tag: \"1.27-alpine\"\n", { o: x.user }); FS.mkdir(x.h, dir + "/templates", { o: x.user }); x.print(`Creating ${ops[1]}`); return 0; }
+  const c = K.cur(w); if (!c) { x.error("Error: Kubernetes cluster unreachable: Get \"http://localhost:8080/version\": dial tcp 127.0.0.1:8080: connect: connection refused"); return 1; }
+  const ns = f.n || f.namespace || "default"; const sets = []; a.forEach((s, i) => { if (s === "--set") sets.push(a[i + 1]); else if (s.startsWith("--set=")) sets.push(s.slice(6)); });
+  const rel = c.helm;
+  const deploy = (name, chartRef, rev, base) => {
+    if (K.repoCharts[chartRef]) { const repo = chartRef.split("/")[0]; if (!(w.helmRepos || {})[repo]) return { err: `Error: INSTALLATION FAILED: repo ${repo} not found` }; if (a.includes("--create-namespace") && !K.get(c, "Namespace", "", ns)) K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name: ns } }); K.addons[K.repoCharts[chartRef]](w, c); return { values: {}, chart: { name: chartRef.split("/")[1], version: "4.11.3", appVersion: "1.11.3" }, objs: [] }; }
+    const dir = Sim.resolvePath(x.f, chartRef); const defVals = Parse.yaml(FS.read(x.h, dir + "/values.yaml") || "").value || {};
+    const vals = JSON.parse(JSON.stringify({ ...defVals, ...(base || {}) })); if (f.f || f.values) Object.assign(vals, Parse.yaml(FS.read(x.h, Sim.resolvePath(x.f, f.f || f.values)) || "").value || {}); sets.forEach(s => { const i = s.indexOf("="); K.setVal(vals, s.slice(0, i), s.slice(i + 1)); });
+    const R = K.helmRender(x, dir, name, vals); if (R.err) return R;
+    if (a.includes("--create-namespace") && !K.get(c, "Namespace", "", ns)) K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name: ns } });
+    for (const d of R.docs) { const e = K.validate(d, "template"); if (e) return { err: "Error: " + e }; }
+    const objs = []; for (const d of R.docs) { const r = K.applyObj(w, c, d, ns, { owner: { helm: name } }); if (r.err) return { err: r.err.replace("INSTALLATION", rev > 1 ? "UPGRADE" : "INSTALLATION") }; objs.push(`${d.kind}/${d.metadata.name}`); }
+    return { values: vals, chart: R.chart, objs, chartRef };
+  };
+  const relSecret = (name, r) => K.applyObj(w, c, { apiVersion: "v1", kind: "Secret", metadata: { name: `sh.helm.release.v1.${name}.v${r.rev}`, namespace: ns, labels: { owner: "helm", name, version: String(r.rev) } }, type: "helm.sh/release.v1", data: { release: K.b64e(JSON.stringify({ name, rev: r.rev })) } }, ns);
+  const note = (name, r, verbWord) => x.print(`${verbWord === "upgrade" ? `Release "${name}" has been upgraded. Happy Helming!\n` : ""}NAME: ${name}\nLAST DEPLOYED: ${Sim.fmtDate(Sim.now(w))}\nNAMESPACE: ${ns}\nSTATUS: deployed\nREVISION: ${r.rev}\nTEST SUITE: None`);
+  switch (verb) {
+    case "install": case "upgrade": {
+      const [, name, chartRef] = ops; const ex = rel[name];
+      if (verb === "install" && ex) { x.error(`Error: INSTALLATION FAILED: cannot re-use a name that is still in use`); return 1; }
+      if (verb === "upgrade" && !ex && !a.includes("--install") && !a.includes("-i")) { x.error(`Error: UPGRADE FAILED: "${name}" has no deployed releases`); return 1; }
+      const rev = ex ? ex.revs.length + 1 : 1; const r = deploy(name, chartRef, rev, a.includes("--reuse-values") && ex ? ex.revs[ex.revs.length - 1].values : null);
+      if (r.err) { x.error(r.err); return 1; }
+      const R = rel[name] = ex || { name, ns, revs: [] }; R.revs.forEach(v => v.status === "deployed" && (v.status = "superseded"));
+      const entry = { rev, values: r.values, chart: `${r.chart.name}-${r.chart.version}`, app: r.chart.appVersion, status: "deployed", desc: rev === 1 ? "Install complete" : "Upgrade complete", t: w.tick, objs: r.objs, chartRef: r.chartRef || chartRef };
+      R.revs.push(entry); relSecret(name, entry); note(name, entry, ex ? "upgrade" : "install"); return 0;
+    }
+    case "rollback": {
+      const [, name, to] = ops; const R = rel[name]; if (!R) { x.error(`Error: release: not found`); return 1; }
+      const target = to ? R.revs.find(r => r.rev === Number(to)) : R.revs.filter(r => r.status !== "deployed").pop(); if (!target) { x.error(`Error: release has no ${to} version`); return 1; }
+      const save = sets.splice(0); const r = deploy(name, target.chartRef, R.revs.length + 1, target.values); sets.push(...save); if (r.err) { x.error(r.err); return 1; }
+      R.revs.forEach(v => v.status === "deployed" && (v.status = "superseded"));
+      const entry = { ...target, rev: R.revs.length + 1, status: "deployed", desc: `Rollback to ${target.rev}`, t: w.tick }; R.revs.push(entry); relSecret(name, entry);
+      x.print("Rollback was a success! Happy Helming!"); return 0;
+    }
+    case "history": { const R = rel[ops[1]]; if (!R) { x.error("Error: release: not found"); return 1; } x.print(Sim.table([["REVISION", "UPDATED", "STATUS", "CHART", "APP VERSION", "DESCRIPTION"], ...R.revs.map(r => [r.rev, Sim.fmtDate(SIM_BASE + r.t * SIM_TICK_MS), r.status, r.chart, r.app || "", r.desc])])); return 0; }
+    case "list": case "ls": x.print(Sim.table([["NAME", "NAMESPACE", "REVISION", "UPDATED", "STATUS", "CHART", "APP VERSION"], ...Object.values(rel).filter(R => a.includes("-A") || R.ns === ns).map(R => { const r = R.revs[R.revs.length - 1]; return [R.name, R.ns, r.rev, Sim.fmtDate(SIM_BASE + r.t * SIM_TICK_MS), r.status, r.chart, r.app || ""]; })])); return 0;
+    case "status": { const R = rel[ops[1]]; if (!R) { x.error("Error: release: not found"); return 1; } note(R.name, R.revs[R.revs.length - 1], "status"); return 0; }
+    case "get": { const R = rel[ops[2]]; if (!R) return 1; x.print("USER-SUPPLIED VALUES:\n" + Parse.toYaml(R.revs[R.revs.length - 1].values)); return 0; }
+    case "uninstall": case "delete": { const R = rel[ops[1]]; if (!R) { x.error(`Error: uninstall: Release not loaded: ${ops[1]}: release: not found`); return 1; } for (const o of R.revs[R.revs.length - 1].objs) { const [kind, n] = o.split("/"); const obj = K.get(c, kind, R.ns, n); if (obj) Sim.cmds.kubectl(Sim.ctx(w, x.f), ["delete", kind.toLowerCase(), n, "-n", R.ns]); } Object.values(c.objs).filter(z => z.kind === "Secret" && (z.metadata.labels || {}).owner === "helm" && z.metadata.labels.name === R.name).forEach(z => K.del(c, z)); delete rel[ops[1]]; x.print(`release "${ops[1]}" uninstalled`); return 0; }
+    case "template": { const dir = Sim.resolvePath(x.f, ops[2] || "."); const vals = Parse.yaml(FS.read(x.h, dir + "/values.yaml") || "").value || {}; sets.forEach(s => { const i = s.indexOf("="); K.setVal(vals, s.slice(0, i), s.slice(i + 1)); }); const R = K.helmRender(x, dir, ops[1], vals); if (R.err) { x.error(R.err); return 1; } x.print(R.docs.map(d => "---\n" + Parse.toYaml(d)).join("\n")); return 0; }
+    default: x.print("The Kubernetes package manager\n\nUsage:\n  helm install|upgrade|rollback|history|list|uninstall|template|repo"); return verb ? 1 : 0;
+  }
+};
+
+/* ---------- Argo CD (GitOps controller) ---------- */
+K.argoInstalled = c => K.list(c, "Deployment", "argocd").some(d => d.metadata.name === "argocd-application-controller" && d.status && d.status.readyReplicas > 0);
+K.argo = (w, c) => {
+  if (w.tick % 3 || !K.argoInstalled(c)) return;
+  for (const app of K.list(c, "Application", "argocd")) {
+    const src = (app.spec || {}).source || {}, dest = (app.spec || {}).destination || {}; const gh = w.gh;
+    app.status = app.status || {};
+    if (!gh || !/github\.com\/you\/catshop/.test(src.repoURL || "")) { app.status.sync = { status: "Unknown" }; app.status.health = { status: "Missing" }; app.status.conditions = [{ type: "ComparisonError", message: `repository not found: ${src.repoURL}` }]; continue; }
+    const sha = gh.branches[src.targetRevision === "HEAD" || !src.targetRevision ? "main" : src.targetRevision]; const files = Sim.git.snap(gh.commits, sha);
+    const pre = (src.path || ".").replace(/^\.\/?|\/$/g, ""); const docs = [];
+    for (const [p, t] of Object.entries(files)) if ((pre ? p.startsWith(pre + "/") : !p.includes("/")) && /\.ya?ml$/.test(p) && !p.slice(pre ? pre.length + 1 : 0).includes("/")) { const y = Parse.yaml(t); if (y.ok) y.docs.forEach(d => d && d.kind && docs.push(d)); }
+    const ns = dest.namespace || "default";
+    const diff = docs.filter(d => { const cur = K.get(c, d.kind, d.metadata.namespace || ns, d.metadata.name); if (!cur) return true; const want = JSON.parse(JSON.stringify(d.spec || d.data || {})); if (d.kind === "Deployment") want.replicas = want.replicas ?? 1; const have = d.kind === "Deployment" ? { ...cur.spec, template: { ...cur.spec.template, spec: { ...cur.spec.template.spec, containers: cur.spec.template.spec.containers.map(z => { const o = { ...z }; if (!(d.spec.template.spec.containers.find(q => q.name === z.name) || {}).imagePullPolicy) delete o.imagePullPolicy; return o; }) } } } : cur.spec || cur.data || {}; const pick = (wn, hv) => wn && typeof wn === "object" && !Array.isArray(wn) ? Object.keys(wn).every(k => pick(wn[k], hv && hv[k])) : JSON.stringify(wn) === JSON.stringify(hv); return !pick(want, have); });
+    app.status.sync = { status: diff.length ? "OutOfSync" : "Synced", revision: sha };
+    const auto = app.spec.syncPolicy && app.spec.syncPolicy.automated;
+    if (diff.length && (auto || app.syncRequested)) {
+      if (!K.get(c, "Namespace", "", ns) && app.spec.syncPolicy && (app.spec.syncPolicy.syncOptions || []).includes("CreateNamespace=true")) K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name: ns } });
+      for (const d of diff) K.applyObj(w, c, d, d.metadata.namespace || ns, { owner: { argo: `${app.metadata.name}:${d.kind}/${d.metadata.name}` } });
+      app.status.sync = { status: "Synced", revision: sha }; app.status.operationState = { phase: "Succeeded", message: "successfully synced (all tasks run)", finishedAt: w.tick, revision: sha };
+      (app.status.history = app.status.history || []).push({ revision: sha, t: w.tick }); app.syncRequested = false;
+    }
+    const deps = docs.filter(d => d.kind === "Deployment").map(d => K.get(c, "Deployment", d.metadata.namespace || ns, d.metadata.name)).filter(Boolean);
+    app.status.health = { status: deps.every(d => d.status && d.status.readyReplicas === d.spec.replicas && d.status.updatedReplicas === d.spec.replicas) ? "Healthy" : "Progressing" };
+  }
+};
+Sim.cmds.argocd = (x, a) => {
+  const w = x.w; const c = K.cur(w); const [f, ops] = flags(a, "username: password: repo: path: dest-server: dest-namespace: sync-policy: revision:"); const [grp, verb, name] = ops;
+  if (!c || !K.argoInstalled(c)) { x.error(`FATA[0000] dial tcp 127.0.0.1:8080: connect: connection refused\n${C.dim("(install Argo CD in the cluster and port-forward argocd-server first)")}`); return 20; }
+  if (grp === "login") { if (f.password !== c.argoPw) { x.error("FATA[0001] rpc error: code = Unauthenticated desc = Invalid username or password"); return 20; } w.argoLoggedIn = true; x.print(`'admin:login' logged in successfully\nContext '${ops[1]}' updated`); return 0; }
+  if (grp === "version") { x.print("argocd: v2.13.1+af54ef8\nargocd-server: v2.13.1+af54ef8"); return 0; }
+  if (!w.argoLoggedIn) { x.error("FATA[0000] Argo CD server address unspecified\n" + C.dim("(log in: argocd login localhost:8080 --username admin --password <password> --insecure)")); return 20; }
+  if (grp === "app") {
+    const apps = K.list(c, "Application", "argocd");
+    if (verb === "list") { x.print(Sim.table([["NAME", "CLUSTER", "NAMESPACE", "PROJECT", "STATUS", "HEALTH", "SYNCPOLICY", "REPO", "PATH", "TARGET"], ...apps.map(o => [`argocd/${o.metadata.name}`, "https://kubernetes.default.svc", o.spec.destination.namespace, "default", ((o.status || {}).sync || {}).status || "Unknown", ((o.status || {}).health || {}).status || "Missing", o.spec.syncPolicy && o.spec.syncPolicy.automated ? "Auto" : "Manual", o.spec.source.repoURL, o.spec.source.path, o.spec.source.targetRevision || "HEAD"])])); return 0; }
+    if (verb === "create") { const r = K.applyObj(w, c, { apiVersion: "argoproj.io/v1alpha1", kind: "Application", metadata: { name, namespace: "argocd" }, spec: { project: "default", source: { repoURL: f.repo, path: f.path, targetRevision: f.revision || "HEAD" }, destination: { server: f["dest-server"], namespace: f["dest-namespace"] }, syncPolicy: f["sync-policy"] === "automated" || f["sync-policy"] === "auto" ? { automated: { prune: a.includes("--auto-prune"), selfHeal: a.includes("--self-heal") } } : {} } }, "argocd"); x.print(`application '${name}' created`); return r.err ? 1 : 0; }
+    const app = apps.find(o => o.metadata.name === name); if (!app) { x.error(`FATA[0000] rpc error: code = NotFound desc = applications.argoproj.io "${name}" not found`); return 20; }
+    if (verb === "get") { const s = app.status || {}; x.print(`Name:               argocd/${name}\nProject:            default\nServer:             https://kubernetes.default.svc\nNamespace:          ${app.spec.destination.namespace}\nRepo:               ${app.spec.source.repoURL}\nTarget:             ${app.spec.source.targetRevision || "HEAD"}\nPath:               ${app.spec.source.path}\nSyncWindow:         Sync Allowed\nSync Policy:        ${app.spec.syncPolicy && app.spec.syncPolicy.automated ? "Automated" : "Manual"}\nSync Status:        ${(s.sync || {}).status || "Unknown"} to ${app.spec.source.targetRevision || "HEAD"} (${((s.sync || {}).revision || "").slice(0, 7)})\nHealth Status:      ${(s.health || {}).status || "Missing"}`); return 0; }
+    if (verb === "sync") { app.syncRequested = true; for (let i = 0; i < 4; i++) Sim.tick(w, 1); x.print(`Operation:          Sync\nSync Revision:      ${((app.status || {}).sync || {}).revision || ""}\nPhase:              Succeeded\nMessage:            successfully synced (all tasks run)`); return 0; }
+    if (verb === "history") { (app.status.history || []).forEach((h0, i) => x.print(`${i}  ${Sim.fmtDate(SIM_BASE + h0.t * SIM_TICK_MS)}  ${h0.revision.slice(0, 7)}`)); return 0; }
+  }
+  x.print("argocd controls an Argo CD server\n\nUsage:\n  argocd login SERVER\n  argocd app list|get|sync|create|history"); return 1;
+};
+Sim.pkgs.argocd = { v: "2.13.1", size: "160 MB" };
+// EKS via eksctl (real CLI syntax)
+Sim.cmds.eksctl = (x, a) => {
+  const w = x.w; AWS.ensure(w); const [f, ops] = flags(a, "name: region: nodes: node-type: cluster:"); const [verb, what] = ops; const name = f.name || f.cluster || "catshop";
+  const me = AWS.whoami(w, x); if (me.err) { x.error("Error: checking AWS STS access – cannot get role ARN for current session: " + me.msg); return 1; }
+  if (verb === "create" && what === "cluster") {
+    if (K.ensure(w).clusters[name]) { x.error(`Error: creating CloudFormation stack "eksctl-${name}-cluster": AlreadyExistsException: Stack [eksctl-${name}-cluster] already exists`); return 1; }
+    x.slow(); const n = Number(f.nodes || 2);
+    x.print([`${Sim.iso(Sim.now(w))} [ℹ]  eksctl version 0.197.0`, `[ℹ]  using region ${f.region || REGION}`, `[ℹ]  subnets for ${REGION}a - public:192.168.0.0/19 private:192.168.96.0/19`, `[ℹ]  nodegroup "ng-1" will use "" [AmazonLinux2023/1.31]`, `[ℹ]  creating EKS cluster "${name}" in "${REGION}" region with managed nodes`, `[ℹ]  building cluster stack "eksctl-${name}-cluster"`, `[ℹ]  waiting for CloudFormation stack "eksctl-${name}-cluster"`, `[ℹ]  (this takes ~15 minutes in real life; the simulator is quicker)`, `[ℹ]  building managed nodegroup stack "eksctl-${name}-nodegroup-ng-1"`, `[ℹ]  waiting for the control plane to become ready`, `[✔]  saved kubeconfig as "/home/dev/.kube/config"`, `[ℹ]  nodegroup "ng-1" has ${n} node(s)`, `[✔]  EKS cluster "${name}" in "${REGION}" region is ready`].join("\n"));
+    K.newCluster(w, name, { type: "eks", nodes: Array.from({ length: n }, () => ({ role: "worker" })) }); Sim.tick(w, 6); return 0;
+  }
+  if (verb === "delete" && what === "cluster") { const k = K.ensure(w); if (!k.clusters[name]) { x.error(`Error: unable to describe cluster control plane: ResourceNotFoundException: No cluster found for name: ${name}.`); return 1; } x.slow(); delete k.clusters[name]; for (const [ctx, cl] of Object.entries(k.contexts)) if (cl === name) { delete k.contexts[ctx]; if (k.ctx === ctx) k.ctx = Object.keys(k.contexts)[0] || null; } x.print(`[ℹ]  deleting EKS cluster "${name}"\n[ℹ]  will delete stack "eksctl-${name}-nodegroup-ng-1"\n[ℹ]  will delete stack "eksctl-${name}-cluster"\n[✔]  all cluster resources were deleted`); return 0; }
+  if (verb === "get" && (what === "cluster" || what === "clusters")) { x.print(Sim.table([["NAME", "REGION", "EKSCTL CREATED"], ...Object.values(K.ensure(w).clusters).filter(c => c.type === "eks").map(c => [c.name, REGION, "True"])])); return 0; }
+  x.print("The official CLI for Amazon EKS\n\nUsage: eksctl create|delete|get cluster --name NAME [--nodes N]"); return 1;
+};
+Sim.pkgs.eksctl = { v: "0.197.0", size: "40 MB" };
+Sim.needPkg.eksctl = "eksctl";
+Sim.awsExtra = Object.assign(Sim.awsExtra || {}, {
+  "eks update-kubeconfig": (x, f) => { const name = f.name; const c = K.ensure(x.w).clusters[name]; if (!c || c.type !== "eks") Sim.die(254, `\nAn error occurred (ResourceNotFoundException) when calling the DescribeCluster operation: No cluster found for name: ${name}.`); const ctx = `arn:aws:eks:${REGION}:${ACCOUNT}:cluster/${name}`; K.ensure(x.w).contexts[ctx] = name; K.ensure(x.w).ctx = ctx; x.print(`Added new context ${ctx} to /home/dev/.kube/config`); return 0; },
+  "eks list-clusters": (x, f) => AWS.out(x, { clusters: Object.values(K.ensure(x.w).clusters).filter(c => c.type === "eks").map(c => c.name) }, f)
+});
 
 /* ===================== Academy missions: stages 0–3 =====================
    Linux, servers & SSH, networking, containers. Every task is checked against the world's state
@@ -7262,6 +7787,154 @@ M({
   quiz: { q: "Why are OIDC credentials safer than access keys stored as secrets?", a: /expire|short|nothing to (leak|steal)|no (long|static|secret)|rotate|temporary|hour/i, why: "There's no long-lived secret to leak, and each token expires quickly and only works for the repo and branch you trust." },
   hints: ["`aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com --thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1`.", "`trust.json`: Principal `Federated` = the provider's ARN, Action `sts:AssumeRoleWithWebIdentity`, Condition StringEquals on `token.actions.githubusercontent.com:aud` (sts.amazonaws.com) and `:sub` (repo:you/catshop:ref:refs/heads/main). Then `aws iam create-role --role-name catshop-gha --assume-role-policy-document file://trust.json`.", "`s3-put.json` allows `s3:PutObject` on `arn:aws:s3:::catshop-assets/*`. `create-policy` it, then `attach-role-policy`.", "In assets.yml: `permissions: id-token: write` and `role-to-assume: arn:aws:iam::123456789012:role/catshop-gha`. `gh secret delete AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, ship it (PR if main is protected), `gh run watch`."],
   solution: ["cd ~/infra/oidc", "aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com --thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1", "nano trust.json", { edit: "/home/dev/infra/oidc/trust.json", text: TRUST }, "aws iam create-role --role-name catshop-gha --assume-role-policy-document file://trust.json", "nano s3-put.json", { edit: "/home/dev/infra/oidc/s3-put.json", text: S3_PUT }, "aws iam create-policy --policy-name catshop-assets-put --policy-document file://s3-put.json", "aws iam attach-role-policy --role-name catshop-gha --policy-arn arn:aws:iam::123456789012:policy/catshop-assets-put", "cd ~/catshop", "git switch main", "git pull", "git switch -c oidc-assets", "nano .github/workflows/assets.yml", { edit: REPO + "/.github/workflows/assets.yml", text: ASSETS_OIDC }, "git commit -am 'Use GitHub OIDC for S3 uploads'", "git push -u origin oidc-assets", "gh pr create --fill", "gh pr checks --watch", "gh secret delete AWS_ACCESS_KEY_ID", "gh secret delete AWS_SECRET_ACCESS_KEY", "gh pr merge --squash --delete-branch", "gh run list", "gh run watch", { answer: "they expire quickly and there's no long-lived secret to leak" }]
+});
+
+/* ===================== Academy missions: stage 8 (Kubernetes) and EKS ===================== */
+const KIND_CFG = "kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n  - role: control-plane\n    extraPortMappings:\n      - containerPort: 80\n        hostPort: 80\n  - role: worker\n  - role: worker\n";
+const k8sDeploy = (image, extra = "", replicas = 3) => `apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: catshop\n  labels:\n    app: catshop\nspec:\n  replicas: ${replicas}\n  selector:\n    matchLabels:\n      app: catshop\n  template:\n    metadata:\n      labels:\n        app: catshop\n    spec:\n      containers:\n        - name: catshop\n          image: ${image}\n          ports:\n            - containerPort: 3000\n${extra}`;
+const PROBES = (path = "/health") => `          readinessProbe:\n            httpGet:\n              path: ${path}\n              port: 3000\n            periodSeconds: 5\n          livenessProbe:\n            httpGet:\n              path: /health\n              port: 3000\n            initialDelaySeconds: 10\n            periodSeconds: 10\n`;
+const READY_ONLY = path => `          readinessProbe:\n            httpGet:\n              path: ${path}\n              port: 3000\n            periodSeconds: 5\n`;
+const K8S_SVC = "apiVersion: v1\nkind: Service\nmetadata:\n  name: catshop\nspec:\n  selector:\n    app: catshop\n  ports:\n    - port: 80\n      targetPort: 3000\n";
+const K8S_ING = "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: catshop\nspec:\n  ingressClassName: nginx\n  rules:\n    - host: catshop.local\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: catshop\n                port:\n                  number: 80\n";
+const ENV_SECRET = "          env:\n            - name: DATABASE_URL\n              valueFrom:\n                secretKeyRef:\n                  name: catshop-db\n                  key: DATABASE_URL\n            - name: GREETING\n              valueFrom:\n                configMapKeyRef:\n                  name: catshop-settings\n                  key: GREETING\n";
+const ENV_FROM_CM = "          envFrom:\n            - configMapRef:\n                name: catshop-config\n";
+const KD = "/home/dev/catshop/k8s";
+const KC = w => w.k8s && w.k8s.clusters.catshop;
+const pods = (c, ns = "default", pred = () => true) => c ? K.list(c, "Pod", ns).filter(pred) : [];
+const readyPods = (c, img, ns) => pods(c, ns, p => K.ready(p) && (!img || p.spec.containers[0].image === img));
+const deploy = (c, name = "catshop", ns = "default") => c && K.get(c, "Deployment", ns, name);
+E.localImage = (w, tag, version) => { const lap = w.hosts.laptop; if (Sim.docker.findImage(lap.docker, tag)) return; E.dockerfile(w, Sim.DOCKERFILE_2); const x = Sim.ctx(w, { host: "laptop", user: "dev", cwd: REPO, env: { HOME: "/home/dev" } }); const cache = lap.docker.cache; Sim.docker.build(x, ".", { tags: [tag], args: version ? { APP_VERSION: version } : {} }); lap.docker.cache = cache; };
+E.kind = (w, o = {}) => {
+  Sim.ensure.home(w); E.localImage(w, "catshop:1.1", "1.1"); FS.mkdir(w.hosts.laptop, KD, { o: "dev" });
+  let c = KC(w); const x = Sim.ctx(w, { host: "laptop", user: "dev", cwd: "/home/dev", env: { HOME: "/home/dev" } });
+  if (!c) { FS.write(w.hosts.laptop, "/home/dev/kind.yaml", KIND_CFG, { o: "dev" }); Sim.cmds.kind(x, ["create", "cluster", "--name", "catshop", "--config", "/home/dev/kind.yaml"]); c = KC(w); }
+  K.ensure(w).ctx = "kind-catshop";
+  if (!c.images["catshop:1.1"]) Sim.cmds.kind(x, ["load", "docker-image", "catshop:1.1", "--name", "catshop"]);
+  if (o.app) { const cur = deploy(c); if (!cur || o.force) { for (const doc of Parse.yaml(o.app).docs) K.applyObj(w, c, doc, "default"); } if (!K.get(c, "Service", "default", "catshop")) K.applyObj(w, c, Parse.yaml(K8S_SVC).value, "default"); for (let i = 0; i < 12; i++) Sim.tick(w, 1); }
+  return c;
+};
+M({
+  id: "s8-cluster", stage: 8, icon: "☸️", title: "Your first cluster", xp: 140,
+  story: "Kubernetes runs your containers across many machines and keeps them running. Start a 3-node cluster on your laptop with kind, run three CatShop pods, and put a Service in front of them.",
+  why: "Pods, Deployments and Services are the core of Kubernetes. A Deployment keeps N copies running; a Service gives them one stable address.",
+  setup(w) { Sim.ensure.home(w); E.localImage(w, "catshop:1.1", "1.1"); FS.mkdir(w.hosts.laptop, KD, { o: "dev" }); return "The image `catshop:1.1` is built on your laptop. Manifests go in `~/catshop/k8s`."; },
+  tasks: [
+    { id: "cluster", text: "Create a kind cluster called `catshop` with 1 control-plane and 2 workers (a config file)", check: w => !!KC(w) && KC(w).nodes.length >= 3 },
+    { id: "load", text: "Load your image into the cluster: `kind load docker-image catshop:1.1 --name catshop`", check: w => !!KC(w) && !!KC(w).images["catshop:1.1"] },
+    { id: "deploy", text: "Apply a Deployment with 3 replicas of `catshop:1.1`: all 3 pods Running and Ready", check: w => readyPods(KC(w), "catshop:1.1").length >= 3 },
+    { id: "spread", text: "See which nodes the pods landed on: `kubectl get pods -o wide`", check: (w, H) => H.out(/kubectl get (po|pods?)\b.*-o wide/, /catshop-worker/) },
+    { id: "svc", text: "Add a Service and reach it: `kubectl port-forward svc/catshop 8888:80`, then curl it", check: (w, H) => H.out(/curl\b.*(localhost|127\.0\.0\.1):8888/, /"status":"ok"/) }
+  ],
+  quiz: { q: "You delete a pod that belongs to a Deployment. What happens next?", a: /new|recreat|replac|another|back|restart/i, why: "The ReplicaSet notices it has 2 instead of 3 and creates a new pod. That's self-healing." },
+  hints: ["`kind.yaml`: `kind: Cluster`, `apiVersion: kind.x-k8s.io/v1alpha4`, and `nodes:` with one `control-plane` and two `worker`s. Add `extraPortMappings` (containerPort 80, hostPort 80) on the control-plane for later. Then `kind create cluster --name catshop --config kind.yaml`.", "`kubectl get nodes`. Then `kind load docker-image catshop:1.1 --name catshop`: kind nodes can't see your laptop's images otherwise.", "`k8s/deployment.yaml`: apiVersion apps/v1, kind Deployment, `replicas: 3`, `selector.matchLabels` that match the pod template's labels, one container with `image: catshop:1.1` and containerPort 3000. `kubectl apply -f k8s/`, then `kubectl get pods -w`.", "`k8s/service.yaml`: selector `app: catshop`, port 80 → targetPort 3000. Then `kubectl port-forward svc/catshop 8888:80` and `curl localhost:8888/health`."],
+  solution: ["nano kind.yaml", { edit: "/home/dev/kind.yaml", text: KIND_CFG }, "kind create cluster --name catshop --config kind.yaml", "kubectl get nodes", "kind load docker-image catshop:1.1 --name catshop", "cd catshop", "nano k8s/deployment.yaml", { edit: KD + "/deployment.yaml", text: k8sDeploy("catshop:1.1") }, "nano k8s/service.yaml", { edit: KD + "/service.yaml", text: K8S_SVC }, "kubectl apply -f k8s/", "sleep 10", "kubectl get pods -o wide", "kubectl get svc,endpoints", "kubectl port-forward svc/catshop 8888:80", "curl -s localhost:8888/health", { answer: "the Deployment's ReplicaSet creates a new one" }]
+});
+M({
+  id: "s8-probes", stage: 8, icon: "🩺", title: "Probes, scaling and self-healing", xp: 140,
+  story: "A teammate added health probes to CatShop's Deployment, and now no pod ever becomes Ready, so the Service has no endpoints. Find out why, fix it, then scale up and watch Kubernetes heal a deleted pod.",
+  why: "Readiness decides who gets traffic; liveness decides who gets restarted. Wrong probes take an app down just as surely as a bug.",
+  setup(w) { const c = E.kind(w, { app: k8sDeploy("catshop:1.1", READY_ONLY("/ready")), force: true }); FS.write(w.hosts.laptop, KD + "/deployment.yaml", k8sDeploy("catshop:1.1", READY_ONLY("/ready")), { o: "dev" }); if (!FS.read(w.hosts.laptop, KD + "/service.yaml")) FS.write(w.hosts.laptop, KD + "/service.yaml", K8S_SVC, { o: "dev" }); return "The Deployment in `~/catshop/k8s/deployment.yaml` has a readiness probe. Pods are 0/1 Ready."; },
+  tasks: [
+    { id: "why", text: "Find out why pods aren't Ready (`kubectl describe pod ...`): read the Events", check: (w, H) => H.out(/kubectl describe (po|pods?)\b/, /Readiness probe failed/) },
+    { id: "fix", text: "Point the readiness probe at `/health`, add a liveness probe, and apply: 3/3 Ready", check: w => { const d = deploy(KC(w)); const ct = d && d.spec.template.spec.containers[0]; return !!ct && ct.readinessProbe && ct.readinessProbe.httpGet.path === "/health" && !!ct.livenessProbe && readyPods(KC(w)).length >= 3; } },
+    { id: "ep", text: "Check the Service has endpoints now (`kubectl get endpoints catshop`)", check: (w, H) => H.out(/kubectl get (ep|endpoints)/, /10\.244\./) },
+    { id: "scale", text: "Scale to 5 replicas", check: w => { const d = deploy(KC(w)); return !!d && d.spec.replicas === 5 && readyPods(KC(w)).length >= 5; } },
+    { id: "heal", text: "Delete one pod and watch a replacement appear", check: (w, H) => H.ran(/kubectl delete (po|pods?)\b/) && readyPods(KC(w)).length >= 5 }
+  ],
+  quiz: { q: "Which probe decides whether a pod receives traffic from a Service?", a: /readiness/i, why: "Readiness gates traffic. Liveness only decides whether to restart the container." },
+  hints: ["`kubectl get pods` shows 0/1 READY. `kubectl describe pod <name>` (Tab completes nothing here, so copy a name) and look at the Events at the bottom.", "The app serves `/health`, not `/ready`. Edit `k8s/deployment.yaml`: readinessProbe path `/health`, and add a livenessProbe on `/health` port 3000. `kubectl apply -f k8s/deployment.yaml`.", "`kubectl get endpoints catshop`, then `kubectl scale deployment catshop --replicas=5`.", "`kubectl delete pod <one of them>`, then `kubectl get pods` a few times."],
+  solution: ["cd catshop", "kubectl get pods", "kubectl describe pods", "kubectl get endpoints catshop", "nano k8s/deployment.yaml", { edit: KD + "/deployment.yaml", text: k8sDeploy("catshop:1.1", PROBES()) }, "kubectl apply -f k8s/deployment.yaml", "kubectl rollout status deployment/catshop", "kubectl get endpoints catshop", "kubectl scale deployment catshop --replicas=5", "sleep 10", "kubectl delete pod $(kubectl get pods -o jsonpath='{.items[0].metadata.name}')", "sleep 10", "kubectl get pods", { answer: "the readiness probe" }]
+});
+M({
+  id: "s8-debug", stage: 8, icon: "🔍", title: "Rolling updates and debugging", xp: 160,
+  story: "Ship new versions safely. First a typo in the image tag: ImagePullBackOff. Then a typo in config: CrashLoopBackOff. Debug both and roll back, then do a clean rolling update to 1.2.",
+  why: "These two failures are most of what you'll see on-call in Kubernetes. Rolling updates keep the old pods serving while the new ones prove themselves, so a bad release doesn't take you down.",
+  setup(w) { const c = E.kind(w, { app: k8sDeploy("catshop:1.1", PROBES()), force: !deploy(KC(w)) || !deploy(KC(w)).spec.template.spec.containers[0].readinessProbe || deploy(KC(w)).spec.template.spec.containers[0].readinessProbe.httpGet.path !== "/health" }); FS.write(w.hosts.laptop, KD + "/deployment.yaml", k8sDeploy("catshop:1.1", PROBES()), { o: "dev" }); E.localImage(w, "catshop:1.2", "1.2"); const d = deploy(c); d.spec.replicas = 3; return "CatShop 1.1 runs with 3 healthy pods. `catshop:1.2` is built on your laptop."; },
+  tasks: [
+    { id: "pull", text: "Set the image to `catshop:9.9` (a typo) and see the new pod stuck in ImagePullBackOff, while the old pods keep serving", check: (w, H) => H.out(/kubectl get (po|pods?)/, /ImagePullBackOff|ErrImagePull/) },
+    { id: "undo", text: "Read why with `kubectl describe`, then `kubectl rollout undo`", check: (w, H) => H.ran(/kubectl rollout undo/) && H.out(/kubectl describe/, /Failed to pull image/) },
+    { id: "crash", text: "Add a ConfigMap with a broken `DATABASE_URL` and use it: the new pod crash-loops", check: (w, H) => H.out(/kubectl get (po|pods?)/, /CrashLoopBackOff|Error/) },
+    { id: "logs", text: "Find the cause with `kubectl logs --previous`", check: (w, H) => H.out(/kubectl logs\b.*(--previous|-p\b)/, /Invalid URL/) },
+    { id: "fixcfg", text: "Fix the ConfigMap and `kubectl rollout restart`: all pods Ready", check: w => { const c = KC(w), cm = c && K.get(c, "ConfigMap", "default", "catshop-config"); return !!cm && /^postgres(ql)?:\/\//.test(cm.data.DATABASE_URL || "") && readyPods(c).length >= 3 && !pods(c).some(p => p.status.restarts && !K.ready(p)); } },
+    { id: "roll", text: "Roll out `catshop:1.2` cleanly (`kind load`, `set image`, `rollout status`) and check `rollout history`", check: (w, H) => readyPods(KC(w), "catshop:1.2").length >= 3 && H.out(/kubectl rollout status/, /successfully rolled out/) && H.ran(/kubectl rollout history/) }
+  ],
+  quiz: { q: "What does `kubectl rollout undo deployment/catshop` do?", a: /previous|revision|back|last|old/i, why: "It puts the Deployment's pod template back to the previous revision, and a normal rolling update takes it from there." },
+  hints: ["`kubectl set image deployment/catshop catshop=catshop:9.9`, then `kubectl get pods` a few times. The old pods stay Ready: that's the rolling update protecting you.", "`kubectl describe pods` shows the pull error. `kubectl rollout undo deployment/catshop` goes back.", "`kubectl create configmap catshop-config --from-literal=DATABASE_URL=postgress://db:5432/catshop` (note the typo), add `envFrom: - configMapRef: name: catshop-config` to the container, apply, and watch. Then `kubectl logs <crashing pod> --previous` (or `kubectl logs deployment/catshop --previous`).", "`kubectl delete configmap catshop-config`, create it again with `postgres://catshop:meow@db:5432/catshop`, `kubectl rollout restart deployment/catshop`. Finally `kind load docker-image catshop:1.2 --name catshop`, `kubectl set image deployment/catshop catshop=catshop:1.2`, `kubectl rollout status deployment/catshop`, `kubectl rollout history deployment/catshop`."],
+  solution: ["cd catshop", "kubectl set image deployment/catshop catshop=catshop:9.9", "sleep 6", "kubectl get pods", "kubectl describe pods", "kubectl rollout undo deployment/catshop", "kubectl rollout status deployment/catshop", "kubectl create configmap catshop-config --from-literal=DATABASE_URL=postgress://db:5432/catshop", "nano k8s/deployment.yaml", { edit: KD + "/deployment.yaml", text: k8sDeploy("catshop:1.1", ENV_FROM_CM + PROBES()) }, "kubectl apply -f k8s/deployment.yaml", "sleep 8", "kubectl get pods", "kubectl logs deployment/catshop --previous", "kubectl delete configmap catshop-config", "kubectl create configmap catshop-config --from-literal=DATABASE_URL=postgres://catshop:meow@db:5432/catshop", "kubectl rollout restart deployment/catshop", "kubectl rollout status deployment/catshop", "kind load docker-image catshop:1.2 --name catshop", "kubectl set image deployment/catshop catshop=catshop:1.2", "kubectl rollout status deployment/catshop", "kubectl rollout history deployment/catshop", { answer: "it goes back to the previous revision" }]
+});
+M({
+  id: "s8-config", stage: 8, icon: "🗝️", title: "Secrets, ConfigMaps and Ingress", xp: 140,
+  story: "Give CatShop its database password from a Secret and a greeting from a ConfigMap, then put it on a real hostname with an Ingress controller instead of port-forwarding.",
+  why: "Config and secrets live outside the image, so the same image runs everywhere. Ingress is how HTTP traffic reaches many services through one front door.",
+  setup(w) { E.kind(w, { app: k8sDeploy("catshop:1.1", PROBES()), force: !deploy(KC(w)) }); return "The cluster `catshop` maps your laptop's port 80 to the cluster (kind extraPortMappings)."; },
+  tasks: [
+    { id: "objs", text: "Create a Secret `catshop-db` (DATABASE_URL) and a ConfigMap `catshop-settings` (GREETING)", check: w => { const c = KC(w); return !!K.get(c, "Secret", "default", "catshop-db") && !!(K.get(c, "ConfigMap", "default", "catshop-settings") || { data: {} }).data.GREETING; } },
+    { id: "env", text: "Use them as env vars in the Deployment (`secretKeyRef`, `configMapKeyRef`): pods Ready", check: w => { const c = KC(w); return readyPods(c).some(p => (p.spec.containers[0].env || []).some(e => e.valueFrom && e.valueFrom.secretKeyRef)) && readyPods(c).filter(p => (p.spec.containers[0].env || []).some(e => e.valueFrom)).length >= 3; } },
+    { id: "b64", text: "See how a Secret is stored: read it back with `-o jsonpath` and `base64 -d`", check: (w, H) => H.out(/base64\s+(-d|--decode)/, /postgres:\/\//) },
+    { id: "ingress", text: "Install ingress-nginx with Helm and add an Ingress for `catshop.local`", check: w => { const c = KC(w); return K.ingressReady(c) && K.list(c, "Ingress", "default").some(i => (i.spec.rules || []).some(r => r.host === "catshop.local")); } },
+    { id: "curl", text: "`curl -H 'Host: catshop.local' http://localhost/health` reaches a pod", check: (w, H) => H.out(/curl\b.*catshop\.local/, /"status":"ok"/) }
+  ],
+  quiz: { q: "Are Kubernetes Secrets encrypted by default?", a: /^no|base64|encod|not encrypt|only encod/i, why: "By default they're only base64-encoded. Turn on encryption at rest and limit who can read them with RBAC." },
+  hints: ["`kubectl create secret generic catshop-db --from-literal=DATABASE_URL=postgres://catshop:meow@db:5432/catshop` and `kubectl create configmap catshop-settings --from-literal=GREETING=meow`.", "In the container: `env:` with `valueFrom.secretKeyRef` (name catshop-db, key DATABASE_URL) and `valueFrom.configMapKeyRef` (catshop-settings, GREETING). Apply it.", "`kubectl get secret catshop-db -o jsonpath='{.data.DATABASE_URL}' | base64 -d`", "`helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx`, `helm install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace`, then apply an Ingress (host catshop.local → service catshop port 80) and curl with a Host header."],
+  solution: ["cd catshop", "kubectl create secret generic catshop-db --from-literal=DATABASE_URL=postgres://catshop:meow@db:5432/catshop", "kubectl create configmap catshop-settings --from-literal=GREETING=meow", "kubectl get configmap catshop-settings -o yaml", "kubectl get secret catshop-db -o jsonpath='{.data.DATABASE_URL}' | base64 -d", "nano k8s/deployment.yaml", { edit: KD + "/deployment.yaml", text: k8sDeploy("catshop:1.1", ENV_SECRET + PROBES()) }, "kubectl apply -f k8s/deployment.yaml", "kubectl rollout status deployment/catshop", "helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx", "helm repo update", "helm install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace", "nano k8s/ingress.yaml", { edit: KD + "/ingress.yaml", text: K8S_ING }, "kubectl apply -f k8s/ingress.yaml", "sleep 8", "kubectl get ingress", "curl -s -H 'Host: catshop.local' http://localhost/health", { answer: "no, they're only base64-encoded" }]
+});
+const CHART = { "Chart.yaml": "apiVersion: v2\nname: catshop\ndescription: CatShop on Kubernetes\nversion: 0.1.0\nappVersion: \"1.1\"\n", "values.yaml": "replicaCount: 3\nimage:\n  repository: catshop\n  tag: \"1.1\"\nservice:\n  port: 80\n", "templates/deployment.yaml": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: {{ .Release.Name }}-web\n  labels:\n    app: {{ .Release.Name }}-web\nspec:\n  replicas: {{ .Values.replicaCount }}\n  selector:\n    matchLabels:\n      app: {{ .Release.Name }}-web\n  template:\n    metadata:\n      labels:\n        app: {{ .Release.Name }}-web\n    spec:\n      containers:\n        - name: web\n          image: \"{{ .Values.image.repository }}:{{ .Values.image.tag }}\"\n          ports:\n            - containerPort: 3000\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 3000\n", "templates/service.yaml": "apiVersion: v1\nkind: Service\nmetadata:\n  name: {{ .Release.Name }}-web\nspec:\n  selector:\n    app: {{ .Release.Name }}-web\n  ports:\n    - port: {{ .Values.service.port }}\n      targetPort: 3000\n" };
+const shopPods = (w, img) => pods(KC(w), "default", p => (p.metadata.labels || {}).app === "shop-web" && K.ready(p) && (!img || p.spec.containers[0].image === img));
+M({
+  id: "s8-helm", stage: 8, icon: "⛵", title: "Helm: install, upgrade, roll back", xp: 140,
+  story: "Copy-pasting YAML per environment gets old. Package CatShop as a Helm chart (it's in ~/catshop/chart), install it as release `shop`, upgrade it, break it with a bad value, and roll back by revision number.",
+  why: "Helm gives you templated, versioned releases. Every upgrade is a revision you can roll back to in one command.",
+  setup(w) { E.kind(w); E.localImage(w, "catshop:1.2", "1.2"); const c = KC(w); const x = Sim.ctx(w, { host: "laptop", user: "dev", cwd: "/home/dev", env: { HOME: "/home/dev" } }); if (!c.images["catshop:1.2"]) Sim.cmds.kind(x, ["load", "docker-image", "catshop:1.2", "--name", "catshop"]); for (const [p, t] of Object.entries(CHART)) if (!FS.read(w.hosts.laptop, REPO + "/chart/" + p)) FS.write(w.hosts.laptop, REPO + "/chart/" + p, t, { o: "dev" }); return "The chart is in `~/catshop/chart`. Images catshop:1.1 and 1.2 are loaded into the cluster."; },
+  tasks: [
+    { id: "template", text: "Preview what the chart renders: `helm template shop ./chart`", check: (w, H) => H.out(/helm template/, /kind: Deployment/) },
+    { id: "install", text: "`helm install shop ./chart`: 3 pods of `shop-web` Ready", check: w => !!(KC(w).helm.shop) && shopPods(w).length >= 3 },
+    { id: "up", text: "Upgrade to image tag `1.2` with `--set image.tag=1.2`", check: w => shopPods(w, "catshop:1.2").length >= 3 },
+    { id: "bad", text: "Upgrade with a tag that doesn't exist and watch the new pod fail", check: (w, H) => (KC(w).helm.shop || { revs: [] }).revs.some(r => /oops|nope|9\.9|bad/.test(JSON.stringify(r.values))) && H.out(/kubectl get (po|pods?)/, /ImagePullBackOff|ErrImagePull/) },
+    { id: "back", text: "`helm history shop`, then `helm rollback` to the good revision", check: (w, H) => H.ran(/helm history/) && (KC(w).helm.shop || { revs: [] }).revs.some(r => /Rollback/.test(r.desc)) && shopPods(w, "catshop:1.2").length >= 3 }
+  ],
+  quiz: { q: "What does `helm rollback shop 2` do?", a: /revision 2|version 2|back|previous|earlier/i, why: "It re-applies the manifests from revision 2 as a new revision. The history keeps everything." },
+  hints: ["`cd catshop`, `cat chart/values.yaml`, then `helm template shop ./chart`.", "`helm install shop ./chart`, then `kubectl get pods`.", "`helm upgrade shop ./chart --set image.tag=1.2`, then `helm upgrade shop ./chart --set image.tag=oops` and `kubectl get pods` a few times.", "`helm history shop` lists revisions. `helm rollback shop 2` goes back to the 1.2 one."],
+  solution: ["cd catshop", "cat chart/values.yaml", "helm template shop ./chart", "helm install shop ./chart", "sleep 10", "kubectl get pods", "helm upgrade shop ./chart --set image.tag=1.2", "kubectl rollout status deployment/shop-web", "helm upgrade shop ./chart --set image.tag=oops", "sleep 6", "kubectl get pods", "helm history shop", "helm rollback shop 2", "kubectl rollout status deployment/shop-web", "helm list", { answer: "it redeploys revision 2" }]
+});
+const ARGO_APP = "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: catshop\n  namespace: argocd\nspec:\n  project: default\n  source:\n    repoURL: https://github.com/you/catshop\n    targetRevision: main\n    path: k8s\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: default\n  syncPolicy:\n    automated:\n      prune: true\n      selfHeal: true\n";
+const WF8 = Sim.WF.WF2 + "\n  bump-manifest:\n    needs: build\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@v5\n      - name: Point the manifest at the new image\n        run: |\n          sed -i \"s#image: ghcr.io/you/catshop:.*#image: ghcr.io/you/catshop:${{ github.sha }}#\" k8s/deployment.yaml\n      - name: Commit and push\n        run: git commit -am \"Deploy ${{ github.sha }}\" && git push origin HEAD:main\n";
+const GITOPS_DEPLOY = k8sDeploy("ghcr.io/you/catshop:latest", PROBES());
+const argoApp = w => { const c = KC(w); return c && K.get(c, "Application", "argocd", "catshop"); };
+M({
+  id: "s8-gitops", stage: 8, icon: "🐙", title: "GitOps with Argo CD", xp: 180,
+  story: "No more `kubectl apply` from laptops. Argo CD will watch the `k8s/` folder on main and make the cluster match it. CI builds the image and commits the new tag into the manifest. Done when a push to main reaches the cluster with no kubectl from you.",
+  why: "In GitOps, Git is the single source of truth: every change is reviewed, auditable and revertible, and drift is put back automatically.",
+  setup(w) { E.kind(w); Sim.ensure.home(w); E.repo(w); E.registryImage(w); const gh = w.gh; if (!/trivy/.test(mainWorkflows(w))) E.onMain(w, ".github/workflows/ci.yml", Sim.WF.WF2, "Scan images"); if (/FROM node:22\n/.test(mainFiles(w).Dockerfile || "")) E.onMain(w, "Dockerfile", Sim.DOCKERFILE_2, "Use node:22-alpine"); E.syncLocal(w); const c = KC(w); for (const n of ["catshop", "shop-web"]) { const d = deploy(c, n); if (d) Sim.cmds.kubectl(Sim.ctx(w, Sim.frame(w)), ["delete", "deployment", n]); } E.pkg(w, w.hosts.laptop, "argocd"); FS.write(w.hosts.laptop, "/home/dev/ghcr-token.txt", "ghp_simCatShopReadPackages2026\n", { o: "dev", m: 0o600 }); return "The cluster is empty again. A registry token for pulling images is in `~/ghcr-token.txt`."; },
+  tasks: [
+    { id: "install", text: "Install Argo CD into the `argocd` namespace (the official install manifest)", check: w => K.argoInstalled(KC(w)) },
+    { id: "pull", text: "Let the cluster pull from ghcr.io: a `docker-registry` secret, added to the default service account", check: w => { const c = KC(w); return !!K.get(c, "Secret", "default", "ghcr") && c.pullSecretsSA.includes("ghcr"); } },
+    { id: "repo", text: "Put `k8s/deployment.yaml` + `k8s/service.yaml` on main, and create the Argo CD Application", check: w => !!argoApp(w) && !!mainFiles(w)["k8s/deployment.yaml"] },
+    { id: "synced", text: "Argo CD syncs it: the app is Synced and Healthy (`argocd app get catshop`)", check: (w, H) => H.out(/argocd app get/, /Synced/) && H.out(/argocd app get/, /Healthy/) },
+    { id: "heal", text: "Self-heal: `kubectl scale` it by hand and watch Argo CD put it back", check: (w, H) => H.ran(/kubectl scale/) && (deploy(KC(w)) || { spec: {} }).spec.replicas === 3 },
+    { id: "gitops", text: "Ship a code change through a PR: CI builds it, bumps the manifest, Argo CD deploys it, with no kubectl from you", check: (w, H) => { const gh = w.gh; const pr = gh.prs.filter(p => p.state === "MERGED" && p.merged >= H.t0).pop(); if (!pr) return false; const bot = Object.values(gh.commits).find(c2 => /^Deploy [0-9a-f]{40}/.test(c2.msg) && c2.t >= pr.merged); if (!bot) return false; const sha = bot.msg.slice(7, 47); const d = deploy(KC(w)); return !!d && d.spec.template.spec.containers[0].image === `ghcr.io/you/catshop:${sha}` && readyPods(KC(w), `ghcr.io/you/catshop:${sha}`).length >= 3 && !H.logs().some(l => l.t > pr.merged && /^kubectl (apply|set|edit|patch|rollout|scale|create)/.test(l.cmd)); } }
+  ],
+  quiz: { q: "In GitOps, what is the source of truth for what runs in the cluster?", a: /git|repo/i, why: "The Git repo. The cluster is just made to match it, continuously." },
+  hints: ["`kubectl create namespace argocd`, then `kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml`. `kubectl get pods -n argocd` until Ready.", "`kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)`, then `kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'`.", "Manifests use `image: ghcr.io/you/catshop:latest`. Add a CI job (with `permissions: contents: write`) that `sed`s the new SHA into k8s/deployment.yaml and pushes. Ship it in a PR, then `kubectl apply -f argocd-app.yaml` (repoURL https://github.com/you/catshop, path k8s, automated sync + selfHeal).", "Log in: `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`, `kubectl port-forward svc/argocd-server -n argocd 8443:443`, `argocd login localhost:8443 --username admin --password <pw> --insecure`, `argocd app get catshop`.", "For the final change: edit README.md on a branch, PR, merge, `gh run watch`. Then just watch `argocd app get catshop` and `kubectl get pods`."],
+  solution: ["kubectl create namespace argocd", "kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml", "sleep 8", "kubectl get pods -n argocd", "kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)", "kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'", "cd catshop", "git switch main", "git pull", "git switch -c gitops", "nano k8s/deployment.yaml", { edit: KD + "/deployment.yaml", text: GITOPS_DEPLOY }, "nano k8s/service.yaml", { edit: KD + "/service.yaml", text: K8S_SVC }, "rm -f k8s/ingress.yaml", "nano .github/workflows/ci.yml", { edit: REPO + "/.github/workflows/ci.yml", text: WF8 }, "nano argocd-app.yaml", { edit: REPO + "/argocd-app.yaml", text: ARGO_APP }, "git add k8s .github argocd-app.yaml", "git commit -m 'GitOps: manifests, Argo CD app, CI bumps the image tag'", "git push -u origin gitops", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "kubectl apply -f argocd-app.yaml", "sleep 20", "kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d", "kubectl port-forward svc/argocd-server -n argocd 8443:443", "argocd login localhost:8443 --username admin --password $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d) --insecure", "argocd app get catshop", "kubectl scale deployment catshop --replicas=1", "sleep 8", "kubectl get deployment catshop", "git switch main", "git pull", "git switch -c readme-gitops", "nano README.md", { edit: REPO + "/README.md", text: "# CatShop\nToys your cat will ignore in favour of the box.\n\nDeployed by Argo CD from the k8s/ folder on main.\n" }, "git commit -am 'Explain how CatShop is deployed'", "git push -u origin readme-gitops", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "sleep 24", "argocd app get catshop", "kubectl get pods", { answer: "the Git repository" }]
+});
+
+/* ---------- Stage 10: EKS ---------- */
+const eks = w => w.k8s && w.k8s.clusters["catshop-eks"];
+M({
+  id: "s10-eks", stage: 10, icon: "🌩️", title: "EKS: Kubernetes, managed by AWS", xp: 150,
+  story: "Your kind cluster lives on your laptop. Create a real (well, simulated) EKS cluster with eksctl, deploy CatShop from the registry, expose it through an AWS load balancer, then delete the cluster before it eats your budget.",
+  why: "Managed Kubernetes means AWS runs the control plane for you. Everything you learned with kind works the same; a Service of type LoadBalancer gets a real cloud LB.",
+  setup(w) { E.awsHome(w, "/home/dev/infra/eks"); E.registryImage(w); E.pkg(w, w.hosts.laptop, "eksctl"); FS.write(w.hosts.laptop, "/home/dev/ghcr-token.txt", "ghp_simCatShopReadPackages2026\n", { o: "dev", m: 0o600 }); return "eksctl is installed. Work in `~/infra/eks`."; },
+  tasks: [
+    { id: "create", text: "`eksctl create cluster --name catshop-eks --nodes 2`, then `kubectl get nodes`", check: (w, H) => H.out(/eksctl create cluster/, /is ready/) && H.out(/kubectl get (no|nodes)/, /compute\.internal/) },
+    { id: "deploy", text: "Deploy 2 replicas of `ghcr.io/you/catshop:latest` (with a pull secret)", check: (w, H) => { const c = eks(w); return (c && readyPods(c).length >= 2) || H.out(/kubectl get (po|pods?)/, /Running[\s\S]*Running/); } },
+    { id: "lb", text: "Expose it with `--type=LoadBalancer` and wait for an EXTERNAL-IP hostname", check: (w, H) => H.out(/kubectl get (svc|services?)/, /elb\.sim-aws\.example/) },
+    { id: "curl", text: "Curl the load balancer's hostname", check: (w, H) => H.out(/curl\b.*elb\.sim-aws\.example|curl.*jsonpath/, /"status":"ok"/) },
+    { id: "delete", text: "Delete the cluster with eksctl (it costs money every hour!)", check: (w, H) => H.out(/eksctl create cluster/, /is ready/) && !eks(w) }
+  ],
+  quiz: { q: "In EKS, who runs and patches the Kubernetes control plane?", a: /aws|amazon/i, why: "AWS does. You manage the worker nodes (or let managed node groups / Fargate do that too) and your workloads." },
+  hints: ["`eksctl create cluster --name catshop-eks --region eu-central-1 --nodes 2` writes your kubeconfig too. `kubectl config get-contexts` shows it.", "`kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)` and `kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'`, then `kubectl create deployment catshop --image=ghcr.io/you/catshop:latest --replicas=2 --port=3000`.", "`kubectl expose deployment catshop --type=LoadBalancer --port=80 --target-port=3000`, then `kubectl get svc catshop` until EXTERNAL-IP shows a hostname.", "`curl http://$(kubectl get svc catshop -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/health`, then `eksctl delete cluster --name catshop-eks`."],
+  solution: ["cd ~/infra/eks", "eksctl create cluster --name catshop-eks --region eu-central-1 --nodes 2", "kubectl config get-contexts", "kubectl get nodes", "kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)", "kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'", "kubectl create deployment catshop --image=ghcr.io/you/catshop:latest --replicas=2 --port=3000", "kubectl expose deployment catshop --type=LoadBalancer --port=80 --target-port=3000", "sleep 12", "kubectl get pods", "kubectl get svc catshop", "curl -s http://$(kubectl get svc catshop -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/health", "eksctl delete cluster --name catshop-eks", "kubectl config get-contexts", { answer: "AWS" }]
 });
 
 /* ===================== generic game pieces ===================== */
@@ -12234,6 +12907,27 @@ AcViews.pipeline = A => {
 };
 AcViews.extraNodes = A => { const w = A.w, out = []; if (w.paas && Object.values(w.paas.apps).some(a => a.current)) out.push({ id: "paas", kind: "svc", label: "Pawku (PaaS)", sub: Object.keys(w.paas.apps).filter(n => w.paas.apps[n].current).join(", "), icon: "🐾" }); return out; };
 AcViews.extraEdges = (A, lay) => [["github", "registry", ""], ["github", "paas", ""]].filter(([a, b]) => lay[a] && lay[b]);
+
+/* ---------- Cluster view (Kubernetes) ---------- */
+AcViews.cluster = A => {
+  const w = A.w, k = w.k8s; const names = k ? Object.keys(k.clusters) : [];
+  if (!names.length) return AcViews.empty("No cluster yet. You'll make one in Stage 8 (kind create cluster).");
+  const cur = Sim.k8s.cur(w), c = k.clusters[A.clusterSel] || cur || k.clusters[names[0]];
+  const pick = h("div", { class: "ac-runs" }, names.map(n => h("button", { class: "ac-run" + (k.clusters[n] === c ? " on" : ""), type: "button", onclick: () => { A.clusterSel = n; A.renderViews(); } }, `${k.clusters[n].type === "eks" ? "🌩️" : "☸️"} ${n}${k.clusters[n] === cur ? " (current)" : ""}`)));
+  const st = p => { const s = Sim.k8s.podStatus(p); return Sim.k8s.ready(p) ? "ok" : s === "Running" ? "warn" : /BackOff|Err|Error/.test(s) ? "bad" : "warn"; };
+  const pods = Object.values(c.objs).filter(o => o.kind === "Pod");
+  const nodes = h("div", { class: "ac-nodes" }, c.nodes.map(n => h("div", { class: "ac-knode" + (n.ready ? "" : " down") }, h("div", { class: "ac-knode-h" }, n.role === "control-plane" ? "🧠 " : "🖥️ ", h("b", {}, n.name)),
+    h("div", { class: "ac-pods" }, pods.filter(p => p.spec.nodeName === n.name).map(p => h("span", { class: "ac-pod " + st(p), title: `${p.metadata.namespace}/${p.metadata.name}\n${Sim.k8s.podStatus(p)} · restarts ${p.status.restarts}\n${p.spec.containers[0].image}` }, `${p.metadata.name.replace(/-[a-z0-9]{8,10}-[a-z0-9]{5}$/, "")}${p.status.restarts ? " ↻" + p.status.restarts : ""}`))))));
+  const pending = pods.filter(p => !p.spec.nodeName);
+  const deps = Object.values(c.objs).filter(o => o.kind === "Deployment" && o.metadata.namespace !== "argocd" && o.metadata.namespace !== "ingress-nginx");
+  const apps = Object.values(c.objs).filter(o => o.kind === "Application");
+  return h("div", { class: "ac-cluster" }, pick, nodes,
+    pending.length ? h("p", { class: "ac-bad" }, `Pending (not scheduled): ${pending.map(p => p.metadata.name).join(", ")}`) : null,
+    deps.length ? h("p", {}, h("b", {}, "Deployments: "), deps.map(d => `${d.metadata.name} ${(d.status || {}).readyReplicas || 0}/${d.spec.replicas} ready (${d.spec.template.spec.containers[0].image.replace(/^ghcr\.io\/you\//, "").replace(/:([0-9a-f]{7})[0-9a-f]{33}$/, ":$1")})`).join(" · ")) : null,
+    apps.length ? h("p", {}, h("b", {}, "Argo CD: "), apps.map(o => `${o.metadata.name} ${((o.status || {}).sync || {}).status || "Unknown"} / ${((o.status || {}).health || {}).status || "Missing"}`).join(" · ")) : null,
+    h("p", { class: "ac-legend" }, "Green: Ready · yellow: starting or not Ready · red: crashing or can't pull its image. ↻ = restarts."));
+};
+{ const prevNodes = AcViews.extraNodes; AcViews.extraNodes = A => { const out = prevNodes ? prevNodes(A) : []; const k = A.w.k8s; if (k) for (const c of Object.values(k.clusters)) { const pods = Object.values(c.objs).filter(o => o.kind === "Pod" && o.metadata.namespace === "default"); out.push({ id: "k8s:" + c.name, kind: "svc", label: `${c.type === "eks" ? "EKS" : "kind"}: ${c.name}`, sub: `${c.nodes.length} nodes · ${pods.filter(Sim.k8s.ready).length}/${pods.length} pods ready`, icon: "☸️" }); } if (A.w.aws) for (const lb of Object.values(A.w.aws.lbs)) out.push({ id: "lb:" + lb.name, kind: "svc", label: "ALB " + lb.name, sub: lb.dns_name, icon: "⚖️" }); return out; }; }
 
 /* ===================== level runner ===================== */
 function makeApi(level) {

@@ -142,13 +142,14 @@ Git.push = (x, repo, dir, r) => {
   Object.assign(gh.commits, JSON.parse(JSON.stringify(repo.commits)));
   if (remote === local) { x.print("Everything up-to-date"); return 0; }
   if (remote && !Git.ancestors(gh.commits, local).has(remote) && !force) { x.error(`To ${repo.remote.url}\n ${C.red("! [rejected]")}        ${repo.branch} -> ${branch} (fetch first)\nerror: failed to push some refs to '${repo.remote.url}'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again.`); return 1; }
+  if (x.h.kind === "runner") { const p = (x.h.ghRun || {}).perms; const ok = p && (p === "write-all" || (typeof p === "object" && p.contents === "write")); if (!ok) { x.error(`remote: Permission to ${gh.repo}.git denied to github-actions[bot].\nfatal: unable to access 'https://github.com/${gh.repo}/': The requested URL returned error: 403\n${C.dim("(give the job  permissions: contents: write)")}`); return 128; } }
   const prot = gh.protection[branch];
   if (prot && prot.requirePR && x.h.kind !== "runner" && !(x.h.kind === "runner" && prot.allowBots)) { x.error(`remote: error: GH006: Protected branch update failed for refs/heads/${branch}.\nremote: error: Changes must be made through a pull request.\nTo ${repo.remote.url}\n ${C.red("! [remote rejected]")} ${repo.branch} -> ${branch} (protected branch hook declined)\nerror: failed to push some refs to '${repo.remote.url}'`); return 1; }
   gh.branches[branch] = local; repo.up = repo.up || {}; repo.up[branch] = local;
   x.print(`Enumerating objects: 7, done.\nWriting objects: 100% (4/4), 612 bytes | 612.00 KiB/s, done.\nTo ${repo.remote.url}\n   ${(remote || "0000000").slice(0, 7)}..${local.slice(0, 7)}  ${repo.branch} -> ${branch}`);
   if (!remote && branch !== "main") x.print(`remote:\nremote: Create a pull request for '${branch}' on GitHub by visiting:\nremote:      https://github.com/${gh.repo}/pull/new/${branch}\nremote:`);
   Sim.fx(w, { type: "packet", path: [Sim.mapId(w, x.h), "github"], ok: true, label: "push" });
-  const n = Sim.gha.trigger(w, "push", branch, local);
+  const n = x.h.kind === "runner" ? 0 : Sim.gha.trigger(w, "push", branch, local); // pushes made with GITHUB_TOKEN don't start new runs
   if (n) x.print(C.dim(`(GitHub Actions: ${n} workflow run${n > 1 ? "s" : ""} started. Watch with gh run watch, or the Pipeline tab.)`));
   return 0;
 };
@@ -206,7 +207,7 @@ GHA.runnerHost = w => {
   return h;
 };
 Sim.mapIdBefore = Sim.mapId; Sim.mapId = (w, h) => (h && h.kind === "runner" ? "github" : Sim.mapIdBefore(w, h));
-GHA.permsAllow = (run, scope, level) => { const p = run.perms; if (p == null) return run.def === "write" || level === "read"; if (typeof p === "string") return p === "write-all" || (p === "read-all" && level === "read"); const v = p[scope]; return v === "write" || (level === "read" && v === "read"); };
+GHA.permsAllow = (run, scope, level, job) => { const p = job && job.def && job.def.permissions ? job.def.permissions : run.perms; if (p == null) return run.def === "write" || level === "read"; if (typeof p === "string") return p === "write-all" || (p === "read-all" && level === "read"); const v = p[scope]; return v === "write" || (level === "read" && v === "read"); };
 // one tick: start runnable jobs, advance each running job by one step
 Sim.tickers.push({ name: "actions", run(w) {
   const gh = w.gh; if (!gh) return;
@@ -240,7 +241,7 @@ GHA.startJob = (w, run, j) => {
   const steps = (j.def.steps || []).map((s, i) => ({ i, name: s.name || (s.uses ? `Run ${s.uses}` : `Run ${String(s.run || "").split("\n")[0].slice(0, 50)}`), def: s, status: "queued", conclusion: null, log: [] }));
   j.steps = [{ name: "Set up job", status: "completed", conclusion: "success", log: [`Current runner version: '2.321.0'`, `Runner Image: ubuntu-24.04`, `GITHUB_TOKEN Permissions: ${run.perms ? JSON.stringify(run.perms) : "default (contents: read)"}`, ...(j.env ? [`Environment: ${j.env}`] : [])] }, ...steps];
   j.envVars = { ...run.env, ...(j.def.env || {}) }; j.outputs = {};
-  j.runner = GHA.runnerHost(w); delete w.hosts["gh-runner"];
+  j.runner = GHA.runnerHost(w); delete w.hosts["gh-runner"]; j.runner.ghRun = { perms: j.def.permissions || run.perms };
 };
 GHA.withRunner = (w, j, fn) => { w.hosts["gh-runner"] = j.runner; try { return fn(j.runner); } finally { j.runner = w.hosts["gh-runner"]; delete w.hosts["gh-runner"]; } };
 GHA.stepJob = (w, run, j) => {
@@ -278,7 +279,7 @@ GHA.execStep = (w, run, j, s, h, extra) => {
     case "actions/cache": case "actions/upload-artifact": case "actions/download-artifact": case "docker/setup-buildx-action": case "docker/setup-qemu-action": case "azure/setup-kubectl": case "azure/setup-helm": case "docker/metadata-action": return { ok: true, log: ["done"] };
     case "docker/login-action": {
       const reg = wi.registry || "docker.io";
-      if (reg === "ghcr.io" && wi.password === j.token && !GHA.permsAllow(run, "packages", "write") && !GHA.permsAllow(run, "packages", "read")) return { ok: false, log: ["Logging into ghcr.io...", "Error: Error response from daemon: denied: denied"] };
+      if (reg === "ghcr.io" && wi.password === j.token && !GHA.permsAllow(run, "packages", "write", j) && !GHA.permsAllow(run, "packages", "read", j)) return { ok: false, log: ["Logging into ghcr.io...", "Error: Error response from daemon: denied: denied"] };
       if (!wi.password) return { ok: false, log: ["Error: Username and password required"] };
       h.docker.logins[reg] = wi.username || "you"; return { ok: true, log: [`Logging into ${reg}...`, "Login Succeeded!"] };
     }
@@ -293,7 +294,7 @@ GHA.execStep = (w, run, j, s, h, extra) => {
         const m = Sim.docker.normRef(t).match(/^([\w.-]+\.[\w]+)\/(.+):([^:]+)$/);
         if (!m) return { ok: false, log: [...log, `ERROR: failed to push ${t}: push access denied, repository does not exist or may require authorization`] };
         if (!h.docker.logins[m[1]]) return { ok: false, log: [...log, `ERROR: failed to push ${t}: unexpected status from POST request to https://${m[1]}/v2/${m[2]}/blobs/uploads/: 401 Unauthorized`] };
-        if (m[1] === "ghcr.io" && !GHA.permsAllow(run, "packages", "write")) return { ok: false, log: [...log, `ERROR: failed to push ${t}: denied: installation not allowed to Write organization package`, C.dim("(add  permissions: packages: write  to the workflow or job)")] };
+        if (m[1] === "ghcr.io" && !GHA.permsAllow(run, "packages", "write", j)) return { ok: false, log: [...log, `ERROR: failed to push ${t}: denied: installation not allowed to Write organization package`, C.dim("(add  permissions: packages: write  to the workflow or job)")] };
         Sim.registry.push(w, m[1] + "/" + m[2], m[3], Sim.docker.findImage(h.docker, t)); log.push(`pushed ${t}`);
       }
       return { ok: true, log };
