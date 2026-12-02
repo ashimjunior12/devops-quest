@@ -31,10 +31,10 @@ M({
   why: "Metrics are cheap numbers over time: how many requests, how many errors, how slow. Prometheus + PromQL is the most common way to collect and question them.",
   setup(w) { Sim.ensure.home(w); E.obsTools(w); E.composeStack(w); FS.mkdir(w.hosts.laptop, MONDIR, { o: "dev" }); return "The Compose stack (web + db) runs in ~/catshop. Look at the raw metrics: `curl -s localhost:8080/metrics`."; },
   tasks: [
-    { id: "peek", text: "Look at the raw metrics: `curl localhost:8080/metrics`", check: (w, H) => H.out(/curl\b.*\/metrics/, /http_requests_total/) },
+    { id: "peek", text: "Look at the app's raw metrics", check: (w, H) => H.out(/curl\b.*\/metrics/, /http_requests_total/) },
     { id: "prom", text: "Add Prometheus to compose.yaml with a `prometheus.yml` that scrapes `web:3000` every 5s", check: w => { const c = ctrOf(w, "prometheus"); return !!c && !!c.obs && (c.obs.cfg.scrape_configs || []).some(s => JSON.stringify(s).includes("web:3000")); } },
-    { id: "up", text: "Check the target is up: `promtool query instant http://localhost:9090 'up'`", check: (w, H) => H.out(/promtool query instant.*\bup\b/, /=> 1/) },
-    { id: "load", text: "Put load on the app with `hey` (at least 100 requests)", check: (w, H) => H.out(/^hey\b/, /Status code distribution/) },
+    { id: "up", text: "Check that Prometheus sees the target as up", check: (w, H) => H.out(/promtool query instant.*\bup\b/, /=> 1/) },
+    { id: "load", text: "Put load on the app (at least 100 requests)", check: (w, H) => H.out(/^hey\b/, /Status code distribution/) },
     { id: "rate", text: "Requests per second: `sum(rate(http_requests_total[1m]))`", check: (w, H) => H.out(/promtool query.*rate\(http_requests_total/, /=> (?!0 @)[0-9.]+/) },
     { id: "p95", text: "p95 latency: `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))`", check: (w, H) => H.out(/promtool query.*histogram_quantile/, /=> [0-9.]+/) }
   ],
@@ -49,7 +49,7 @@ M({
   setup(w) { E.monitoring(w, { n: 1 }); return "Prometheus is running. Now add Loki and promtail."; },
   tasks: [
     { id: "run", text: "Add `loki` and `promtail` (with the Docker socket mounted) and bring them up", check: w => !!ctrOf(w, "loki") && !!ctrOf(w, "promtail") },
-    { id: "query", text: "Query the web service's logs: `logcli query '{service=\"web\"}'`", check: (w, H) => H.out(/^logcli query/, /service="web"/) },
+    { id: "query", text: "Query the web service's logs in Loki", check: (w, H) => H.out(/^logcli query/, /service="web"/) },
     { id: "break", text: "Break it: stop the database and send requests to `/api/orders`", check: (w, H) => H.ran(/docker compose stop db/) && H.ran(/(hey|curl)\b.*api\/orders/) },
     { id: "find", text: "Find the failing requests with `| json | status >= 500`", check: (w, H) => H.out(/logcli query.*json.*status\s*>=?\s*500/, /"status":5\d\d/) },
     { id: "fix", text: "Start the database again", check: (w, H) => H.ran(/docker compose (start|up)/) && !!ctrOf(w, "db") }
@@ -65,10 +65,10 @@ M({
   why: "Good alerts are about symptoms users feel (errors, latency), tied to an SLO. Done when an alert tells you about a break before you go looking.",
   setup(w) { E.monitoring(w, { n: 2 }); return "Prometheus, Loki and promtail are running. Add alert rules and Alertmanager."; },
   tasks: [
-    { id: "rule", text: "Write `alerts.yml`: `HighErrorRate` when more than 5% of requests fail, `for: 30s` (check it with `promtool check rules`)", check: w => { const c = ctrOf(w, "prometheus"); return !!c && c.obs.rules.some(r => r.alert === "HighErrorRate"); } },
+    { id: "rule", text: "Write `alerts.yml`: `HighErrorRate` when more than 5% of requests fail for 30s, and check the rules file", check: w => { const c = ctrOf(w, "prometheus"); return !!c && c.obs.rules.some(r => r.alert === "HighErrorRate"); } },
     { id: "am", text: "Run Alertmanager and point Prometheus at it (`rule_files`, `alerting`)", check: w => { const c = ctrOf(w, "prometheus"); return !!ctrOf(w, "alertmanager") && !!c && !!(c.obs.cfg.alerting); } },
     { id: "page", text: "Break it (stop the db, send traffic to /api/orders): the alert fires and pages you", check: (w, H) => (w.pager || []).some(p => p.name === "HighErrorRate" && p.status === "firing" && p.t >= H.t0) },
-    { id: "silence", text: "Acknowledge it: `amtool alert query`, then `amtool silence add` while you work", check: (w, H) => H.ran(/amtool alert/) && H.ran(/amtool silence add/) },
+    { id: "silence", text: "Acknowledge it: list the firing alerts, then silence it while you work", check: (w, H) => H.ran(/amtool alert/) && H.ran(/amtool silence add/) },
     { id: "resolve", text: "Fix the cause and watch the alert resolve", check: w => { const a = promAlert(w, "HighErrorRate"); return !!a && a.firedAt != null && a.state === "inactive" && !!ctrOf(w, "db"); } }
   ],
   quiz: { q: "Your SLO is 99.9% availability over 30 days. How many minutes of error budget is that?", a: /^43(\.2)?\b/, why: "30 days × 24 h × 60 min × 0.1% = 43.2 minutes a month. Spend it on shipping; stop when it's gone." },
@@ -91,7 +91,7 @@ M({
     return page(w, "CatShopOrdersFailing", "gd-disk is answering 500s on /api/toys and /api/orders. Investigate: ssh deploy@gd-disk");
   },
   tasks: [
-    { id: "see", text: "See the symptom yourself: `curl http://gd-disk:3000/api/toys`", check: (w, H) => H.out(/curl\b.*gd-disk/, /ENOSPC|500|no space/) },
+    { id: "see", text: "See the symptom yourself: request `/api/toys` on gd-disk port 3000", check: (w, H) => H.out(/curl\b.*gd-disk/, /ENOSPC|500|no space/) },
     { id: "df", text: "Log in and check the disks", check: (w, H) => H.out(/^(sudo )?df\b/, /100%/) },
     { id: "du", text: "Find what's eating the space (`du`)", check: (w, H) => H.ran(/\bdu\b/, "gd-disk") },
     { id: "free", text: "Free the space for real (careful: a deleted file that's still open keeps using space)", check: w => Sim.diskUsed(w.hosts["gd-disk"]) < w.hosts["gd-disk"].disk.total * 0.9 },
@@ -121,11 +121,11 @@ M({
     return page(w, "SyntheticCheckFailed", "https://tls.catshop.example/health: SSL certificate problem. Server: gd-tls");
   },
   tasks: [
-    { id: "see", text: "Reproduce it: `curl https://tls.catshop.example/health`", check: (w, H) => H.out(/curl\b.*tls\.catshop\.example/, /certificate has expired/) },
-    { id: "dates", text: "Read the certificate's dates with `openssl s_client ... | openssl x509 -noout -dates`", check: (w, H) => H.out(/openssl/, /notAfter=/) },
+    { id: "see", text: "Reproduce it: request `https://tls.catshop.example/health`", check: (w, H) => H.out(/curl\b.*tls\.catshop\.example/, /certificate has expired/) },
+    { id: "dates", text: "Read the certificate's validity dates", check: (w, H) => H.out(/openssl/, /notAfter=/) },
     { id: "renew", text: "On gd-tls, renew it with certbot", check: w => { const c = Sim.pemCert(FS.read(w.hosts["gd-tls"], "/etc/letsencrypt/live/tls.catshop.example/fullchain.pem")); return !!c && c.na > Sim.now(w); } },
     { id: "serve", text: "Make nginx serve the new certificate, and check from your laptop", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*https:\/\/tls\.catshop\.example/.test(l.cmd) && /"status":"ok"/.test(l.out)) },
-    { id: "timer", text: "Find out why auto-renew didn't happen, and turn it back on (`certbot.timer`)", check: w => { const u = w.hosts["gd-tls"].units["certbot.timer"] || {}; return u.enabled && u.active === "active"; } }
+    { id: "timer", text: "Find out why auto-renew didn't happen, and turn it back on", check: w => { const u = w.hosts["gd-tls"].units["certbot.timer"] || {}; return u.enabled && u.active === "active"; } }
   ],
   quiz: { q: "Root cause: why did the certificate expire?", a: /timer|renew|automat|disabled|cron|schedul/i, why: "The renewal timer was disabled, so nothing renewed the 90-day certificate. Monitor expiry dates too: alert at 14 days left." },
   hints: ["`echo | openssl s_client -connect tls.catshop.example:443 -servername tls.catshop.example | openssl x509 -noout -dates`", "`ssh deploy@gd-tls`, `sudo certbot certificates`, then `sudo certbot renew`.", "nginx keeps the old certificate in memory until you `sudo systemctl reload nginx`.", "`systemctl status certbot.timer` says inactive and disabled. `sudo systemctl enable --now certbot.timer`."],
@@ -144,7 +144,7 @@ M({
   },
   tasks: [
     { id: "repro", text: "Re-run the deploy by hand on gd-port and read the error", check: (w, H) => H.out(/docker compose up/, /already allocated|address already in use/) },
-    { id: "who", text: "Find out what's holding port 8080 (`ss -tlnp` or `lsof -i :8080`, with sudo)", check: (w, H) => H.out(/\b(ss|lsof|netstat)\b/, /node|catshop-old/) },
+    { id: "who", text: "Find out which process is holding port 8080", check: (w, H) => H.out(/\b(ss|lsof|netstat)\b/, /node|catshop-old/) },
     { id: "stop", text: "Stop and disable the forgotten service", check: w => { const u = w.hosts["gd-port"].units["catshop-old"] || {}; return u.active !== "active" && !u.enabled; } },
     { id: "deploy", text: "Deploy again, and check the new version answers on :8080 from your laptop", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*gd-port:8080/.test(l.cmd) && /"status":"ok"/.test(l.out) && !/0\.9-legacy/.test(l.out)) }
   ],
@@ -165,9 +165,9 @@ M({
     return page(w, "KubePodCrashLooping", "pods of deployment default/orders are restarting repeatedly (cluster kind-catshop)");
   },
   tasks: [
-    { id: "see", text: "See the crash loop: `kubectl get pods`", check: (w, H) => H.out(/kubectl get (po|pods?)/, /CrashLoopBackOff|Error/) },
-    { id: "logs", text: "Read the crashed container's output: `kubectl logs ... --previous`", check: (w, H) => H.out(/kubectl logs\b.*(--previous|-p\b)/, /ERR_SOCKET_BAD_PORT|options\.port/) },
-    { id: "cfg", text: "Look at the config it's getting (`kubectl get configmap orders-config -o yaml`)", check: (w, H) => H.out(/kubectl (get|describe) (cm|configmap)/, /300O/) },
+    { id: "see", text: "See the crash loop", check: (w, H) => H.out(/kubectl get (po|pods?)/, /CrashLoopBackOff|Error/) },
+    { id: "logs", text: "Read the crashed container's output", check: (w, H) => H.out(/kubectl logs\b.*(--previous|-p\b)/, /ERR_SOCKET_BAD_PORT|options\.port/) },
+    { id: "cfg", text: "Look at the config the pods get (the `orders-config` ConfigMap)", check: (w, H) => H.out(/kubectl (get|describe) (cm|configmap)/, /300O/) },
     { id: "fix", text: "Fix the ConfigMap and restart the rollout: both pods Ready", check: w => { const c = KC(w); const cm = c && K.get(c, "ConfigMap", "default", "orders-config"); return !!cm && cm.data.PORT === "3000" && pods(c, "default", p => (p.metadata.labels || {}).app === "orders" && K.ready(p)).length >= 2; } }
   ],
   quiz: { q: "Root cause in one line?", a: /letter|typo|O instead of 0|port|config|300O/i, why: "PORT was set to \"300O\" (a capital O, not a zero). Validate config in CI, and review config changes like code." },
@@ -212,7 +212,7 @@ M({
   },
   tasks: [
     { id: "see", text: "Confirm the errors: curl a real page on `catshop-prod.pawku.example`", check: (w, H) => H.out(/curl\b.*catshop-prod/, /Internal Server Error|"error"|500/) },
-    { id: "what", text: "Find what changed: `pawku releases --app catshop-prod`", check: (w, H) => H.out(/pawku releases/, /hotfix-7/) },
+    { id: "what", text: "Find what changed (the release history)", check: (w, H) => H.out(/pawku releases/, /hotfix-7/) },
     { id: "rollback", text: "Roll back to the last good release", check: (w, H) => { const a = w.paas.apps["catshop-prod"]; const live = a.releases.find(r => r.v === a.current); return a.releases.some(r => r.rollbackOf && r.t >= H.t0) && !!live && !(live.app && live.app.bug); } },
     { id: "verify", text: "Verify the fix from outside", check: (w, H) => { const a = w.paas.apps["catshop-prod"]; const rb = a.releases.filter(r => r.rollbackOf && r.t >= H.t0).pop(); return !!rb && H.logs().some(l => l.t >= rb.t && /curl\b.*catshop-prod.*api/.test(l.cmd) && /Laser Pointer/.test(l.out)); } }
   ],

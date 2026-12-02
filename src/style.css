@@ -1494,6 +1494,7 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-done{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--a-ok-bg);border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:.9rem}
 .ac-done span{color:var(--a-soft)}
 .ac-done{flex-wrap:wrap}
+.ac-replay{font-size:.85rem;color:var(--a-soft);background:var(--a-subtle);border:1px solid var(--a-line);border-radius:8px;padding:8px 12px;margin:0 0 12px}
 .ac-done-btns{display:flex;gap:6px;flex-wrap:wrap}
 .ac-why{background:var(--a-subtle);border:1px solid var(--a-line);border-radius:8px;padding:8px 12px;font-size:.9rem}
 .ac-why summary{cursor:pointer;font-weight:700;color:var(--a-soft)}
