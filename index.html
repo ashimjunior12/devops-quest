@@ -1514,6 +1514,22 @@ body[data-wide="1"] #app{max-width:1480px}
 .ac-ed-keys{font-size:.78rem;color:var(--ink-soft);font-weight:700}
 .ac-pipe,.ac-cluster{display:grid;gap:10px}
 @media (max-width:900px){.ac-play{grid-template-columns:minmax(0,1fr)} .ac-panel{position:static;max-height:none}}
+.ac-runs{display:flex;gap:6px;flex-wrap:wrap}
+.ac-run{display:flex;gap:6px;align-items:center;border:2px solid var(--ink);border-radius:10px;background:#fff;padding:4px 8px;cursor:pointer;font:700 .85rem var(--font-body)}
+.ac-run.on{background:var(--sun)}
+.ac-run-s{font-size:.72rem;color:var(--ink-soft)}
+.ac-jobs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+.ac-jcol{display:flex;flex-direction:column;gap:8px;position:relative;min-width:190px}
+.ac-jarrow{position:absolute;left:-14px;top:18px;font-weight:800;color:var(--ink-soft)}
+.ac-job{border:2.5px solid var(--ink);border-radius:12px;padding:8px 10px;background:#fff;font-size:.85rem}
+.ac-job.success{background:#effcf0} .ac-job.failure{background:#ffeceb} .ac-job.waiting{background:#fff6d6} .ac-job.skipped{opacity:.6}
+.ac-job-h{font-family:var(--font-display);font-size:.95rem;margin-bottom:4px}
+.ac-env{margin-left:6px;font:700 .72rem var(--font-mono);background:var(--grape);color:#fff;border-radius:6px;padding:0 5px}
+.ac-jsteps{list-style:none;margin:6px 0 0;padding:0;font:600 .76rem var(--font-mono);display:grid;gap:2px}
+.ac-jsteps .failure{color:#c0392b} .ac-jsteps .skipped{color:var(--ink-soft)}
+.ac-log{background:var(--term);color:#e8ebff;border-radius:10px;padding:10px;font-size:.76rem;max-height:220px;overflow:auto;white-space:pre-wrap;margin:0}
+.ac-pipe-info p{margin:4px 0;font-size:.88rem;font-weight:600}
+.ac-bad{color:#c0392b;font-family:var(--font-mono);white-space:pre-wrap}
 
 </style>
 </head>
@@ -1589,7 +1605,7 @@ body[data-wide="1"] #app{max-width:1480px}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-02 17:29</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-02 17:44</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -2597,7 +2613,7 @@ Sim.runCommand = (x, words) => {
   catch (e) { if (e && e.simExit != null) { if (e.msg) x.error(e.msg); return e.simExit; } throw e; }
 };
 // Inside containers/pods only a minimal toolbox exists (like a slim image)
-Sim.ctrCmds = ["ls", "cd", "pwd", "cat", "echo", "env", "printenv", "whoami", "id", "ps", "hostname", "exit", "head", "tail", "grep", "wc", "wget", "curl", "node", "psql", "pg_dump", "sh", "sleep", "true", "false", "df", "clear", "touch", "mkdir", "rm", "export", "history", "submit", "help", "date", "uname", "seq", "sort", "uniq", "cut", "nslookup", "host", "mv", "cp", "find"];
+Sim.ctrCmds = ["caddy", "ls", "cd", "pwd", "cat", "echo", "env", "printenv", "whoami", "id", "ps", "hostname", "exit", "head", "tail", "grep", "wc", "wget", "curl", "node", "psql", "pg_dump", "sh", "sleep", "true", "false", "df", "clear", "touch", "mkdir", "rm", "export", "history", "submit", "help", "date", "uname", "seq", "sort", "uniq", "cut", "nslookup", "host", "mv", "cp", "find"];
 Sim.die = (code, msg) => { const e = new Error(msg || "exit"); e.simExit = code; e.msg = msg; throw e; };
 Sim.runScript = (x, path, args, needExec) => {
   const p = Sim.resolvePath(x.f, path); const n = FS.get(x.h, p);
@@ -3463,6 +3479,11 @@ Object.assign(Sim.cmds, {
     if (r) { const c = FS.read(x.h, Sim.resolvePath(x.f, src)); if (c == null) { x.error(`scp: ${src}: No such file or directory`); return 1; } const hp = Sim.resolvePath({ cwd: dh.users[user].home, env: { HOME: dh.users[user].home } }, r[3] || "."); const to = FS.isDir(dh, hp) ? Sim.norm(hp + "/" + Sim.basename(src)) : hp; FS.write(dh, to, c, { o: user }); x.print(`${Sim.basename(src)}                                  100%  ${c.length}     1.2MB/s   00:00`); Sim.onWrite && Sim.onWrite(x.w, dh, to); }
     else { const hp = Sim.resolvePath({ cwd: dh.users[user].home, env: { HOME: dh.users[user].home } }, l[3]); const c = FS.read(dh, hp); if (c == null) { x.error(`scp: ${l[3]}: No such file or directory`); return 1; } const lp = Sim.resolvePath(x.f, dst); FS.write(x.h, FS.isDir(x.h, lp) ? Sim.norm(lp + "/" + Sim.basename(hp)) : lp, c, { o: x.user }); x.print(`${Sim.basename(hp)}                                  100%  ${c.length}     1.2MB/s   00:00`); }
   },
+  "ssh-keyscan"(x, a) {
+    const [f, ops] = flags(a, "p: t: T:"); let code = 0;
+    for (const name of ops) { const r = Sim.net.resolve(x.w, x.h, name); if (r.err) { x.error(`getaddrinfo ${name}: Name or service not known`); code = 1; continue; } const c = Sim.net.connect(x.w, x.h, r.ip, Number(f.p || 22)); if (c.err || !c.listener || c.listener.kind !== "sshd") { code = 1; continue; } x.error(`# ${name}:${f.p || 22} SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5`); x.print(`${name}${name !== r.ip ? "," + r.ip : ""} ssh-ed25519 ${c.host.hostKey}`); }
+    return code;
+  },
   sshd(x, a) {
     if (!x.root) Sim.die(1, "sshd: must be run as root (try: sudo sshd -t)");
     const c = Sim.sshd.load(x.h);
@@ -3500,7 +3521,8 @@ Sim.ssh = {
   localKeys(x, keyOpt) {
     const home = x.h.users[x.user]?.home || "/root";
     const paths = keyOpt ? [Sim.resolvePath(x.f, keyOpt)] : sshKeyFiles.map(k => `${home}/.ssh/${k}`);
-    return paths.filter(p => FS.get(x.h, p) && FS.get(x.h, p + ".pub")).map(p => ({ path: p, pub: FS.read(x.h, p + ".pub").trim(), mode: FS.get(x.h, p).m }));
+    // real ssh only needs the private key; the sim finds its public half (it may come from a pasted CI secret)
+    return paths.filter(p => FS.read(x.h, p)).map(p => ({ path: p, pub: (FS.read(x.h, p + ".pub") || Sim.keyPubFromPriv(x.w, FS.read(x.h, p)) || "").trim(), mode: FS.get(x.h, p).m })).filter(k => k.pub);
   },
   keyAccepted(dh, user, keys) {
     const u = dh.users[user]; if (!u) return false;
@@ -3545,10 +3567,8 @@ Sim.ssh = {
     if (tooOpen) { x.error(`@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nPermissions 0${(tooOpen.mode & 0o777).toString(8)} for '${tooOpen.path}' are too open.\nIt is required that your private key files are NOT accessible by others.\nThis private key will be ignored.\nLoad key "${tooOpen.path}": bad permissions`); }
     const okKeys = keys.filter(k => !(k.mode & 0o077));
     const allowed = Sim.ssh.allowed(dh, d.user, cfg);
-    if (allowed && /yes/i.test(cfg.pubkeyauthentication) && Sim.ssh.keyAccepted(dh, d.user, okKeys)) {
-      if (d.o.copyKey) { x.print(`\n/usr/bin/ssh-copy-id: WARNING: All keys were skipped because they already exist on the remote system.\n\t\t(if you think this is a mistake, you may want to use -f option)`); return 0; }
-      return Sim.ssh.login(x, d);
-    }
+    if (d.o.copyKey && allowed && Sim.ssh.keyAccepted(dh, d.user, [{ pub: d.o.copyKey }])) { x.print(`\n/usr/bin/ssh-copy-id: WARNING: All keys were skipped because they already exist on the remote system.\n\t\t(if you think this is a mistake, you may want to use -f option)`); return 0; }
+    if (allowed && /yes/i.test(cfg.pubkeyauthentication) && Sim.ssh.keyAccepted(dh, d.user, okKeys)) return Sim.ssh.login(x, d);
     const pwOk = /^yes$/i.test(cfg.passwordauthentication) && !(d.user === "root" && /prohibit-password|without-password/i.test(cfg.permitrootlogin));
     if (pwOk) { x.ask(`${d.user}@${d.hostName}'s password: `, "sshPassword", { ...d, tries: (d.tries || 0) }, { secret: true }); return 0; }
     x.error(`${d.user}@${d.hostName}: Permission denied (publickey).`);
@@ -3638,7 +3658,7 @@ Net.rel = (name, zone) => { name = name.replace(/\.$/, "").toLowerCase(); return
 Net.authoritative = (w, name, type = "A", depth = 0) => {
   const zone = Net.zoneFor(w, name); if (!zone) return { status: "NXDOMAIN", answers: [] };
   const z = w.dns.zones[zone], rel = Net.rel(name, zone);
-  const recs = z.records.filter(r => r.name === rel || (r.name.startsWith("*.") && rel.endsWith(r.name.slice(1))));
+  const recs = z.records.filter(r => r.name === rel || (rel !== "@" && r.name === "*" && !z.records.some(q => q.name === rel)) || (r.name.startsWith("*.") && rel.endsWith(r.name.slice(1))));
   const cname = recs.find(r => r.type === "CNAME");
   if (cname && type !== "CNAME") {
     const target = cname.value.replace(/\.$/, "");
@@ -3692,6 +3712,13 @@ Net.connect = (w, from, ip, port) => {
   }
   const ls = Net.listeners(w, dest).filter(l => l.port === port && (loop || l.addr !== "127.0.0.1"));
   if (!ls.length) return { err: "refused", host: dest, node };
+  // published container ports behave like DNAT: the connection lands on the container's own listener
+  if (ls[0].kind === "docker-proxy" && dest.docker) {
+    const fwd = ls[0].proc.fwd, ctr = Object.values(dest.docker.ctrs).find(c => c.state === "running" && Object.values(c.ips || {}).includes(fwd.ip));
+    const cl = ctr && Net.listeners(w, ctr).find(l => l.port === fwd.port);
+    if (!cl) return { err: "reset", host: dest, node };
+    return { host: ctr, node: { kind: "ctr", host: ctr, id: Sim.mapId(w, ctr) }, listener: cl, via: dest };
+  }
   return { host: dest, node, listener: ls[0] };
 };
 // Public IPs are reachable from anywhere; private ones only inside the same network (VPC / docker network)
@@ -3727,7 +3754,9 @@ Net.request = (w, from, url, o = {}) => {
   const c = Net.connect(w, fh, ip, u.port);
   if (c.err === "timeout") { if (!o.inner) Sim.tick(w, o.maxTime ? Math.round(o.maxTime / 2) : 5); const ms = o.maxTime ? o.maxTime * 1000 + 2 : 10002; V.push(`* Connection timed out after ${ms} milliseconds`); if (c.node && c.node.host) hops.push(Sim.mapId(w, c.node.host)); return fail(28, `curl: (28) Failed to connect to ${u.host} port ${u.port} after ${ms} ms: Timeout was reached`, { timeout: true }); }
   if (c.err === "refused") { hops.push(Sim.mapId(w, c.host)); V.push(`* connect to ${ip} port ${u.port} from ${Net.srcIp(fh, ip)} port ${Sim.int(w, 40000, 60000)} failed: Connection refused`); return fail(7, `curl: (7) Failed to connect to ${u.host} port ${u.port} after 0 ms: Couldn't connect to server`, { refused: true }); }
+  if (c.err === "reset") { hops.push(Sim.mapId(w, c.host)); return fail(56, "curl: (56) Recv failure: Connection reset by peer"); }
   const dest = c.host;
+  if (c.via) hops.push(Sim.mapId(w, c.via));
   if (dest) hops.push(Sim.mapId(w, dest)); else if (c.lb) hops.push(c.lb.id);
   V.push(`* Connected to ${u.host} (${ip}) port ${u.port}`);
   const req = { method: o.method || (o.head ? "HEAD" : "GET"), host: (o.headers && o.headers.host) || u.host, port: u.port, path: u.path, scheme: u.scheme, ip, headers: o.headers || {}, src: Net.srcIp(fh, ip), from: fh, hops, V, body: o.data, inner: o.inner };
@@ -3812,7 +3841,7 @@ Net.handlers.app = (w, h, p, req) => {
   else if (path === "/api/orders") {
     const url = a.env.DATABASE_URL;
     if (!url) r = json(500, { error: "DATABASE_URL is not set" });
-    else { const db = Sim.db && Sim.db.connect(w, h, url); r = db && db.ok ? json(200, { orders: db.db.tables.orders ? db.db.tables.orders.rows.map(rw => ({ id: rw[0], item: rw[1], qty: rw[2] })) : [] }) : json(500, { error: db ? db.err : "database unreachable" }); if (db && !db.ok && Sim.appLog) Sim.appLog(w, h, p, "error", "db connect failed", { err: db ? db.err : "?" }); }
+    else { const db = Sim.db && Sim.db.connect(w, h, url); r = db && db.ok ? (db.db.tables.orders ? json(200, { orders: db.db.tables.orders.rows.map(rw => ({ id: rw[0], item: rw[1], qty: rw[2] })) }) : json(500, { error: 'relation "orders" does not exist' })) : json(500, { error: db ? db.err : "database unreachable" }); if (db && !db.ok && Sim.appLog) Sim.appLog(w, h, p, "error", "db connect failed", { err: db ? db.err : "?" }); }
   }
   else if (path === "/metrics" && (a.metrics || a.version !== "dev")) r = resp(200, Sim.obs ? Sim.obs.metricsText(w, p) : "# no metrics\n", "text/plain; version=0.0.4");
   else r = resp(404, "Not found");
@@ -3960,7 +3989,9 @@ Object.assign(Sim.cmds, {
 /* ---------- Caddy (automatic HTTPS) ---------- */
 Sim.caddy = {
   load(w, h, path = "/etc/caddy/Caddyfile") {
-    const t = FS.read(h, path); if (t == null) return { ok: false, error: `Error: reading config from file: open ${path}: no such file or directory` };
+    let t = FS.read(h, path);
+    if (h.kind === "ctr") { const m = (h.mounts || []).find(mm => mm.bind && (mm.target === path || path.startsWith(mm.target + "/"))); const dh = w.hosts[h.dockerHost]; if (m && dh) { const src = m.target === path ? m.bind : Sim.norm(m.bind + path.slice(m.target.length)); const live = FS.read(dh, src); if (live != null) t = live; } }
+    if (t == null) return { ok: false, error: `Error: reading config from file: open ${path}: no such file or directory` };
     const r = Parse.caddy(t); if (!r.ok) return r;
     const sites = r.value.sites.map(s => {
       const addrs = s.addrs.map(a => { const m = a.match(/^(?:(https?):\/\/)?([^:/]*)(?::(\d+))?$/) || []; return { scheme: m[1] || null, host: m[2] || "", port: m[3] ? Number(m[3]) : null }; });
@@ -3989,13 +4020,14 @@ Sim.caddy = {
       const a = Net.authoritative(w, d, "A"), ips = a.answers.filter(r => r.type === "A").map(r => r.value);
       const tag = `{"level":"error","logger":"tls.obtain","msg":"could not get certificate from issuer","identifier":"${d}","issuer":"acme-v02.api.simencrypt.example-directory","error":"HTTP 400 urn:ietf:params:acme:error:`;
       if (!ips.length) { if (!h.caddy.warned?.[d + "dns"]) Sim.jlog(w, h, "caddy", tag + `dns - DNS problem: NXDOMAIN looking up A for ${d} - check that a DNS record exists for this domain"}`, 3); (h.caddy.warned = h.caddy.warned || {})[d + "dns"] = 1; continue; }
-      if (!ips.includes(h.ip)) { Sim.jlog(w, h, "caddy", tag + `unauthorized - ${ips[0]}: Invalid response from http://${d}/.well-known/acme-challenge/: 404"}`, 3); continue; }
+      const pubIp = h.kind === "ctr" ? (w.hosts[h.dockerHost] || {}).ip : h.ip;
+      if (!ips.includes(pubIp)) { Sim.jlog(w, h, "caddy", tag + `unauthorized - ${ips[0]}: Invalid response from http://${d}/.well-known/acme-challenge/: 404"}`, 3); continue; }
       const ca = { name: "acme-ca", kind: "host", ip: "192.0.2.250", priv: null, procs: [], fs: {}, users: {} };
-      const c = Net.connect(w, ca, h.ip, 80);
+      const c = Net.connect(w, ca, pubIp, 80);
       if (c.err) { Sim.jlog(w, h, "caddy", tag + `connection - ${h.ip}: Fetching http://${d}/.well-known/acme-challenge/: Timeout during connect (likely firewall problem)"}`, 3); continue; }
       h.caddy.certs[d] = Sim.mkCert(w, d); w.ca.issued++;
       Sim.jlog(w, h, "caddy", `{"level":"info","logger":"tls.obtain","msg":"certificate obtained successfully","identifier":"${d}","issuer":"acme-v02.api.simencrypt.example-directory"}`);
-      FS.write(h, `/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.simencrypt.example-directory/${d}/${d}.crt`, Sim.certPem(h.caddy.certs[d]), { o: "caddy" });
+      if (h.kind !== "ctr") FS.write(h, `/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.simencrypt.example-directory/${d}/${d}.crt`, Sim.certPem(h.caddy.certs[d]), { o: "caddy" });
     }
   }
 };
@@ -4040,7 +4072,8 @@ Net.handlers.caddy = (w, h, p, req) => {
 Net.tlsProviders.caddy = (w, h, l, req) => { const cd = h.caddy; if (!cd || req.port === 80) return { plain: true }; const c = cd.certs[req.host]; return c ? { cert: c } : { alert: true }; };
 Sim.tickers.push({ name: "caddy", run(w) {
   if (w.tick % 10) return;
-  for (const h of Object.values(w.hosts)) if (h.caddy && h.units.caddy && h.units.caddy.active === "active") {
+  const all = [...Object.values(w.hosts).filter(h => h.caddy && h.units.caddy && h.units.caddy.active === "active"), ...Object.values(w.hosts).flatMap(h => h.docker ? Object.values(h.docker.ctrs).filter(c => c.caddy && c.state === "running") : [])];
+  for (const h of all) {
     Sim.caddy.obtain(w, h);
     for (const s of h.caddy.sites) if (s.proxy && s.proxy.healthUri) for (const u of s.proxy.upstreams) { const r = Net.request(w, h, `http://${u}${s.proxy.healthUri}`, { inner: true }); const ok = r.ok && r.status < 400; if (h.caddy.health[u] !== ok) Sim.jlog(w, h, "caddy", `{"level":"${ok ? "info" : "warn"}","logger":"http.handlers.reverse_proxy.health_checker.active","msg":"${ok ? "host is up" : "host is down"}","host":"${u}"}`, ok ? 6 : 4); h.caddy.health[u] = ok; }
   }
@@ -4050,7 +4083,7 @@ Object.assign(Sim.cmds, {
     const h = x.h, [f, ops] = flags(a, "c: config: adapter:"); const cfg = f.config || f.c || "/etc/caddy/Caddyfile";
     switch (ops[0]) {
       case "validate": { const m = Sim.caddy.load(x.w, h, cfg); if (!m.ok) { x.error(m.error); return 1; } x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}\nValid configuration`); return 0; }
-      case "reload": { if (!h.units.caddy || h.units.caddy.active !== "active") Sim.die(1, "Error: sending configuration to instance: performing request: Post \"http://localhost:2019/load\": dial tcp [::1]:2019: connect: connection refused"); const r = Sim.reloaders.caddy(x.w, h); if (r.err) { x.error(r.err); return 1; } x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}`); return 0; }
+      case "reload": { if (h.kind === "ctr") { const m = Sim.caddy.load(x.w, h, cfg); if (!m.ok) { x.error(m.error); return 1; } Sim.caddy.apply(x.w, h, m); x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}`); return 0; } if (!h.units.caddy || h.units.caddy.active !== "active") Sim.die(1, "Error: sending configuration to instance: performing request: Post \"http://localhost:2019/load\": dial tcp [::1]:2019: connect: connection refused"); const r = Sim.reloaders.caddy(x.w, h); if (r.err) { x.error(r.err); return 1; } x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}`); return 0; }
       case "fmt": { const t = FS.read(h, cfg); if (t == null) return 1; const out = t.split("\n").map(l => l.trim()).reduce((acc, l) => { if (l.startsWith("}")) acc.d--; acc.lines.push(l ? "\t".repeat(Math.max(0, acc.d)) + l : ""); if (l.endsWith("{")) acc.d++; return acc; }, { d: 0, lines: [] }).lines.join("\n"); if (f.overwrite) { FS.write(h, cfg, out); return 0; } x.print(out); return 0; }
       case "version": x.print("v2.8.4 h1:q3pe0wpBj1OcHFZ3n/1nl4V4bxBrYoSoab7rL9BMYNk="); return 0;
       default: x.print("Caddy is an extensible server platform.\n\nusage:\n  caddy <command> [<args...>]\n\ncommands:\n  validate    Tests whether a configuration file is valid\n  reload      Changes the config of the running Caddy instance\n  fmt         Formats a Caddyfile\n  version     Prints the version"); return 0;
@@ -4062,6 +4095,7 @@ Object.assign(Sim.cmds, {
 Object.assign(Sim.cmds, {
   curl(x, a) {
     const o = { headers: {}, resolve: [] }; let url = null, out = null, wfmt = null, inc = false, verbose = false, silent = false, showErr = false, failFlag = false, follow = false;
+    a = a.flatMap(s => /^-[svkLiIfS4N]{2,}$/.test(s) ? s.slice(1).split("").map(c => "-" + c) : [s]);
     for (let i = 0; i < a.length; i++) {
       const s = a[i];
       if (s === "-v" || s === "--verbose") verbose = true;
@@ -4266,7 +4300,7 @@ Dk.bases = {
   "postgres:16-alpine": { size: 243, distro: "alpine", users: ["root", "postgres"], tools: ["sh", "psql", "pg_dump"], vulns: [0, 1, 3, 5], digest: "a017", kind: "postgres", expose: [5432] },
   postgres: { alias: "postgres:16" },
   "nginx:1.27-alpine": { size: 48, distro: "alpine", users: ["root", "nginx"], tools: ["sh", "wget"], vulns: [0, 0, 2, 4], digest: "a127", kind: "static", expose: [80] }, nginx: { alias: "nginx:1.27-alpine" },
-  "caddy:2": { size: 49, distro: "alpine", users: ["root"], tools: ["sh", "wget"], vulns: [0, 0, 1, 2], digest: "ca02", kind: "static", expose: [80, 443] }
+  "caddy:2": { size: 49, distro: "alpine", users: ["root"], tools: ["sh", "wget", "caddy"], vulns: [0, 0, 1, 2], digest: "ca02", kind: "static", expose: [80, 443] }, caddy: { alias: "caddy:2" }, "caddy:2-alpine": { alias: "caddy:2" }
 };
 Dk.base = ref => { let b = Dk.bases[ref], n = ref; while (b && b.alias) { n = b.alias; b = Dk.bases[n]; } return b ? { ...b, name: n } : null; };
 Dk.init = (w, h) => {
@@ -4493,10 +4527,12 @@ Dk.start = (w, h, c) => {
   if (c.health) { c.health.status = "starting"; c.health.fails = 0; c.health.next = w.tick + Math.max(1, Math.round((c.healthCfg.start || 0) / 2)) + 1; }
   // mounts: named volumes / binds
   for (const m of c.mounts) if (m.vol && !d.vols[m.vol]) d.vols[m.vol] = { name: m.vol, created: w.tick, data: {}, anon: !!m.anon };
+  for (const m of c.mounts) if (m.bind) { const src = Sim.norm(m.bind); if (FS.isDir(h, src)) { const pre = src + "/"; for (const k of Object.keys(h.fs)) if (k.startsWith(pre) && h.fs[k].t === "f") { const to = Sim.norm(m.target + "/" + k.slice(pre.length)); c.fs[to] = { ...h.fs[k] }; let dd = Sim.dirname(to); while (!c.fs[dd]) { c.fs[dd] = { t: "d", m: 0o755, o: "root", g: "root" }; dd = Sim.dirname(dd); } } } else if (FS.read(h, src) != null) { c.fs[m.target] = { ...FS.get(h, src) }; let dd = Sim.dirname(m.target); while (!c.fs[dd]) { c.fs[dd] = { t: "d", m: 0o755, o: "root", g: "root" }; dd = Sim.dirname(dd); } } }
   const main = Dk.mainProc(w, h, c, img);
   if (main.exit) { c.state = "exited"; c.exitCode = main.code; c.finished = w.tick; if (main.logs) Dk.log(w, c, main.logs.join("\n"), "err"); Dk.afterExit(w, h, c); return { ok: true, exited: true }; }
   c.procs.push({ pid: 1, user: c.user, cpu: 0.2, mem: 1, start: w.tick, ...main.proc });
   if (main.logs) Dk.log(w, c, main.logs.join("\n"));
+  if (c.afterStart) { delete c.afterStart; const m = Sim.caddy.load(w, c); if (m.ok) Sim.caddy.apply(w, c, m); }
   h.procs = h.procs.filter(p => p.ctr !== c.id);
   for (const p of c.ports) Sim.spawn(w, h, { user: "root", cmd: `/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port ${p.hp} -container-ip ${c.ip} -container-port ${p.cp}`, kind: "docker-proxy", listen: [{ port: p.hp, addr: p.addr || "0.0.0.0" }], ctr: c.id, fwd: { ip: c.ip, port: p.cp }, mem: 0.1 });
   return { ok: true };
@@ -4504,6 +4540,12 @@ Dk.start = (w, h, c) => {
 Dk.mainProc = (w, h, c, img) => {
   const cmd = c.cmd || [];
   if (img.kind === "postgres" && (!c.cmdOverride)) return Dk.pgStart(w, h, c);
+  if (/^caddy/.test(img.base || "") && !c.cmdOverride) {
+    if (!c.fs["/etc/caddy/Caddyfile"]) c.fs["/etc/caddy/Caddyfile"] = { t: "f", c: ":80 {\n\trespond \"Caddy works!\"\n}\n", m: 0o644, o: "root", g: "root" };
+    const r = Sim.daemons["/usr/bin/caddy"](w, c, { exec: "caddy run --config /etc/caddy/Caddyfile --adapter caddyfile" });
+    if (r.err) return { exit: true, code: 1, logs: [r.err] };
+    c.afterStart = true; return { proc: { ...r.procs[0], user: "root" }, logs: ['{"level":"info","msg":"using config from file","file":"/etc/caddy/Caddyfile"}', '{"level":"info","msg":"serving initial configuration"}'] };
+  }
   if (img.kind === "static") return { proc: { cmd: "nginx: master process nginx -g daemon off;", kind: "static", listen: (img.expose || [80]).map(port => ({ port, addr: "0.0.0.0" })) }, logs: ["/docker-entrypoint.sh: Configuration complete; ready for start up"] };
   const joined = cmd.join(" ");
   if (/sleep (infinity|\d+)/.test(joined) || /tail -f/.test(joined)) return { proc: { cmd: joined } };
@@ -4857,7 +4899,9 @@ Dk.composeFile = (x, fileOpt) => {
 Dk.loadCompose = (x, fileOpt, projOpt) => {
   const f = Dk.composeFile(x, fileOpt);
   if (!f) return { err: "no configuration file provided: not found" };
-  const y = Parse.yaml(f.t); if (!y.ok) return { err: `yaml: line ${y.line}: ${y.error}` };
+  const dotenv0 = {}; (FS.read(x.h, f.dir + "/.env") || "").split("\n").forEach(l => { const m = l.match(/^\s*([\w.]+)\s*=\s*(.*)$/); if (m) dotenv0[m[1]] = m[2]; });
+  const text = f.t.replace(/\$\{(\w+)(?::?-([^}]*))?\}/g, (m, v, def) => x.f.env[v] ?? dotenv0[v] ?? def ?? "");
+  const y = Parse.yaml(text); if (!y.ok) return { err: `yaml: line ${y.line}: ${y.error}` };
   const doc = y.value || {};
   if (!doc.services || typeof doc.services !== "object") return { err: `${Sim.basename(f.p)}: services must be a mapping` };
   const project = projOpt || doc.name || Sim.basename(f.dir).toLowerCase().replace(/[^a-z0-9_-]/g, "");
@@ -5166,6 +5210,553 @@ Sim.obs.series = w => {
   const all = o.pts.slice(-20).flatMap(p => p.ms).sort((a, b) => a - b);
   return { points: pts, p95: all.length ? all[Math.floor(all.length * 0.95) - (all.length > 1 ? 1 : 0)] : null };
 };
+
+/* ===================== Academy simulator: Git, GitHub, Actions, PaaS =====================
+   git works on real snapshots of your files. Pushing to the simulated GitHub runs the workflows you wrote:
+   each job runs on a fresh runner VM, `run:` steps go through the simulated shell, and common `uses:`
+   actions (checkout, docker login/build-push, trivy, ssh, AWS credentials...) are built in.
+   Environments can require approval. "Pawku" is a fictional PaaS with releases and instant rollback. */
+const Git = Sim.git = {};
+Git.repoAt = (h, dir) => { h.repos = h.repos || {}; let d = dir; while (d && d !== "/") { if (h.repos[d]) return { dir: d, r: h.repos[d] }; d = Sim.dirname(d); } return null; };
+Git.ignored = (r, ign, rel) => rel.startsWith(".git/") || rel === ".git" || Sim.docker.ignore(ign, rel);
+Git.tree = (h, dir) => { const pre = dir + "/", ign = FS.read(h, pre + ".gitignore") || ""; const out = {}; for (const k of Object.keys(h.fs)) if (k.startsWith(pre) && h.fs[k].t === "f") { const rel = k.slice(pre.length); if (!Git.ignored(null, ign, rel)) out[rel] = h.fs[k].c; } return out; };
+Git.sha = (w, seed) => [0, 1, 2, 3, 4].map(i => Sim.hash(i + seed + w.tick)).join("");
+Git.head = r => r.branches[r.branch] || null;
+Git.snap = (store, sha) => (sha && store[sha] ? store[sha].files : {});
+Git.ancestors = (store, sha) => { const out = new Set(); while (sha && store[sha] && !out.has(sha)) { out.add(sha); sha = store[sha].parent; } return out; };
+Git.checkoutFiles = (h, dir, from, to) => { for (const p of Object.keys(from)) if (!(p in to)) FS.rm(h, dir + "/" + p); for (const [p, c] of Object.entries(to)) FS.write(h, dir + "/" + p, c, { o: h.fs[dir]?.o || "root" }); };
+Git.commit = (w, r, files, msg, author = "dev") => {
+  const parent = Git.head(r); const sha = Git.sha(w, JSON.stringify(files) + msg + parent);
+  r.commits[sha] = { sha, parent, msg, files: { ...files }, author, t: w.tick };
+  r.branches[r.branch] = sha; return sha;
+};
+Sim.ensureGh = w => {
+  if (!w.gh) w.gh = { owner: "you", name: "catshop", repo: "you/catshop", commits: {}, branches: {}, prs: [], secrets: {}, vars: {}, protection: {}, runs: [], envs: { staging: { reviewers: [] }, production: { reviewers: ["you"] } }, nextRun: 1, nextPr: 1, perms: "read" };
+  return w.gh;
+};
+const WORKFLOW_DIR = ".github/workflows";
+Object.assign(Sim.cmds, {
+  git(x, a) {
+    const h = x.h, w = x.w; const [cmd, ...r] = a;
+    if (!cmd) { x.print("usage: git [--version] <command> [<args>]\n\n   init, clone, add, commit, status, log, diff, switch, branch, push, pull, revert, reset, remote, show"); return 1; }
+    if (cmd === "--version" || cmd === "version") { x.print("git version 2.43.0"); return 0; }
+    if (cmd === "init") { const dir = Sim.resolvePath(x.f, r.filter(s => !s.startsWith("-"))[0] || "."); h.repos = h.repos || {}; if (h.repos[dir]) { x.print(`Reinitialized existing Git repository in ${dir}/.git/`); return 0; } h.repos[dir] = { branch: "main", branches: { main: null }, commits: {}, staged: {}, remote: null }; FS.mkdir(h, dir + "/.git", { o: x.user }); x.print(`Initialized empty Git repository in ${dir}/.git/`); return 0; }
+    if (cmd === "config") { if (r.includes("--list") || r.includes("-l")) x.print("user.name=dev\nuser.email=dev@catshop.example\ninit.defaultbranch=main"); return 0; }
+    if (cmd === "clone") { const url = r.filter(s => !s.startsWith("-"))[0] || ""; const gh = w.gh; if (!gh || !/github\.com[/:]you\/catshop/.test(url)) { x.error(`Cloning into '${Sim.basename(url).replace(/\.git$/, "")}'...\nERROR: Repository not found.\nfatal: Could not read from remote repository.`); return 128; } const dir = Sim.resolvePath(x.f, r.filter(s => !s.startsWith("-"))[1] || "catshop"); if (FS.get(h, dir) && FS.ls(h, dir).length) { x.error(`fatal: destination path '${Sim.basename(dir)}' already exists and is not an empty directory.`); return 128; } h.repos = h.repos || {}; const repo = h.repos[dir] = { branch: "main", branches: { main: gh.branches.main || null }, commits: JSON.parse(JSON.stringify(gh.commits)), staged: {}, remote: { name: "origin", url }, up: { main: gh.branches.main } }; FS.mkdir(h, dir + "/.git", { o: x.user }); Git.checkoutFiles(h, dir, {}, Git.snap(repo.commits, repo.branches.main)); x.print(`Cloning into '${Sim.basename(dir)}'...\nremote: Enumerating objects: ${Object.keys(gh.commits).length * 7}, done.\nReceiving objects: 100%, done.`); return 0; }
+    const found = Git.repoAt(h, x.f.cwd); if (!found) { x.error("fatal: not a git repository (or any of the parent directories): .git"); return 128; }
+    const { dir, r: repo } = found, store = repo.commits;
+    const headFiles = () => Git.snap(store, Git.head(repo));
+    const work = () => Git.tree(h, dir);
+    const changes = () => { const hf = headFiles(), wf = work(), st = repo.staged; const out = { staged: [], unstaged: [], untracked: [] }; const idx = { ...hf, ...st }; for (const k of Object.keys(idx)) if (idx[k] === null) delete idx[k];
+      for (const p of new Set([...Object.keys(hf), ...Object.keys(st)])) { if (p in st && st[p] !== hf[p]) out.staged.push([st[p] === null ? "deleted" : p in hf ? "modified" : "new file", p]); }
+      for (const p of Object.keys(idx)) { if (!(p in wf)) out.unstaged.push(["deleted", p]); else if (wf[p] !== idx[p]) out.unstaged.push(["modified", p]); }
+      for (const p of Object.keys(wf)) if (!(p in idx)) out.untracked.push(p); return out; };
+    const relOf = p => Sim.resolvePath(x.f, p).slice(dir.length + 1);
+    switch (cmd) {
+      case "status": {
+        const c = changes(); const short = r.includes("-s") || r.includes("--short");
+        if (short) { c.staged.forEach(([k, p]) => x.print(`${k[0] === "n" ? "A" : k[0] === "d" ? "D" : "M"}  ${p}`)); c.unstaged.forEach(([k, p]) => x.print(` ${k[0] === "d" ? "D" : "M"} ${p}`)); c.untracked.forEach(p => x.print(`?? ${p}`)); return 0; }
+        x.print(`On branch ${repo.branch}`);
+        if (repo.remote && repo.up && repo.up[repo.branch] !== undefined) { const ahead = [...Git.ancestors(store, Git.head(repo))].filter(s => !Git.ancestors(store, repo.up[repo.branch]).has(s)).length; x.print(ahead ? `Your branch is ahead of 'origin/${repo.branch}' by ${ahead} commit${ahead > 1 ? "s" : ""}.\n  (use "git push" to publish your local commits)` : `Your branch is up to date with 'origin/${repo.branch}'.`); }
+        if (!Git.head(repo)) x.print("\nNo commits yet");
+        if (c.staged.length) x.print("\nChanges to be committed:\n  (use \"git restore --staged <file>...\" to unstage)\n" + c.staged.map(([k, p]) => C.green(`\t${(k + ":").padEnd(12)}${p}`)).join("\n"));
+        if (c.unstaged.length) x.print("\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n" + c.unstaged.map(([k, p]) => C.red(`\t${(k + ":").padEnd(12)}${p}`)).join("\n"));
+        if (c.untracked.length) x.print("\nUntracked files:\n  (use \"git add <file>...\" to include in what will be committed)\n" + c.untracked.map(p => C.red("\t" + p)).join("\n"));
+        if (!c.staged.length && !c.unstaged.length && !c.untracked.length) x.print("nothing to commit, working tree clean");
+        return 0;
+      }
+      case "add": {
+        const wf = work(), hf = headFiles(); const all = r.some(s => s === "." || s === "-A" || s === "--all");
+        const paths = all ? [...new Set([...Object.keys(wf), ...Object.keys(hf), ...Object.keys(repo.staged)])] : r.filter(s => !s.startsWith("-")).flatMap(p => { const rel = relOf(p); return Object.keys({ ...wf, ...hf }).filter(k => k === rel || k.startsWith(rel + "/") || rel === ""); });
+        if (!all && !paths.length && r.length) { x.error(`fatal: pathspec '${r[r.length - 1]}' did not match any files`); return 128; }
+        for (const p of paths) { if (p in wf) repo.staged[p] = wf[p]; else if (p in hf) repo.staged[p] = null; }
+        return 0;
+      }
+      case "restore": { const st = r.includes("--staged"); for (const p of r.filter(s => !s.startsWith("-"))) { const rel = relOf(p); if (st) delete repo.staged[rel]; else if (rel in headFiles()) FS.write(h, dir + "/" + rel, headFiles()[rel]); } return 0; }
+      case "commit": {
+        const [f] = flags(r, "m:"); const msg = f.m;
+        if (f.a) for (const [k, p] of changes().unstaged) repo.staged[p] = k === "deleted" ? null : work()[p];
+        if (!msg) { x.error("Aborting commit due to empty commit message.\n" + C.dim("(use: git commit -m \"what you changed\")")); return 1; }
+        const st = repo.staged; const hf = headFiles(); if (!Object.keys(st).some(p => st[p] !== hf[p])) { x.print(`On branch ${repo.branch}\nnothing to commit, working tree clean`); return 1; }
+        const files = { ...hf }; for (const [p, c] of Object.entries(st)) { if (c === null) delete files[p]; else files[p] = c; }
+        const n = Object.keys(st).length; repo.staged = {};
+        const sha = Git.commit(w, repo, files, msg);
+        x.print(`[${repo.branch}${Object.keys(store).length === 1 ? " (root-commit)" : ""} ${sha.slice(0, 7)}] ${msg}\n ${n} file${n > 1 ? "s" : ""} changed`);
+        return 0;
+      }
+      case "log": {
+        const one = r.includes("--oneline"); const n = Number((r.find(s => /^-\d+$/.test(s)) || "-20").slice(1)) || Number(r[r.indexOf("-n") + 1]) || 20;
+        let sha = Git.head(repo), i = 0; if (!sha) { x.error(`fatal: your current branch '${repo.branch}' does not have any commits yet`); return 128; }
+        const remoteHead = repo.up && repo.up[repo.branch];
+        while (sha && store[sha] && i++ < n) { const c = store[sha]; const deco = [sha === Git.head(repo) ? `HEAD -> ${repo.branch}` : null, sha === remoteHead ? `origin/${repo.branch}` : null].filter(Boolean).join(", "); x.print(one ? `${C.yellow(sha.slice(0, 7))}${deco ? C.yellow(" (") + C.cyan(deco) + C.yellow(")") : ""} ${c.msg}` : `${C.yellow("commit " + sha)}${deco ? " (" + deco + ")" : ""}\nAuthor: ${c.author} <${c.author}@catshop.example>\nDate:   ${Sim.fmtDate(SIM_BASE + c.t * SIM_TICK_MS)}\n\n    ${c.msg}\n`); sha = c.parent; }
+        return 0;
+      }
+      case "show": { const sha = Git.resolve(repo, r[0] || "HEAD"); const c = store[sha]; if (!c) { x.error(`fatal: bad object ${r[0]}`); return 128; } x.print(`${C.yellow("commit " + c.sha)}\nAuthor: ${c.author}\n\n    ${c.msg}\n`); Git.printDiff(x, Git.snap(store, c.parent), c.files); return 0; }
+      case "diff": { const staged = r.includes("--staged") || r.includes("--cached"); const hf = headFiles(); const idx = { ...hf, ...repo.staged }; Git.printDiff(x, staged ? hf : idx, staged ? idx : work(), r.includes("--stat")); return 0; }
+      case "branch": { if (r.length && !r[0].startsWith("-")) { if (repo.branches[r[0]] !== undefined) { x.error(`fatal: a branch named '${r[0]}' already exists`); return 128; } repo.branches[r[0]] = Git.head(repo); return 0; } Object.keys(repo.branches).forEach(b => x.print(b === repo.branch ? C.green("* " + b) : "  " + b)); return 0; }
+      case "switch": case "checkout": {
+        const create = r.includes("-c") || r.includes("-b"); const name = r.filter(s => !s.startsWith("-"))[0];
+        if (!name) { x.error("fatal: missing branch or commit argument"); return 128; }
+        if (create) { if (repo.branches[name] !== undefined) { x.error(`fatal: a branch named '${name}' already exists`); return 128; } repo.branches[name] = Git.head(repo); repo.branch = name; x.print(`Switched to a new branch '${name}'`); return 0; }
+        if (repo.branches[name] === undefined) { const remote = w.gh && w.gh.branches[name]; if (!remote) { x.error(`fatal: invalid reference: ${name}`); return 128; } repo.branches[name] = remote; }
+        const c = changes(); if (c.unstaged.length || c.staged.length) { x.error(`error: Your local changes to the following files would be overwritten by checkout:\n\t${[...c.unstaged, ...c.staged].map(z => z[1]).join("\n\t")}\nPlease commit your changes or stash them before you switch branches.\nAborting`); return 1; }
+        Git.checkoutFiles(h, dir, headFiles(), Git.snap(store, repo.branches[name])); repo.branch = name; x.print(`Switched to branch '${name}'`); return 0;
+      }
+      case "remote": {
+        if (r[0] === "add") { repo.remote = { name: r[1], url: r[2] }; repo.up = repo.up || {}; return 0; }
+        if (r[0] === "-v" || !r.length) { if (repo.remote) x.print(`${repo.remote.name}\t${repo.remote.url} (fetch)\n${repo.remote.name}\t${repo.remote.url} (push)`); return 0; }
+        if (r[0] === "set-url") { repo.remote.url = r[2]; return 0; }
+        return 1;
+      }
+      case "push": return Git.push(x, repo, dir, r);
+      case "pull": case "fetch": {
+        const gh = w.gh; if (!repo.remote || !gh) { x.error("fatal: No configured push destination."); return 128; }
+        Object.assign(store, JSON.parse(JSON.stringify(gh.commits))); repo.up = repo.up || {};
+        for (const b of Object.keys(gh.branches)) repo.up[b] = gh.branches[b];
+        if (cmd === "fetch") return 0;
+        const remote = gh.branches[repo.branch]; const local = Git.head(repo);
+        if (!remote || remote === local) { x.print("Already up to date."); return 0; }
+        if (local && !Git.ancestors(store, remote).has(local)) { x.error("hint: You have divergent branches and need to specify how to reconcile them.\nfatal: Need to specify how to reconcile divergent branches."); return 128; }
+        Git.checkoutFiles(h, dir, headFiles(), Git.snap(store, remote)); repo.branches[repo.branch] = remote;
+        x.print(`Updating ${(local || "0000000").slice(0, 7)}..${remote.slice(0, 7)}\nFast-forward`); return 0;
+      }
+      case "revert": {
+        const sha = Git.resolve(repo, r.filter(s => !s.startsWith("-"))[0]); const c = store[sha]; if (!c) { x.error(`fatal: bad revision '${r[0]}'`); return 128; }
+        const before = Git.snap(store, c.parent), files = { ...headFiles() };
+        for (const p of new Set([...Object.keys(before), ...Object.keys(c.files)])) { if (before[p] === c.files[p]) continue; if (p in before) files[p] = before[p]; else delete files[p]; }
+        Git.checkoutFiles(h, dir, headFiles(), files);
+        const nsha = Git.commit(w, repo, files, `Revert "${c.msg}"`);
+        x.print(`[${repo.branch} ${nsha.slice(0, 7)}] Revert "${c.msg}"\n 1 file changed`); return 0;
+      }
+      case "reset": { const hard = r.includes("--hard"); const sha = Git.resolve(repo, r.filter(s => !s.startsWith("-"))[0] || "HEAD"); if (!store[sha]) { x.error("fatal: ambiguous argument"); return 128; } if (hard) Git.checkoutFiles(h, dir, work(), Git.snap(store, sha)); repo.branches[repo.branch] = sha; repo.staged = {}; x.print(hard ? `HEAD is now at ${sha.slice(0, 7)} ${store[sha].msg}` : ""); return 0; }
+      case "rev-parse": { const sha = Git.resolve(repo, r.filter(s => !s.startsWith("-"))[0] || "HEAD"); x.print(r.includes("--short") ? sha.slice(0, 7) : sha); return 0; }
+      default: x.error(`git: '${cmd}' is not a git command. See 'git --help'.`); return 1;
+    }
+  }
+});
+Git.resolve = (repo, ref) => { if (!ref || ref === "HEAD") return Git.head(repo); const m = ref.match(/^HEAD~(\d+)$/); if (m) { let s = Git.head(repo); for (let i = 0; i < Number(m[1]) && s; i++) s = repo.commits[s].parent; return s; } if (repo.branches[ref]) return repo.branches[ref]; return Object.keys(repo.commits).find(s => s.startsWith(ref)) || null; };
+Git.printDiff = (x, a, b, stat) => {
+  for (const p of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+    if (a[p] === b[p]) continue;
+    const A = (a[p] || "").split("\n"), B = (b[p] || "").split("\n");
+    const del = A.filter(l => !B.includes(l)), add = B.filter(l => !A.includes(l));
+    if (stat) { x.print(` ${p} | ${del.length + add.length} ${C.green("+".repeat(Math.min(20, add.length)))}${C.red("-".repeat(Math.min(20, del.length)))}`); continue; }
+    x.print(C.bold(`diff --git a/${p} b/${p}`) + (p in a ? "" : "\nnew file mode 100644") + `\n--- ${p in a ? "a/" + p : "/dev/null"}\n+++ ${p in b ? "b/" + p : "/dev/null"}\n${C.cyan("@@ @@")}`);
+    del.slice(0, 20).forEach(l => x.print(C.red("-" + l))); add.slice(0, 20).forEach(l => x.print(C.green("+" + l)));
+  }
+};
+Git.push = (x, repo, dir, r) => {
+  const w = x.w; const gh = Sim.ensureGh(w);
+  if (!repo.remote) { x.error("fatal: No configured push destination.\nEither specify the URL from the command-line or configure a remote repository using\n\n    git remote add <name> <url>\n\nand then push using the remote name\n\n    git push <name>"); return 128; }
+  const ops = r.filter(s => !s.startsWith("-")); const force = r.includes("--force") || r.includes("-f");
+  const branch = (ops[1] || repo.branch).replace(/^HEAD:/, "").split(":").pop();
+  const local = repo.branches[repo.branch]; if (!local) { x.error(`error: src refspec ${branch} does not match any\nerror: failed to push some refs to '${repo.remote.url}'`); return 1; }
+  const remote = gh.branches[branch];
+  Object.assign(gh.commits, JSON.parse(JSON.stringify(repo.commits)));
+  if (remote === local) { x.print("Everything up-to-date"); return 0; }
+  if (remote && !Git.ancestors(gh.commits, local).has(remote) && !force) { x.error(`To ${repo.remote.url}\n ${C.red("! [rejected]")}        ${repo.branch} -> ${branch} (fetch first)\nerror: failed to push some refs to '${repo.remote.url}'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again.`); return 1; }
+  const prot = gh.protection[branch];
+  if (prot && prot.requirePR && x.h.kind !== "runner" && !(x.h.kind === "runner" && prot.allowBots)) { x.error(`remote: error: GH006: Protected branch update failed for refs/heads/${branch}.\nremote: error: Changes must be made through a pull request.\nTo ${repo.remote.url}\n ${C.red("! [remote rejected]")} ${repo.branch} -> ${branch} (protected branch hook declined)\nerror: failed to push some refs to '${repo.remote.url}'`); return 1; }
+  gh.branches[branch] = local; repo.up = repo.up || {}; repo.up[branch] = local;
+  x.print(`Enumerating objects: 7, done.\nWriting objects: 100% (4/4), 612 bytes | 612.00 KiB/s, done.\nTo ${repo.remote.url}\n   ${(remote || "0000000").slice(0, 7)}..${local.slice(0, 7)}  ${repo.branch} -> ${branch}`);
+  if (!remote && branch !== "main") x.print(`remote:\nremote: Create a pull request for '${branch}' on GitHub by visiting:\nremote:      https://github.com/${gh.repo}/pull/new/${branch}\nremote:`);
+  Sim.fx(w, { type: "packet", path: [Sim.mapId(w, x.h), "github"], ok: true, label: "push" });
+  const n = Sim.gha.trigger(w, "push", branch, local);
+  if (n) x.print(C.dim(`(GitHub Actions: ${n} workflow run${n > 1 ? "s" : ""} started. Watch with gh run watch, or the Pipeline tab.)`));
+  return 0;
+};
+
+/* ---------- GitHub Actions ---------- */
+const GHA = Sim.gha = {};
+GHA.workflows = files => Object.entries(files).filter(([p]) => p.startsWith(WORKFLOW_DIR + "/") && /\.ya?ml$/.test(p)).map(([p, t]) => { const y = Parse.yaml(t); return { path: p, ok: y.ok, err: y.ok ? null : `${y.error} (line ${y.line})`, doc: y.ok ? y.value || {} : null }; });
+GHA.matches = (doc, event, branch) => {
+  const on = doc.on ?? doc.true; if (!on) return false;
+  const evs = typeof on === "string" ? { [on]: null } : Array.isArray(on) ? Object.fromEntries(on.map(e => [e, null])) : on;
+  if (!(event in evs)) return false;
+  const f = evs[event]; if (!f || !f.branches) return true;
+  return [].concat(f.branches).some(b => b === branch || (b.endsWith("*") && branch.startsWith(b.slice(0, -1))));
+};
+GHA.trigger = (w, event, branch, sha, extra = {}) => {
+  const gh = Sim.ensureGh(w), files = Git.snap(gh.commits, sha); let n = 0;
+  for (const wf of GHA.workflows(files)) {
+    if (!wf.ok) { gh.runs.unshift({ id: gh.nextRun++, name: wf.path.split("/").pop(), path: wf.path, event, branch, sha, status: "completed", conclusion: "failure", jobs: [], t: w.tick, error: `Invalid workflow file: ${wf.path}\n${wf.err}` }); n++; continue; }
+    if (!GHA.matches(wf.doc, event, branch)) continue;
+    const jobs = Object.entries(wf.doc.jobs || {}).map(([id, j]) => ({ id, name: (j && j.name) || id, needs: [].concat((j && j.needs) || []), env: j && j.environment ? (typeof j.environment === "string" ? j.environment : j.environment.name) : null, def: j || {}, status: "queued", conclusion: null, steps: [], log: [] }));
+    gh.runs.unshift({ id: gh.nextRun++, name: wf.doc.name || wf.path.split("/").pop(), path: wf.path, event, branch, sha, status: "queued", conclusion: null, jobs, t: w.tick, perms: wf.doc.permissions || null, env: wf.doc.env || {}, pr: extra.pr || null });
+    n++;
+  }
+  if (gh.runs.length > 30) gh.runs.length = 30;
+  return n;
+};
+GHA.ctxExpr = (run, w, extra = {}) => {
+  const gh = w.gh;
+  return (s, inIf) => String(s).replace(/\$\{\{\s*(.*?)\s*\}\}/g, (m, e) => GHA.evalExpr(e, run, w, extra)).replace(inIf ? /$^/ : /$^/, "");
+};
+GHA.lookup = (path, run, w, extra) => {
+  const gh = w.gh; const ref = run.event === "pull_request" ? `refs/pull/${run.pr}/merge` : `refs/heads/${run.branch}`;
+  const ctx = { github: { sha: run.sha, ref, ref_name: run.branch, repository: gh.repo, repository_owner: gh.owner, event_name: run.event, actor: "you", run_id: String(run.id), run_number: String(run.id), workspace: "/home/runner/work/catshop/catshop", head_ref: run.event === "pull_request" ? run.branch : "", base_ref: run.event === "pull_request" ? "main" : "" }, secrets: { ...gh.secrets, GITHUB_TOKEN: extra.token || "" }, vars: gh.vars, env: extra.env || {}, runner: { os: "Linux", temp: "/home/runner/work/_temp" }, job: { status: "success" }, steps: extra.steps || {}, needs: extra.needs || {} };
+  let o = ctx; for (const k of path.split(".")) { if (o == null) return ""; o = o[k]; }
+  return o == null ? "" : typeof o === "object" ? JSON.stringify(o) : String(o);
+};
+GHA.evalExpr = (e, run, w, extra) => {
+  e = e.trim();
+  const ors = e.split(/\s*\|\|\s*/); if (ors.length > 1) return String(ors.some(p => GHA.truthy(GHA.evalExpr(p, run, w, extra))));
+  const ands = e.split(/\s*&&\s*/); if (ands.length > 1) return String(ands.every(p => GHA.truthy(GHA.evalExpr(p, run, w, extra))));
+  if (e.startsWith("!")) return String(!GHA.truthy(GHA.evalExpr(e.slice(1), run, w, extra)));
+  const cmp = e.match(/^(.+?)\s*(==|!=)\s*(.+)$/); if (cmp) { const a = GHA.evalExpr(cmp[1], run, w, extra), b = GHA.evalExpr(cmp[3], run, w, extra); return String(cmp[2] === "==" ? a === b : a !== b); }
+  if (/^'.*'$/.test(e)) return e.slice(1, -1);
+  if (e === "success()") return String(!extra.failed); if (e === "failure()") return String(!!extra.failed); if (e === "always()") return "true"; if (e === "cancelled()") return "false";
+  const fn = e.match(/^(startsWith|contains|endsWith)\((.+),\s*(.+)\)$/); if (fn) { const a = GHA.evalExpr(fn[2], run, w, extra), b = GHA.evalExpr(fn[3], run, w, extra); return String(fn[1] === "startsWith" ? a.startsWith(b) : fn[1] === "endsWith" ? a.endsWith(b) : a.includes(b)); }
+  if (e === "true" || e === "false") return e;
+  return GHA.lookup(e, run, w, extra);
+};
+GHA.truthy = v => v !== "" && v !== "false" && v !== "0" && v !== "null";
+GHA.runnerHost = w => {
+  const h = Sim.mkHost(w, "gh-runner", { kind: "runner", ip: "192.0.2.100", os: "Ubuntu 24.04 (GitHub-hosted runner)", memMb: 16384, diskGb: 72, cpus: 4 });
+  h.kind = "runner"; Sim.addUser(w, h, "runner", { groups: ["sudo", "docker"] });
+  ["git", "curl", "openssh-client", "dnsutils", "nodejs", "trivy", "awscli", "kubectl", "helm", "gh", "jq", "pawku"].forEach(p => (h.pkgs[p] = true));
+  Sim.docker.init(w, h); FS.mkdir(h, "/home/runner/work/catshop/catshop", { o: "runner" });
+  return h;
+};
+Sim.mapIdBefore = Sim.mapId; Sim.mapId = (w, h) => (h && h.kind === "runner" ? "github" : Sim.mapIdBefore(w, h));
+GHA.permsAllow = (run, scope, level) => { const p = run.perms; if (p == null) return run.def === "write" || level === "read"; if (typeof p === "string") return p === "write-all" || (p === "read-all" && level === "read"); const v = p[scope]; return v === "write" || (level === "read" && v === "read"); };
+// one tick: start runnable jobs, advance each running job by one step
+Sim.tickers.push({ name: "actions", run(w) {
+  const gh = w.gh; if (!gh) return;
+  for (const run of gh.runs) {
+    if (run.status === "completed") continue;
+    if (run.status === "queued") { run.status = "in_progress"; continue; }
+    for (const j of run.jobs) {
+      if (j.status === "queued") {
+        const deps = j.needs.map(n => run.jobs.find(z => z.id === n)).filter(Boolean);
+        if (deps.some(d => d.conclusion && d.conclusion !== "success")) { j.status = "completed"; j.conclusion = "skipped"; continue; }
+        if (deps.some(d => d.status !== "completed")) continue;
+        const ifc = j.def.if; if (ifc && !GHA.truthy(GHA.evalExpr(String(ifc).replace(/^\$\{\{|\}\}$/g, ""), run, w, {}))) { j.status = "completed"; j.conclusion = "skipped"; continue; }
+        const env = j.env && gh.envs[j.env];
+        if (env && env.reviewers && env.reviewers.length && !j.approved) { j.status = "waiting"; run.status = "waiting"; continue; }
+        GHA.startJob(w, run, j); continue;
+      }
+      if (j.status === "waiting" && j.approved) { run.status = "in_progress"; GHA.startJob(w, run, j); continue; }
+      if (j.status === "in_progress") GHA.stepJob(w, run, j);
+    }
+    if (run.jobs.every(j => j.status === "completed") || (run.jobs.length === 0)) {
+      run.status = "completed"; run.conclusion = run.jobs.some(j => j.conclusion === "failure") ? "failure" : "success"; run.done = w.tick;
+      Sim.fx(w, { type: "pipeline", ok: run.conclusion === "success", label: run.name });
+      if (run.pr) { const pr = gh.prs.find(p => p.number === run.pr); if (pr && run.conclusion === "success" && gh.protection.main && gh.protection.main.approvals && !pr.approved) { pr.approved = true; pr.reviews.push({ by: "sam", state: "APPROVED", t: w.tick }); } }
+    } else if (!run.jobs.some(j => j.status === "in_progress" || j.status === "queued") && run.jobs.some(j => j.status === "waiting")) run.status = "waiting";
+  }
+} });
+GHA.startJob = (w, run, j) => {
+  j.status = "in_progress"; j.started = w.tick;
+  j.host = "gh-runner"; delete w.hosts["gh-runner"]; GHA.runnerHost(w); delete w.hosts["gh-runner"]; // fresh VM, kept off the world map
+  j.vm = null; j.token = "ghs_" + Sim.b64(w, 32).replace(/[+/]/g, "x");
+  const steps = (j.def.steps || []).map((s, i) => ({ i, name: s.name || (s.uses ? `Run ${s.uses}` : `Run ${String(s.run || "").split("\n")[0].slice(0, 50)}`), def: s, status: "queued", conclusion: null, log: [] }));
+  j.steps = [{ name: "Set up job", status: "completed", conclusion: "success", log: [`Current runner version: '2.321.0'`, `Runner Image: ubuntu-24.04`, `GITHUB_TOKEN Permissions: ${run.perms ? JSON.stringify(run.perms) : "default (contents: read)"}`, ...(j.env ? [`Environment: ${j.env}`] : [])] }, ...steps];
+  j.envVars = { ...run.env, ...(j.def.env || {}) }; j.outputs = {};
+  j.runner = GHA.runnerHost(w); delete w.hosts["gh-runner"];
+};
+GHA.withRunner = (w, j, fn) => { w.hosts["gh-runner"] = j.runner; try { return fn(j.runner); } finally { j.runner = w.hosts["gh-runner"]; delete w.hosts["gh-runner"]; } };
+GHA.stepJob = (w, run, j) => {
+  const s = j.steps.find(z => z.status === "queued");
+  if (!s) { j.status = "completed"; j.conclusion = j.steps.some(z => z.conclusion === "failure") ? "failure" : "success"; j.finished = w.tick; if (j.env) GHA.deployRecord(w, run, j); return; }
+  const failed = j.steps.some(z => z.conclusion === "failure");
+  const extra = { env: j.envVars, token: j.token, failed, steps: j.outputs };
+  const ifc = s.def.if;
+  const should = ifc ? GHA.truthy(GHA.evalExpr(String(ifc).replace(/^\$\{\{|\}\}$/g, ""), run, w, extra)) : !failed;
+  if (!should) { s.status = "completed"; s.conclusion = "skipped"; return; }
+  s.status = "completed";
+  const r = GHA.withRunner(w, j, h => GHA.execStep(w, run, j, s, h, extra));
+  s.conclusion = r.ok ? "success" : "failure"; s.log.push(...r.log);
+  if (!r.ok) s.log.push(C.red(`Error: Process completed with exit code ${r.code || 1}.`));
+};
+GHA.sub = (s, run, w, extra) => String(s).replace(/\$\{\{\s*(.*?)\s*\}\}/g, (m, e) => GHA.evalExpr(e, run, w, extra));
+GHA.shell = (w, h, j, script, env) => {
+  const f = { host: "gh-runner", user: "runner", cwd: "/home/runner/work/catshop/catshop", env: { HOME: "/home/runner", USER: "runner", PATH: "/usr/bin:/bin", CI: "true", GITHUB_ACTIONS: "true", ...env } };
+  const x = Sim.ctx(w, f); let code = 0;
+  for (const line of String(script).split("\n")) { if (!line.trim() || line.trim().startsWith("#")) continue; x.print(C.cyan("+ " + line.trim())); try { code = Sim.runList(x, Sim.parseLine(line)); } catch (e) { x.error(e.message); code = 2; } if (code !== 0) break; if (w.pending) { w.pending = null; x.error("Error: the step waited for input (CI has no keyboard). Use flags like -y or --auto-approve."); code = 1; break; } }
+  return { ok: code === 0, code, log: Sim.joinOut([...x.outBuf, ...x.errBuf]).split("\n").filter(l => l !== "") };
+};
+GHA.knownActions = /^(actions\/(checkout|setup-node|upload-artifact|download-artifact|cache)|docker\/(login-action|build-push-action|setup-buildx-action|setup-qemu-action|metadata-action)|aquasecurity\/trivy-action|appleboy\/ssh-action|aws-actions\/configure-aws-credentials|azure\/(setup-kubectl|setup-helm)|stefanzweifel\/git-auto-commit-action)@/;
+GHA.execStep = (w, run, j, s, h, extra) => {
+  const d = s.def, env = { ...j.envVars, ...(d.env || {}), GITHUB_SHA: run.sha, GITHUB_REF: GHA.lookup("github.ref", run, w, extra), GITHUB_REPOSITORY: w.gh.repo, GITHUB_REF_NAME: run.branch };
+  for (const k of Object.keys(env)) env[k] = GHA.sub(env[k], run, w, extra);
+  if (d.run) return GHA.shell(w, h, j, GHA.sub(d.run, run, w, extra), env);
+  const uses = String(d.uses || ""), wi = {}; for (const [k, v] of Object.entries(d.with || {})) wi[k] = GHA.sub(v, run, w, extra);
+  if (!GHA.knownActions.test(uses)) return { ok: false, log: [`Error: Unable to resolve action \`${uses}\`, repository or version not found`] };
+  const name = uses.split("@")[0];
+  const ws = "/home/runner/work/catshop/catshop";
+  switch (name) {
+    case "actions/checkout": { const files = Git.snap(w.gh.commits, run.sha); for (const [p, c] of Object.entries(files)) FS.write(h, `${ws}/${p}`, c, { o: "runner" }); h.repos = { [ws]: { branch: run.branch, branches: { [run.branch]: run.sha }, commits: JSON.parse(JSON.stringify(w.gh.commits)), staged: {}, remote: { name: "origin", url: `https://github.com/${w.gh.repo}` }, up: { [run.branch]: run.sha } } }; return { ok: true, log: [`Syncing repository: ${w.gh.repo}`, `HEAD is now at ${run.sha.slice(0, 7)} ${w.gh.commits[run.sha].msg}`] }; }
+    case "actions/setup-node": return { ok: true, log: [`Attempting to download ${wi["node-version"] || "22"}...`, `Found in cache @ /opt/hostedtoolcache/node/22.11.0/x64`, "node: v22.11.0"] };
+    case "actions/cache": case "actions/upload-artifact": case "actions/download-artifact": case "docker/setup-buildx-action": case "docker/setup-qemu-action": case "azure/setup-kubectl": case "azure/setup-helm": case "docker/metadata-action": return { ok: true, log: ["done"] };
+    case "docker/login-action": {
+      const reg = wi.registry || "docker.io";
+      if (reg === "ghcr.io" && wi.password === j.token && !GHA.permsAllow(run, "packages", "write") && !GHA.permsAllow(run, "packages", "read")) return { ok: false, log: ["Logging into ghcr.io...", "Error: Error response from daemon: denied: denied"] };
+      if (!wi.password) return { ok: false, log: ["Error: Username and password required"] };
+      h.docker.logins[reg] = wi.username || "you"; return { ok: true, log: [`Logging into ${reg}...`, "Login Succeeded!"] };
+    }
+    case "docker/build-push-action": {
+      const tags = String(wi.tags || "").split(/[\n,]/).map(t => t.trim()).filter(Boolean);
+      const args = {}; String(wi["build-args"] || "").split("\n").forEach(l => { const i = l.indexOf("="); if (i > 0) args[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+      const x = Sim.ctx(w, { host: "gh-runner", user: "runner", cwd: ws, env: { HOME: "/home/runner" } });
+      const code = Sim.docker.build(x, wi.context || ".", { tags: tags.length ? tags : [], args, file: wi.file });
+      const log = Sim.joinOut([...x.outBuf, ...x.errBuf]).split("\n");
+      if (code) return { ok: false, code, log };
+      if (GHA.truthy(String(wi.push || "false"))) for (const t of tags) {
+        const m = Sim.docker.normRef(t).match(/^([\w.-]+\.[\w]+)\/(.+):([^:]+)$/);
+        if (!m) return { ok: false, log: [...log, `ERROR: failed to push ${t}: push access denied, repository does not exist or may require authorization`] };
+        if (!h.docker.logins[m[1]]) return { ok: false, log: [...log, `ERROR: failed to push ${t}: unexpected status from POST request to https://${m[1]}/v2/${m[2]}/blobs/uploads/: 401 Unauthorized`] };
+        if (m[1] === "ghcr.io" && !GHA.permsAllow(run, "packages", "write")) return { ok: false, log: [...log, `ERROR: failed to push ${t}: denied: installation not allowed to Write organization package`, C.dim("(add  permissions: packages: write  to the workflow or job)")] };
+        Sim.registry.push(w, m[1] + "/" + m[2], m[3], Sim.docker.findImage(h.docker, t)); log.push(`pushed ${t}`);
+      }
+      return { ok: true, log };
+    }
+    case "aquasecurity/trivy-action": {
+      const x = Sim.ctx(w, { host: "gh-runner", user: "runner", cwd: ws, env: {} });
+      const argv = wi["scan-type"] === "config" || wi["scan-type"] === "fs" ? [wi["scan-type"], wi["scan-ref"] || "."] : ["image", wi["image-ref"] || ""];
+      if (wi.severity) argv.push("--severity", wi.severity); if (wi["exit-code"]) argv.push("--exit-code", wi["exit-code"]);
+      const code = Sim.cmds.trivy(x, argv); return { ok: code === 0, code, log: Sim.joinOut([...x.outBuf, ...x.errBuf]).split("\n") };
+    }
+    case "appleboy/ssh-action": {
+      FS.write(h, "/home/runner/.ssh/id_deploy", (wi.key || "").replace(/\n?$/, "\n"), { o: "runner", m: 0o600 });
+      const tmp = FS.read(h, "/home/runner/.ssh/id_deploy"); if (tmp && !FS.get(h, "/home/runner/.ssh/id_deploy.pub")) { const pub = Sim.keyPubFromPriv(w, tmp); if (pub) FS.write(h, "/home/runner/.ssh/id_deploy.pub", pub + "\n", { o: "runner" }); }
+      const script = String(wi.script || "").split("\n").filter(Boolean).join(" && ");
+      return GHA.shell(w, h, j, `ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no ${wi.port ? "-p " + wi.port + " " : ""}${wi.username}@${wi.host} '${script.replace(/'/g, "'\\''")}'`, env);
+    }
+    case "aws-actions/configure-aws-credentials": return Sim.aws && Sim.aws.ghaCreds ? Sim.aws.ghaCreds(w, run, j, h, wi) : { ok: false, log: ["AWS isn't set up in this world yet"] };
+    case "stefanzweifel/git-auto-commit-action": return GHA.shell(w, h, j, `git add -A && git commit -m "${wi.commit_message || "Apply automatic changes"}" && git push origin HEAD:${run.branch}`, env);
+  }
+  return { ok: true, log: [] };
+};
+// private keys in the sim embed a pointer to their public half (so CI can use a pasted secret)
+Sim.keyPubFromPriv = (w, priv) => { for (const h of Object.values(w.hosts)) for (const [k, n] of Object.entries(h.fs)) if (n.t === "f" && n.c && n.c.trim() === String(priv).trim() && h.fs[k + ".pub"]) return h.fs[k + ".pub"].c.trim(); return null; };
+GHA.approveAll = w => { for (const run of (w.gh || { runs: [] }).runs) for (const j of run.jobs) if (j.status === "waiting") j.approved = true; };
+GHA.approve = (w, id) => { const run = w.gh && w.gh.runs.find(r => r.id === Number(id)); if (!run) return false; run.jobs.filter(j => j.status === "waiting").forEach(j => (j.approved = true)); return true; };
+GHA.deployRecord = (w, run, j) => { (w.gh.deployments = w.gh.deployments || []).push({ env: j.env, sha: run.sha, ok: j.conclusion === "success", t: w.tick, run: run.id }); };
+Sim.ui.approve = (w, s) => GHA.approveAll(w);
+// a simple "npm" so tests and installs behave
+Sim.pkgs.pawku = { v: "1.4.2", size: "9.1 MB" };
+Object.assign(Sim.cmds, {
+  npm(x, a) {
+    const cwd = x.f.cwd, pkg = FS.read(x.h, cwd + "/package.json");
+    if (!pkg) { x.error(`npm error code ENOENT\nnpm error syscall open\nnpm error path ${cwd}/package.json\nnpm error enoent Could not read package.json`); return 254; }
+    const sub = a[0];
+    if (sub === "ci") { if (!FS.read(x.h, cwd + "/package-lock.json")) { x.error("npm error code EUSAGE\nnpm error The `npm ci` command can only install with an existing package-lock.json"); return 1; } x.print("\nadded 0 packages, and audited 1 package in 312ms\n\nfound 0 vulnerabilities"); return 0; }
+    if (sub === "install" || sub === "i") { x.print("\nup to date, audited 1 package in 280ms\n\nfound 0 vulnerabilities"); return 0; }
+    if (sub === "test" || sub === "t" || (sub === "run" && a[1] === "test")) {
+      const tests = Object.keys(x.h.fs).filter(k => k.startsWith(cwd + "/test/") && k.endsWith(".js"));
+      const failing = tests.filter(k => /assert\.(ok\(false|fail\()|BUG:test/.test(x.h.fs[k].c)) || (/BUG:test/.test(FS.read(x.h, cwd + "/server.js") || "") ? ["server"] : []);
+      x.print(`\n> catshop@1.0.0 test\n> node --test\n`);
+      tests.forEach(t => x.print(failing.includes(t) ? C.red(`✖ ${Sim.basename(t)} (1.2ms)\n  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value`) : C.green(`✔ ${Sim.basename(t)} (0.6ms)`)));
+      x.print(`ℹ tests ${tests.length}\nℹ pass ${tests.length - failing.length}\nℹ fail ${failing.length}`);
+      return failing.length ? 1 : 0;
+    }
+    if (sub === "start" || (sub === "run" && a[1] === "start")) return Sim.cmds.node(x, ["server.js"]);
+    if (sub === "-v" || sub === "--version") { x.print("10.9.0"); return 0; }
+    x.print(`npm ${sub || ""}: [sim] supported: npm ci, npm install, npm test, npm start`); return sub ? 0 : 1;
+  },
+  node(x, a) {
+    if (a[0] === "-v" || a[0] === "--version") { x.print("v22.11.0"); return 0; }
+    if (a[0] === "--test") return Sim.cmds.npm(x, ["test"]);
+    if (a[0] === "-e") { x.print(C.dim("[sim] node -e isn't simulated")); return 0; }
+    if (!a[0]) { x.print("Welcome to Node.js v22.11.0.\n" + C.dim("[sim] the interactive REPL isn't simulated")); return 0; }
+    const p = Sim.resolvePath(x.f, a[0]); const src = FS.read(x.h, p);
+    if (src == null) { x.error(`node:internal/modules/cjs/loader:1228\n  throw err;\n  ^\n\nError: Cannot find module '${p}'\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1225:15)\n\nNode.js v22.11.0`); return 1; }
+    if (!/createServer|listen\(/.test(src)) return 0;
+    const chk = Sim.apps.check({ bug: /BUG:crash/.test(src) ? "crash" : null }, x.f.env); if (chk.crash) { x.error(chk.crash.join("\n")); return 1; }
+    const proc = Sim.apps.proc(x.w, { name: "catshop", cmd: "node " + a[0], bug: /BUG:500/.test(src) ? "500" : null }, { ...x.f.env }, null);
+    const clash = Net.listeners(x.w, x.h).find(l => l.port === proc.listen[0].port);
+    if (clash) { x.error(`node:events:497\n      throw er; // Unhandled 'error' event\n      ^\n\nError: listen EADDRINUSE: address already in use :::${proc.listen[0].port}\n\nNode.js v22.11.0`); return 1; }
+    Sim.spawn(x.w, x.h, { user: x.user, ...proc });
+    x.print(Sim.apps.logLine("info", "listening", { port: proc.listen[0].port, version: proc.app.version }));
+    x.print(C.dim(`[sim] the app keeps running in the background (a real terminal would stay attached; stop it with: pkill -f server.js)`));
+    return 0;
+  }
+});
+
+/* ---------- gh CLI ---------- */
+GHA.icon = (st, c) => st === "completed" ? (c === "success" ? C.green("✓") : c === "skipped" ? C.dim("-") : C.red("X")) : st === "waiting" ? C.yellow("⏸") : C.yellow("*");
+GHA.ago = (w, t) => Sim.ago(w, t) + " ago";
+Object.assign(Sim.cmds, {
+  gh(x, a) {
+    const w = x.w, gh = w.gh; const [grp, verb, ...r] = a;
+    if (!grp || grp === "--help") { x.print("Work seamlessly with GitHub from the command line.\n\nCORE COMMANDS\n  pr, run, secret, variable, workflow, repo, api, auth"); return 0; }
+    if (grp === "auth") { x.print("github.com\n  ✓ Logged in to github.com account you (keyring)\n  - Active account: true\n  - Token scopes: 'repo', 'workflow'"); return 0; }
+    if (!gh) { x.error("GraphQL: Could not resolve to a Repository with the name 'you/catshop'. (repository)\n" + C.dim("(push your code first: git remote add origin git@github.com:you/catshop.git && git push -u origin main)")); return 1; }
+    const run = id => id ? gh.runs.find(z => z.id === Number(id)) : gh.runs[0];
+    switch (grp) {
+      case "repo": x.print(`${gh.repo}\nCatShop: toys your cat will ignore\n\n${Object.keys(gh.branches).length} branches · ${gh.runs.length} workflow runs`); return 0;
+      case "run": {
+        if (verb === "list" || !verb) { if (!gh.runs.length) { x.print("no runs found"); return 0; } x.print(Sim.table([["STATUS", "TITLE", "WORKFLOW", "BRANCH", "EVENT", "ID", "ELAPSED", "AGE"], ...gh.runs.slice(0, 10).map(z => [GHA.icon(z.status, z.conclusion), (Git.snap ? (gh.commits[z.sha] || {}).msg || "" : "").slice(0, 28), z.name, z.branch, z.event, z.id, `${((z.done || w.tick) - z.t) * 2}s`, GHA.ago(w, z.t)])])); return 0; }
+        if (verb === "view") { const [f, ops] = flags(r); const z = run(ops[0]); if (!z) { x.error("run not found"); return 1; } GHA.printRun(x, z, f.log || f["log-failed"], f["log-failed"]); return 0; }
+        if (verb === "watch") {
+          const z = run(r.find(s => !s.startsWith("-"))); if (!z) { x.error("found no in progress runs to watch"); return 1; }
+          x.slow(); let k = 0; while (z.status !== "completed" && z.status !== "waiting" && k++ < 80) Sim.tick(w, 1);
+          GHA.printRun(x, z, false);
+          if (z.status === "waiting") x.print(C.yellow(`\n⏸ Waiting for approval to deploy to "${z.jobs.find(j => j.status === "waiting").env}". Approve it in the Pipeline tab (or: gh run approve ${z.id}  [sim]).`));
+          else x.print(z.conclusion === "success" ? C.green(`\n✓ Run ${z.name} (${z.id}) completed with 'success'`) : C.red(`\nX Run ${z.name} (${z.id}) completed with 'failure'`));
+          return r.includes("--exit-status") && z.conclusion !== "success" ? 1 : 0;
+        }
+        if (verb === "rerun") { const z = run(r[0]); if (!z) return 1; GHA.trigger(w, z.event, z.branch, z.sha, { pr: z.pr }); x.print(`✓ Requested rerun of run ${z.id}`); return 0; }
+        if (verb === "approve") { const z = run(r[0]); if (!z || !GHA.approve(w, z.id)) { x.error("no deployments waiting for approval"); return 1; } x.print(`${C.dim("[sim] in GitHub this is the \"Review deployments\" button")}\n✓ Approved pending deployments for run ${z.id}`); return 0; }
+        x.error(`unknown command "${verb}" for "gh run"`); return 1;
+      }
+      case "workflow": {
+        if (verb === "list") { const files = Git.snap(gh.commits, gh.branches.main); x.print(Sim.table([["NAME", "STATE", "ID"], ...GHA.workflows(files).map((wf, i) => [wf.doc ? wf.doc.name || wf.path : wf.path, "active", 1000 + i])])); return 0; }
+        if (verb === "run") { const files = Git.snap(gh.commits, gh.branches.main); const wf = GHA.workflows(files).find(z => z.doc && (z.doc.name === r[0] || z.path.endsWith(r[0]))); if (!wf) { x.error(`could not find any workflows named ${r[0]}`); return 1; } if (!GHA.matches(wf.doc, "workflow_dispatch", "main")) { x.error("HTTP 422: Workflow does not have 'workflow_dispatch' trigger"); return 1; } GHA.trigger(w, "workflow_dispatch", "main", gh.branches.main); x.print(`✓ Created workflow_dispatch event for ${wf.path} at main`); return 0; }
+        return 1;
+      }
+      case "secret": case "variable": {
+        const store = grp === "secret" ? gh.secrets : gh.vars;
+        if (verb === "list") { x.print(Sim.table([["NAME", "UPDATED"], ...Object.keys(store).map(k => [k, "about 1 minute ago"])])); return 0; }
+        if (verb === "delete" || verb === "remove") { if (!(r[0] in store)) { x.error(`HTTP 404: Not Found (${grp} ${r[0]})`); return 1; } delete store[r[0]]; x.print(`✓ Deleted ${grp} ${r[0]} from ${gh.repo}`); return 0; }
+        if (verb === "set") {
+          const [f, ops] = flags(r, "b: body:"); const name = ops[0]; if (!name) { x.error("usage: gh secret set <name> [--body value]"); return 1; }
+          const val = f.b ?? f.body ?? (x.stdin ? x.stdin.replace(/\n$/, "") : null);
+          if (val == null) { x.ask("? Paste your secret ", "ghSecret", { name, grp, cmd: `gh ${grp} set ${name}` }, { secret: grp === "secret" }); return 0; }
+          store[name] = val; x.print(`✓ Set ${grp === "secret" ? "Actions secret" : "variable"} ${name} for ${gh.repo}`); return 0;
+        }
+        return 1;
+      }
+      case "pr": return GHA.prCmd(x, verb, r);
+      case "api": return GHA.api(x, [verb, ...r]);
+      default: x.error(`unknown command "${grp}" for "gh"`); return 1;
+    }
+  }
+});
+Sim.cont.ghSecret = (x, val, d) => { const st = d.grp === "secret" ? x.w.gh.secrets : x.w.gh.vars; st[d.name] = val; x.print(`✓ Set Actions secret ${d.name} for ${x.w.gh.repo}`); return 0; };
+GHA.printRun = (x, z, withLog, failedOnly) => {
+  const w = x.w;
+  x.print(`${GHA.icon(z.status, z.conclusion)} ${z.branch} ${z.name} · ${z.id}\nTriggered via ${z.event} about ${GHA.ago(w, z.t)} · commit ${z.sha.slice(0, 7)}`);
+  if (z.error) { x.print(C.red(z.error)); return; }
+  x.print("\nJOBS");
+  for (const j of z.jobs) {
+    x.print(`${GHA.icon(j.status, j.conclusion)} ${j.name}${j.env ? C.dim(` (environment: ${j.env})`) : ""}${j.status === "waiting" ? C.yellow(" waiting for approval") : ""}`);
+    for (const s of j.steps) if (s.status === "completed" || s.status === "in_progress") { x.print(`  ${GHA.icon(s.status, s.conclusion)} ${s.name}`); if (withLog && (!failedOnly || s.conclusion === "failure")) s.log.slice(-25).forEach(l => x.print(C.dim(`    ${j.name} | ${s.name} | `) + l)); }
+  }
+};
+GHA.prCmd = (x, verb, r) => {
+  const w = x.w, gh = w.gh;
+  const pr = n => n ? gh.prs.find(p => p.number === Number(String(n).replace("#", ""))) : gh.prs.find(p => p.state === "OPEN" && p.head === (Git.repoAt(x.h, x.f.cwd) || { r: {} }).r.branch) || gh.prs.filter(p => p.state === "OPEN").slice(-1)[0];
+  const checksOf = p => { const runs = gh.runs.filter(z => z.event === "pull_request" && z.pr === p.number && z.sha === gh.branches[p.head]); return runs.flatMap(z => z.jobs.map(j => ({ name: j.name, id: j.id, run: z, st: j.status, c: j.conclusion }))); };
+  switch (verb) {
+    case "create": {
+      const [f] = flags(r, "t: title: b: body: B: base: H: head:"); const found = Git.repoAt(x.h, x.f.cwd); const head = f.H || f.head || (found && found.r.branch);
+      if (!head || head === "main") { x.error("could not create pull request: you're on main. Make a branch first: git switch -c my-change"); return 1; }
+      if (!gh.branches[head]) { x.error(`aborted: you must first push the current branch to a remote, or use the --head flag\n${C.dim("(git push -u origin " + head + ")")}`); return 1; }
+      if (gh.prs.some(p => p.head === head && p.state === "OPEN")) { x.error(`a pull request for branch "${head}" into branch "main" already exists`); return 1; }
+      const title = f.t || f.title || (f.fill ? gh.commits[gh.branches[head]].msg : null) || gh.commits[gh.branches[head]].msg;
+      const p = { number: gh.nextPr++, title, head, base: f.B || f.base || "main", state: "OPEN", reviews: [], approved: false, t: w.tick };
+      gh.prs.push(p); GHA.trigger(w, "pull_request", head, gh.branches[head], { pr: p.number });
+      x.print(`\nCreating pull request for ${head} into ${p.base} in ${gh.repo}\n\nhttps://github.com/${gh.repo}/pull/${p.number}`); return 0;
+    }
+    case "list": x.print(gh.prs.filter(p => p.state === "OPEN").length ? Sim.table([["ID", "TITLE", "BRANCH", "CREATED AT"], ...gh.prs.filter(p => p.state === "OPEN").map(p => ["#" + p.number, p.title, p.head, GHA.ago(w, p.t)])]) : "no open pull requests in " + gh.repo); return 0;
+    case "view": { const p = pr(r[0]); if (!p) { x.error("no pull requests found for this branch"); return 1; } x.print(`${C.bold(p.title)} #${p.number}\n${p.state} · you wants to merge into ${p.base} from ${p.head}\nReviews: ${p.reviews.map(v => v.by + " " + v.state).join(", ") || "none yet"}`); return 0; }
+    case "checks": {
+      const p = pr(r.find(s => !s.startsWith("-"))); if (!p) { x.error("no pull requests found for this branch"); return 1; }
+      if (r.includes("--watch")) { x.slow(); let k = 0; while (checksOf(p).some(c => c.st !== "completed") && k++ < 80) Sim.tick(w, 1); }
+      const cs = checksOf(p); if (!cs.length) { x.print("no checks reported on the '" + p.head + "' branch"); return 1; }
+      x.print(Sim.table([["", "NAME", "DESCRIPTION", "ELAPSED"], ...cs.map(c => [GHA.icon(c.st, c.c), `${c.run.name} / ${c.name} (pull_request)`, c.st === "completed" ? c.c : "in progress", "12s"])]));
+      return cs.every(c => c.c === "success" || c.c === "skipped") ? 0 : 8;
+    }
+    case "merge": {
+      const p = pr(r.find(s => !s.startsWith("-") && /^#?\d+$/.test(s))); if (!p) { x.error("no pull requests found for this branch"); return 1; }
+      const prot = gh.protection[p.base] || {}; const cs = checksOf(p);
+      const required = prot.checks || [];
+      const missing = required.filter(n => !cs.some(c => (c.name === n || c.id === n) && c.c === "success"));
+      if (missing.length || (prot.strictChecks && cs.some(c => c.c === "failure"))) { x.error(`X Pull request ${gh.repo}#${p.number} is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the \`--auto\` flag.\n${C.dim("Required checks not passing: " + (missing.join(", ") || "some checks failed"))}`); return 1; }
+      if (prot.approvals && !p.approved) { x.error(`X Pull request ${gh.repo}#${p.number} is not mergeable: the base branch policy prohibits the merge.\n${C.dim("At least " + prot.approvals + " approving review is required.")}`); return 1; }
+      const headSha = gh.branches[p.head], files = Git.snap(gh.commits, headSha);
+      const parent = gh.branches[p.base]; const sha = Git.sha(w, JSON.stringify(files) + "merge" + p.number);
+      gh.commits[sha] = { sha, parent, msg: `${p.title} (#${p.number})`, files, author: "you", t: w.tick };
+      gh.branches[p.base] = sha; p.state = "MERGED"; p.merged = w.tick;
+      if (r.includes("--delete-branch") || r.includes("-d")) delete gh.branches[p.head];
+      GHA.trigger(w, "push", p.base, sha);
+      x.print(`✓ ${r.includes("--squash") || r.includes("-s") ? "Squashed and merged" : "Merged"} pull request ${gh.repo}#${p.number} (${p.title})${r.includes("--delete-branch") ? "\n✓ Deleted remote branch " + p.head : ""}`);
+      return 0;
+    }
+    default: x.error(`unknown command "${verb}" for "gh pr"`); return 1;
+  }
+};
+GHA.api = (x, a) => {
+  const w = x.w, gh = w.gh; const [f, ops] = flags(a, "X: method: input: f: F:"); const method = (f.X || f.method || "GET").toUpperCase(); const path = (ops[0] || "").replace(/^\//, "").replace("{owner}", gh.owner).replace("{repo}", gh.name);
+  const m = path.match(/^repos\/([^/]+\/[^/]+)\/branches\/([^/]+)\/protection$/);
+  if (m) {
+    if (method === "GET") { const p = gh.protection[m[2]]; if (!p) { x.error('{"message":"Branch not protected","status":"404"}\ngh: Branch not protected (HTTP 404)'); return 1; } x.print(JSON.stringify(p.raw, null, 2)); return 0; }
+    if (method === "PUT") {
+      const txt = f.input ? (f.input === "-" ? x.stdin : FS.read(x.h, Sim.resolvePath(x.f, f.input))) : null;
+      if (txt == null) { x.error(`{"message":"Invalid request.\\n\\nNo subschema in \\"anyOf\\" matched.","status":"422"}\n${C.dim("[sim] write the settings to a JSON file and send it: gh api -X PUT repos/you/catshop/branches/main/protection --input protection.json")}`); return 1; }
+      let body; try { body = JSON.parse(txt); } catch (e) { x.error(`{"message":"Problems parsing JSON","status":"400"}`); return 1; }
+      for (const k of ["required_status_checks", "enforce_admins", "required_pull_request_reviews", "restrictions"]) if (!(k in body)) { x.error(`{"message":"Invalid request.\\n\\n\\"${k}\\" wasn't supplied.","status":"422"}\ngh: Invalid request. "${k}" wasn't supplied. (HTTP 422)`); return 1; }
+      const rs = body.required_status_checks || {}, rv = body.required_pull_request_reviews;
+      gh.protection[m[2]] = { raw: body, requirePR: !!rv, approvals: rv ? Number(rv.required_approving_review_count || 0) : 0, checks: rs.contexts || (rs.checks || []).map(c => c.context), strictChecks: !!rs.strict };
+      x.print(JSON.stringify({ url: `https://api.github.com/repos/${gh.repo}/branches/${m[2]}/protection`, required_status_checks: rs, required_pull_request_reviews: rv }, null, 2)); return 0;
+    }
+  }
+  if (/^repos\/[^/]+\/[^/]+\/actions\/runs$/.test(path)) { x.print(JSON.stringify({ total_count: gh.runs.length, workflow_runs: gh.runs.slice(0, 5).map(z => ({ id: z.id, name: z.name, status: z.status, conclusion: z.conclusion, head_sha: z.sha })) }, null, 2)); return 0; }
+  const pd = path.match(/^repos\/[^/]+\/[^/]+\/actions\/runs\/(\d+)\/pending_deployments$/);
+  if (pd && method === "POST") { if (!GHA.approve(w, pd[1])) { x.error('{"message":"No pending deployments"}'); return 1; } x.print("[]"); return 0; }
+  x.error(`gh: Not Found (HTTP 404)\n${C.dim("[sim] supported: repos/{owner}/{repo}/branches/main/protection (GET/PUT --input file), actions/runs, actions/runs/ID/pending_deployments")}`); return 1;
+};
+
+/* ---------- Pawku: a fictional PaaS ([sim] provider CLI, like flyctl / the Render CLI) ---------- */
+Sim.ensurePaas = w => {
+  if (!w.paas) { w.paas = { apps: {}, token: "pk_" + Sim.hex(w, 24) }; }
+  if (!w.dns.zones["pawku.example"]) w.dns.zones["pawku.example"] = { records: [{ name: "*", type: "A", ttl: 60, value: "198.51.100.50" }] };
+  return w.paas;
+};
+Net.finders.push((w, ip) => (w.paas && ip === "198.51.100.50" ? { kind: "edge", id: "paas", host: null } : null));
+Net.handlers.edge = (w, lb, req) => {
+  const app = Object.entries(w.paas.apps).find(([n, a]) => req.host === `${n}.pawku.example` || (a.domains || []).includes(req.host));
+  if (!app) return resp(404, "pawku: no app here", "text/plain", { Server: "pawku-edge" });
+  const [name, a] = app; const rel = a.releases.find(r => r.v === a.current);
+  if (!rel) return resp(503, "pawku: app has no running release", "text/plain", { Server: "pawku-edge" });
+  req.hops.push("paas:" + name);
+  a.proc = a.proc && a.proc.v === rel.v ? a.proc : { v: rel.v, ...Sim.apps.proc(w, { ...(rel.app || {}), name: "catshop", version: rel.version }, { ...a.env, APP_VERSION: rel.version }, name) };
+  const r = Net.handlers.app(w, null, a.proc, req);
+  (a.logs = a.logs || []).push(`${Sim.iso(Sim.now(w))} ${req.method} ${req.path} ${r.status}`); if (a.logs.length > 100) a.logs.shift();
+  return { ...r, headers: { ...r.headers, Server: "pawku-edge", "X-Pawku-Release": "v" + rel.v } };
+};
+Net.tlsProviders.edge = (w, lb, req) => ({ cert: Sim.mkCert(w, "*.pawku.example", { sans: ["*.pawku.example", ...Object.values(w.paas.apps).flatMap(a => a.domains || [])], nb: SIM_BASE - 30 * 86400000, na: SIM_BASE + 60 * 86400000 }) });
+Object.assign(Sim.cmds, {
+  pawku(x, a) {
+    const w = x.w, P = Sim.ensurePaas(w); const [f, ops] = flags(a, "app: image: to: token: env:"); const verb = ops[0];
+    const head = C.dim("[sim] Pawku: a fictional PaaS. Its CLI works like flyctl or the Render CLI.");
+    const token = f.token || x.f.env.PAWKU_TOKEN || (x.h.kind === "laptop" && FS.read(x.h, "/home/dev/.pawku/token")) || null;
+    if (verb === "login") { if (!f.token) { x.error("pawku: pass your token: pawku login --token <token>  (from ~/pawku-token.txt)"); return 1; } if (f.token.trim() !== P.token) { x.error("pawku: invalid token"); return 1; } FS.write(x.h, (x.h.users[x.user]?.home || "/root") + "/.pawku/token", f.token, { o: x.user, m: 0o600 }); x.print(`${head}\n✓ Logged in to Pawku`); return 0; }
+    if (!token || String(token).trim() !== P.token) { x.error(`pawku: not authenticated. Run pawku login --token <token>, or set PAWKU_TOKEN${x.h.kind === "runner" ? " (in CI: env: PAWKU_TOKEN: ${{ secrets.PAWKU_TOKEN }})" : ""}`); return 1; }
+    const app = f.app && P.apps[f.app];
+    switch (verb) {
+      case "apps": x.print(head + "\n" + Sim.table([["APP", "URL", "RELEASE", "VERSION"], ...Object.entries(P.apps).map(([n, ap]) => [n, `https://${n}.pawku.example`, ap.current ? "v" + ap.current : "-", (ap.releases.find(r => r.v === ap.current) || {}).version || "-"])])); return 0;
+      case "deploy": {
+        if (!app) { x.error(`pawku: app "${f.app}" not found`); return 1; }
+        const ref = f.image; if (!ref) { x.error("pawku: --image is required"); return 1; }
+        const m = Sim.docker.normRef(ref).match(/^([\w.-]+\.[\w]+)\/(.+):([^:]+)$/); const repo = m && w.registry.repos[m[1] + "/" + m[2]]; const img = repo && repo.tags[m[3]];
+        if (!img) { x.error(`pawku: ✗ could not pull ${ref}: manifest unknown`); return 1; }
+        x.slow(); const v = (app.releases.length ? Math.max(...app.releases.map(r => r.v)) : 0) + 1;
+        const version = (img.app && img.app.version !== "dev" ? img.app.version : null) || m[3];
+        x.print(`==> Pulling ${ref}\n==> Starting release v${v}\n==> Health check GET /health ...`);
+        const chk = Sim.apps.check(img.app, app.env);
+        if (!img.app || chk.crash) { x.print((chk.crash || ["the image doesn't start a web server"]).join("\n")); x.error(`==> ✗ Release v${v} failed its health check. v${app.current || "-"} keeps serving traffic.`); app.releases.push({ v, image: ref, version, t: w.tick, failed: true }); return 1; }
+        app.releases.push({ v, image: ref, version, app: { ...img.app }, t: w.tick }); app.current = v; app.proc = null;
+        x.print(`==> ✓ Health check passed\n==> Release v${v} is live at https://${f.app}.pawku.example`); Sim.fx(w, { type: "packet", path: [Sim.mapId(w, x.h), "paas"], ok: true, label: "deploy" });
+        return 0;
+      }
+      case "releases": if (!app) { x.error(`pawku: app "${f.app}" not found`); return 1; } x.print(head + "\n" + Sim.table([["RELEASE", "IMAGE", "STATUS", "CREATED"], ...app.releases.slice().reverse().map(r => ["v" + r.v, r.image.replace(/^ghcr\.io\//, ""), r.failed ? "failed" : r.v === app.current ? C.green("live") : r.rollbackOf ? "rollback" : "", Sim.ago(w, r.t) + " ago"])])); return 0;
+      case "rollback": {
+        if (!app) { x.error(`pawku: app "${f.app}" not found`); return 1; }
+        const good = app.releases.filter(r => !r.failed && r.v !== app.current); const target = f.to ? app.releases.find(r => "v" + r.v === f.to || String(r.v) === String(f.to).replace(/^v/, "")) : good[good.length - 1];
+        if (!target) { x.error("pawku: no earlier release to roll back to"); return 1; }
+        const v = Math.max(...app.releases.map(r => r.v)) + 1; app.releases.push({ ...target, v, t: w.tick, rollbackOf: target.v }); app.current = v; app.proc = null;
+        x.print(`${head}\n==> Rolling back ${f.app} to v${target.v} (${target.image})\n==> ✓ Release v${v} is live (same image as v${target.v}). That took 2 seconds.`); return 0;
+      }
+      case "logs": if (!app) return 1; (app.logs || []).slice(-30).forEach(l => x.print(l)); return 0;
+      case "env": if (!app) return 1; if (ops[1] === "set") { ops.slice(2).forEach(s => { const i = s.indexOf("="); app.env[s.slice(0, i)] = s.slice(i + 1); }); x.print("✓ updated (takes effect on the next release)"); } else Object.entries(app.env).forEach(([k, v]) => x.print(`${k}=${v}`)); return 0;
+      default: x.print(`${head}\nusage:\n  pawku login --token <token>\n  pawku apps\n  pawku deploy --app <name> --image <ref>\n  pawku releases --app <name>\n  pawku rollback --app <name> [--to v3]\n  pawku logs --app <name>`); return verb ? 1 : 0;
+    }
+  }
+});
+Sim.needPkg.pawku = "pawku";
 
 /* ===================== Academy missions: stages 0–3 =====================
    Linux, servers & SSH, networking, containers. Every task is checked against the world's state
@@ -5499,6 +6090,212 @@ M({
   quiz: { q: "What does `docker compose down -v` delete that `docker compose down` keeps?", a: /volume/i, why: "-v removes named volumes: that's your database. Never type it on production by reflex." },
   hints: ["`docker compose exec -T db pg_dump -U postgres catshop > backup.sql` (-T: no terminal, so the output can go into a file).", "`docker compose exec db psql -U postgres catshop -c \"DELETE FROM orders;\"`, then curl /api/orders to see it empty.", "`docker compose exec -T db psql -U postgres catshop < backup.sql`. The \"already exists\" error for the table is fine: the COPY puts the rows back.", "`docker compose down`, `docker compose up -d`, `curl -s localhost:8080/api/orders`."],
   solution: ["cd catshop", "docker compose exec -T db pg_dump -U postgres catshop > backup.sql", "head -20 backup.sql", "docker compose exec db psql -U postgres catshop -c 'DELETE FROM orders;'", "curl -s localhost:8080/api/orders", "docker compose exec -T db psql -U postgres catshop < backup.sql", "curl -s localhost:8080/api/orders", "docker compose down", "docker compose up -d", "curl -s localhost:8080/api/orders", { answer: "the named volumes" }]
+});
+
+/* ===================== Academy missions: stages 4–5 =====================
+   CI/CD hardening (pipelines, scan gates, PRs, approvals, rollback) and self-hosting on your own VPS. */
+const WF_HEAD = "name: ci\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n  packages: write\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n";
+const WF1 = WF_HEAD + "  build:\n    needs: test\n    if: github.event_name == 'push'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          tags: ghcr.io/you/catshop:${{ github.sha }}\n          build-args: APP_VERSION=${{ github.sha }}\n";
+const WF_BUILD_SCAN = "  build:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: docker/login-action@v3\n        if: github.event_name == 'push'\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - name: Build\n        uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: false\n          tags: ghcr.io/you/catshop:${{ github.sha }}\n          build-args: APP_VERSION=${{ github.sha }}\n      - name: Scan the image\n        uses: aquasecurity/trivy-action@0.28.0\n        with:\n          image-ref: ghcr.io/you/catshop:${{ github.sha }}\n          severity: CRITICAL,HIGH\n          exit-code: \"1\"\n      - name: Push\n        if: github.event_name == 'push'\n        run: docker push ghcr.io/you/catshop:${{ github.sha }}\n";
+const WF2 = WF_HEAD + WF_BUILD_SCAN;
+const WF_DEPLOY = "\n  deploy-staging:\n    needs: build\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: staging\n    env:\n      PAWKU_TOKEN: ${{ secrets.PAWKU_TOKEN }}\n    steps:\n      - run: pawku deploy --app catshop-staging --image ghcr.io/you/catshop:${{ github.sha }}\n      - name: Smoke test staging\n        run: curl -fsS https://catshop-staging.pawku.example/health | grep ${{ github.sha }}\n\n  deploy-production:\n    needs: deploy-staging\n    runs-on: ubuntu-latest\n    environment: production\n    env:\n      PAWKU_TOKEN: ${{ secrets.PAWKU_TOKEN }}\n    steps:\n      - run: pawku deploy --app catshop-prod --image ghcr.io/you/catshop:${{ github.sha }}\n      - name: Smoke test production\n        run: curl -fsS https://catshop-prod.pawku.example/health | grep ${{ github.sha }}\n";
+const WF3 = WF2 + WF_DEPLOY;
+const WF5 = WF2 + "\n  deploy:\n    needs: build\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - name: Deploy to the VPS over SSH\n        env:\n          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}\n          HOST: ${{ secrets.VPS_HOST }}\n        run: |\n          mkdir -p ~/.ssh\n          echo \"$SSH_KEY\" > ~/.ssh/id_ed25519\n          chmod 600 ~/.ssh/id_ed25519\n          ssh-keyscan $HOST >> ~/.ssh/known_hosts\n          ssh deploy@$HOST \"cd /srv/catshop && TAG=${{ github.sha }} docker compose pull web && TAG=${{ github.sha }} docker compose up -d\"\n      - name: Smoke test\n        run: curl -fsS https://catshop.example/health | grep ${{ github.sha }}\n";
+Sim.WF = { WF1, WF2, WF3, WF5 };
+const PROTECTION = '{\n  "required_status_checks": { "strict": true, "contexts": ["test", "build"] },\n  "enforce_admins": true,\n  "required_pull_request_reviews": { "required_approving_review_count": 1 },\n  "restrictions": null\n}\n';
+const REPO = "/home/dev/catshop";
+const lapRepo = w => (w.hosts.laptop.repos || {})[REPO];
+const mainFiles = w => (w.gh && w.gh.branches.main ? Sim.git.snap(w.gh.commits, w.gh.branches.main) : {});
+const mainWorkflows = w => Object.entries(mainFiles(w)).filter(([p]) => p.startsWith(".github/workflows/")).map(([, t]) => t).join("\n");
+const runsSince = (w, t0, pred = () => true) => ((w.gh && w.gh.runs) || []).filter(r => r.t >= t0 && pred(r));
+const ghSnapRun = (w, sha) => (w.gh.runs || []).find(r => r.sha === sha && r.event === "push" && r.branch === "main");
+
+/* ---------- setup helpers ---------- */
+// ~/catshop is a git repo whose main branch is on (simulated) GitHub
+E.repo = w => {
+  const lap = w.hosts.laptop; const gh = Sim.ensureGh(w); E.dockerfile(w, Sim.DOCKERFILE_2);
+  if (!FS.read(lap, REPO + "/.gitignore") || !/\.env/.test(FS.read(lap, REPO + "/.gitignore"))) FS.write(lap, REPO + "/.gitignore", "node_modules/\n.env\n*.sql\n", { o: "dev" });
+  lap.repos = lap.repos || {};
+  let r = lap.repos[REPO];
+  if (!r) { r = lap.repos[REPO] = { branch: "main", branches: { main: null }, commits: {}, staged: {}, remote: { name: "origin", url: "git@github.com:you/catshop.git" }, up: {} }; FS.mkdir(lap, REPO + "/.git", { o: "dev" }); }
+  if (!r.remote) r.remote = { name: "origin", url: "git@github.com:you/catshop.git" };
+  if (!gh.branches.main) {
+    if (!r.branches.main) Sim.git.commit(w, r, Sim.git.tree(lap, REPO), "Initial commit: CatShop");
+    Object.assign(gh.commits, JSON.parse(JSON.stringify(r.commits))); gh.branches.main = r.branches.main; r.up = { main: r.branches.main };
+  }
+  return r;
+};
+// put a file on main as a teammate's commit (then pull it locally)
+E.onMain = (w, path, text, msg, author = "sam") => {
+  const gh = Sim.ensureGh(w), files = mainFiles(w); if (files[path] === text) return false;
+  const sha = Sim.git.sha(w, path + text + msg); gh.commits[sha] = { sha, parent: gh.branches.main, msg, files: { ...files, [path]: text }, author, t: w.tick }; gh.branches.main = sha;
+  E.syncLocal(w); return true;
+};
+E.syncLocal = w => { const lap = w.hosts.laptop, r = lapRepo(w), gh = w.gh; Object.assign(r.commits, JSON.parse(JSON.stringify(gh.commits))); const from = Sim.git.snap(r.commits, r.branches[r.branch]); r.branch = "main"; r.branches.main = gh.branches.main; r.up = { ...(r.up || {}), main: gh.branches.main }; r.staged = {}; Sim.git.checkoutFiles(lap, REPO, from, Sim.git.snap(r.commits, gh.branches.main)); };
+E.paas = w => {
+  const P = Sim.ensurePaas(w); E.pkg(w, w.hosts.laptop, "pawku");
+  for (const n of ["catshop-staging", "catshop-prod"]) if (!P.apps[n]) P.apps[n] = { releases: [], current: null, env: {}, domains: [] };
+  if (!FS.read(w.hosts.laptop, "/home/dev/pawku-token.txt")) FS.write(w.hosts.laptop, "/home/dev/pawku-token.txt", P.token + "\n", { o: "dev", m: 0o600 });
+  return P;
+};
+// play the pipeline until it settles (approving deployments), as if it ran earlier
+E.settle = (w, max = 200) => { for (let i = 0; i < max; i++) { const busy = (w.gh.runs || []).some(r => r.status !== "completed"); if (!busy) break; Sim.gha.approveAll(w); Sim.tick(w, 1); } };
+E.pipelineLive = w => {
+  E.repo(w); const P = E.paas(w); const gh = w.gh;
+  gh.secrets.PAWKU_TOKEN = gh.secrets.PAWKU_TOKEN || P.token;
+  const wf = mainWorkflows(w);
+  if (!/catshop-prod/.test(wf)) { E.onMain(w, ".github/workflows/ci.yml", WF3, "Deploy to staging, then production"); }
+  if (/FROM node:22\n/.test(mainFiles(w).Dockerfile || "")) E.onMain(w, "Dockerfile", Sim.DOCKERFILE_2, "Use node:22-alpine");
+  const prod = P.apps["catshop-prod"]; const live = prod.releases.find(r => r.v === prod.current);
+  if (!live || live.version !== gh.branches.main || (live.app && live.app.bug)) { if (!ghSnapRun(w, gh.branches.main) || ghSnapRun(w, gh.branches.main).conclusion === "failure") Sim.gha.trigger(w, "push", "main", gh.branches.main); E.settle(w); }
+  E.syncLocal(w);
+};
+
+/* ---------- Stage 4 ---------- */
+M({
+  id: "s4-pipeline", stage: 4, icon: "🤖", title: "Your first pipeline", xp: 110,
+  story: "CatShop's code is on GitHub now. Every push should run the tests and, on main, build an image tagged with the commit SHA and push it to the registry, with no human in the loop.",
+  why: "CI is your safety net and your factory. Tests run on every change, and every image says exactly which commit it came from, so you always know what's running and can go back.",
+  setup(w) { Sim.ensure.home(w); E.repo(w); return "`~/catshop` is a git repo with `origin` on GitHub. Write `.github/workflows/ci.yml`, commit and push."; },
+  tasks: [
+    { id: "wf", text: "Write `.github/workflows/ci.yml`: on push to main and on pull requests, run `npm ci` and `npm test`", check: w => { const t = mainWorkflows(w); return /npm (ci|install)/.test(t) && /npm (run )?test/.test(t) && /pull_request/.test(t); } },
+    { id: "push", text: "Commit it and `git push`: GitHub starts a run", check: (w, H) => runsSince(w, H.t0, r => r.event === "push").length > 0 },
+    { id: "green", text: "Watch it go green (`gh run watch`, or the Pipeline tab)", check: (w, H) => runsSince(w, H.t0, r => r.event === "push" && r.conclusion === "success").length > 0 && H.ran(/^gh run (watch|view|list)/) },
+    { id: "image", text: "On main, build and push `ghcr.io/you/catshop:<commit sha>`", check: w => { const repo = w.registry.repos["ghcr.io/you/catshop"]; return !!repo && Object.keys(repo.tags).some(t => w.gh && w.gh.commits[t]); } }
+  ],
+  quiz: { q: "Why tag images with the commit SHA instead of `latest`?", a: /exact|which (code|commit|version)|trace|immutable|roll ?back|know|unique|reproduc/i, why: "A SHA tag never moves: you know exactly which code is running and can redeploy any older one." },
+  hints: ["`mkdir -p .github/workflows` then `nano .github/workflows/ci.yml`. Start with `name:`, `on:` (push to main + pull_request) and a `test` job: checkout, setup-node, `npm ci`, `npm test`.", "Add a `build` job with `needs: test` that logs in to ghcr.io with `${{ secrets.GITHUB_TOKEN }}` and uses `docker/build-push-action` with `tags: ghcr.io/you/catshop:${{ github.sha }}`. The workflow needs `permissions: packages: write`.", "`git add .github && git commit -m \"Add CI\" && git push`, then `gh run watch`."],
+  solution: ["cd catshop", "mkdir -p .github/workflows", "nano .github/workflows/ci.yml", { edit: REPO + "/.github/workflows/ci.yml", text: WF1 }, "git add .github", "git commit -m 'Add CI: tests, then build and push the image'", "git push", "gh run watch", "gh run list", { answer: "so you know exactly which commit is running and can roll back" }]
+});
+M({
+  id: "s4-gates", stage: 4, icon: "🚧", title: "Gates: scans and pull requests", xp: 130,
+  story: "Sam switched the base image back to `node:22` to \"fix\" something, and pushed straight to main. Add a security scan that blocks vulnerable images, then protect main so every change goes through a pull request with green checks.",
+  why: "Gates turn \"please be careful\" into rules a robot enforces: no merge without passing tests and a clean scan, and no lone pushes to the branch that deploys.",
+  setup(w) { Sim.ensure.home(w); E.repo(w); if (!/docker\/build-push-action/.test(mainWorkflows(w))) E.onMain(w, ".github/workflows/ci.yml", WF1, "Add CI"); E.onMain(w, "Dockerfile", Sim.DOCKERFILE_2.replace("FROM node:22-alpine", "FROM node:22").replace(/HEALTHCHECK.*\n/, ""), "Use the full node image to fix the build"); return "Sam pushed a Dockerfile change to main (already pulled into ~/catshop)."; },
+  tasks: [
+    { id: "scan", text: "Add a Trivy scan after the build that fails on HIGH or CRITICAL (`exit-code: 1`)", check: w => /trivy/.test(mainWorkflows(w) + Object.values((lapRepo(w) || { commits: {} }).commits).map(c => c.files[".github/workflows/ci.yml"] || "").join("")) && /exit-code:\s*"?1/.test(mainWorkflows(w) + Object.values((lapRepo(w) || { commits: {} }).commits).map(c => c.files[".github/workflows/ci.yml"] || "").join("")) },
+    { id: "caught", text: "Push it: the gate catches the vulnerable `node:22` image and the run fails", check: (w, H) => runsSince(w, H.t0).some(r => r.jobs.some(j => j.steps.some(s => /scan|trivy/i.test(s.name) && s.conclusion === "failure"))) },
+    { id: "fixed", text: "Fix the Dockerfile (a slim base) and get a green run", check: (w, H) => runsSince(w, H.t0, r => r.conclusion === "success").some(r => r.jobs.some(j => j.steps.some(s => /scan|trivy/i.test(s.name) && s.conclusion === "success"))) },
+    { id: "protect", text: "Protect `main`: require pull requests and the passing checks (`gh api ... --input protection.json`)", check: w => { const p = w.gh && w.gh.protection.main; return !!p && p.requirePR && p.checks.length > 0; } },
+    { id: "pr", text: "Ship a small change through a PR: branch, push, `gh pr create`, green checks, merge", check: (w, H) => (w.gh.prs || []).some(p => p.state === "MERGED" && p.merged >= H.t0) }
+  ],
+  quiz: { q: "Why block direct pushes to main?", a: /review|check|test|break|accident|mistake|deploy|gate/i, why: "main deploys. A PR makes sure every change is tested, scanned and seen by a second pair of eyes first." },
+  hints: ["In the build job: build without pushing (`push: false`), then `aquasecurity/trivy-action` with `image-ref`, `severity: CRITICAL,HIGH` and `exit-code: \"1\"`, then push only on main (`if: github.event_name == 'push'`).", "When it fails, read why: `gh run view --log-failed`. Then use `FROM node:22-alpine` and push again.", "Write `protection.json` with `required_status_checks` (contexts test, build), `enforce_admins`, `required_pull_request_reviews` (1 approval) and `restrictions: null`, then `gh api -X PUT repos/you/catshop/branches/main/protection --input protection.json`.", "`git switch -c my-change`, edit, commit, `git push -u origin my-change`, `gh pr create --fill`, `gh pr checks --watch`, then `gh pr merge --squash --delete-branch`. Sam approves when the checks are green."],
+  solution: ["cd catshop", "git pull", "cat Dockerfile", "nano .github/workflows/ci.yml", { edit: REPO + "/.github/workflows/ci.yml", text: WF2 }, "git commit -am 'Scan images with Trivy before pushing'", "git push", "gh run watch", "gh run view --log-failed", "nano Dockerfile", { edit: REPO + "/Dockerfile", text: Sim.DOCKERFILE_2 }, "git commit -am 'Use node:22-alpine'", "git push", "gh run watch", "nano protection.json", { edit: REPO + "/protection.json", text: PROTECTION }, "gh api -X PUT repos/you/catshop/branches/main/protection --input protection.json", "git switch -c readme-ci-note", "nano README.md", { edit: REPO + "/README.md", text: "# CatShop\nToys your cat will ignore in favour of the box.\n\nEvery change goes through a pull request: tests, a Trivy scan and a review.\n" }, "git commit -am 'Explain the PR workflow in the README'", "git push -u origin readme-ci-note", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "git switch main", "git pull", { answer: "so every change is tested, scanned and reviewed before it deploys" }]
+});
+M({
+  id: "s4-envs", stage: 4, icon: "🚦", title: "Staging, then production (with approval)", xp: 130,
+  story: "CatShop runs on Pawku, a PaaS, with two apps: catshop-staging and catshop-prod. Make main deploy to staging automatically, smoke-test it, and wait for a human to approve production.",
+  why: "Staging catches the problems tests can't. A manual approval gives a human one last look, and the smoke test proves each deploy really works.",
+  setup(w) { Sim.ensure.home(w); E.repo(w); E.paas(w); if (!/trivy/.test(mainWorkflows(w))) E.onMain(w, ".github/workflows/ci.yml", WF2, "Scan images"); if (/FROM node:22\n/.test(mainFiles(w).Dockerfile || "")) E.onMain(w, "Dockerfile", Sim.DOCKERFILE_2, "Use node:22-alpine"); E.syncLocal(w); return "Your Pawku token is in `~/pawku-token.txt`. The production environment on GitHub requires your approval."; },
+  tasks: [
+    { id: "secret", text: "Store the Pawku token as a GitHub secret named `PAWKU_TOKEN` (`gh secret set`)", check: w => w.gh && w.gh.secrets.PAWKU_TOKEN && w.gh.secrets.PAWKU_TOKEN.trim() === w.paas.token },
+    { id: "jobs", text: "Add `deploy-staging` and `deploy-production` jobs with `environment:` set, each followed by a smoke test", check: w => { const t = mainWorkflows(w); return /environment:\s*staging/.test(t) && /environment:\s*production/.test(t) && /pawku deploy/.test(t); } },
+    { id: "staging", text: "A push to main deploys to staging and the smoke test passes", check: w => { const a = w.paas && w.paas.apps["catshop-staging"]; const live = a && a.releases.find(r => r.v === a.current); return !!live && !!w.gh.commits[live.version]; } },
+    { id: "approve", text: "Approve the production deployment (Pipeline tab, or `gh run approve` [sim])", check: (w, H) => runsSince(w, H.t0).some(r => r.jobs.some(j => j.env === "production" && j.approved)) },
+    { id: "prod", text: "Production runs the commit that's on main", check: w => { const a = w.paas && w.paas.apps["catshop-prod"]; const live = a && a.releases.find(r => r.v === a.current); return !!live && live.version === w.gh.branches.main; } }
+  ],
+  quiz: { q: "Why deploy to staging before production?", a: /test|catch|safe|verif|before (users|customers)|real|bug|break|problem/i, why: "Staging is a rehearsal on production-like infrastructure: problems show up there, not in front of customers." },
+  hints: ["`gh secret set PAWKU_TOKEN < ~/pawku-token.txt`. You can also try the CLI yourself: `pawku login --token $(cat ~/pawku-token.txt)` then `pawku apps`.", "Each deploy job: `needs:` the previous one, `environment: staging` (or production), `env: PAWKU_TOKEN: ${{ secrets.PAWKU_TOKEN }}`, a `pawku deploy --app ... --image ghcr.io/you/catshop:${{ github.sha }}` step, and a smoke test like `curl -fsS https://catshop-staging.pawku.example/health | grep ${{ github.sha }}`.", "If main is protected, ship it through a PR. Then `gh run watch` stops at the approval. Approve in the Pipeline tab (or `gh run approve` [sim]) and watch again."],
+  solution: ["cd catshop", "git switch main", "git pull", "gh secret set PAWKU_TOKEN < ~/pawku-token.txt", "pawku login --token $(cat ~/pawku-token.txt)", "pawku apps", "git switch -c deploy-pipeline", "nano .github/workflows/ci.yml", { edit: REPO + "/.github/workflows/ci.yml", text: WF3 }, "git commit -am 'Deploy to staging, then production with approval'", "git push -u origin deploy-pipeline", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "gh run approve", "gh run watch", "curl -s https://catshop-prod.pawku.example/health", { answer: "to catch problems before customers see them" }]
+});
+const BAD_SERVER = js => js.replace('if (req.url === "/api/orders")', '// Faster cart totals: cache prices in memory  BUG:500\n  if (req.url === "/api/orders")');
+M({
+  id: "s4-rollback", stage: 4, icon: "⏪", title: "Bad deploy? Roll back, no panic", xp: 150,
+  story: "Your change \"faster cart totals\" is ready in ~/catshop. The tests pass and the smoke test checks /health... ship it. Then check the real pages in production. If something's wrong, roll back first and fix second.",
+  why: "Every team ships a bad release eventually. What matters is noticing fast, restoring service in seconds (rollback), then fixing properly (revert) without heroics.",
+  setup(w) { Sim.ensure.home(w); E.pipelineLive(w); const lap = w.hosts.laptop, js = FS.read(lap, REPO + "/server.js"); if (!/BUG:500/.test(js)) FS.write(lap, REPO + "/server.js", BAD_SERVER(js), { o: "dev" }); return "Your uncommitted change is in server.js (see `git diff`). Production is healthy right now."; },
+  tasks: [
+    { id: "ship", text: "Ship the change all the way to production (PR, merge, approve)", check: w => { const a = w.paas.apps["catshop-prod"]; return a.releases.some(r => r.app && r.app.bug === "500" && !r.rollbackOf); } },
+    { id: "notice", text: "Check a real page in production, e.g. `/api/toys`. Something's wrong.", check: (w, H) => H.out(/curl\b.*catshop-prod\.pawku\.example\/(api|$)/, /Internal Server Error|"error"|\b500\b/) },
+    { id: "rollback", text: "Restore service fast: `pawku rollback` production to the previous release", check: (w, H) => { const a = w.paas.apps["catshop-prod"]; return a.releases.some(r => r.rollbackOf && r.t >= H.t0); } },
+    { id: "revert", text: "Fix forward: `git revert` the bad commit and ship that through the pipeline", check: (w, H) => { const gh = w.gh; const head = gh.commits[gh.branches.main]; const a = w.paas.apps["catshop-prod"]; const live = a.releases.find(r => r.v === a.current); return /Revert|revert/.test(Object.values(gh.commits).filter(c => c.t >= H.t0).map(c => c.msg).join(" ")) && !!live && live.version === gh.branches.main && !(live.app && live.app.bug) && !/BUG:500/.test(head.files["server.js"] || ""); } }
+  ],
+  quiz: { q: "During an outage, what's usually faster: fixing the bug, or rolling back?", a: /roll(ing)?[ -]?back/i, why: "Rolling back to a known-good release takes seconds. Fix the bug calmly afterwards." },
+  hints: ["Ship it like any change: branch, commit, push, `gh pr create --fill`, `gh pr checks --watch`, merge, `gh run watch`, approve, watch.", "`curl -s https://catshop-prod.pawku.example/api/toys`. A 500! The smoke test only checked /health.", "`pawku login --token $(cat ~/pawku-token.txt)` if you haven't yet. `pawku releases --app catshop-prod` shows the history, and `pawku rollback --app catshop-prod` goes back one release in seconds.", "Then `git switch main && git pull`, `git switch -c revert-cart`, `git revert HEAD`, push, open a PR and ship it. Bonus: make the smoke test hit /api/toys too."],
+  solution: ["cd catshop", "git diff", "git switch -c faster-cart", "git commit -am 'Faster cart totals'", "git push -u origin faster-cart", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "gh run approve", "gh run watch", "curl -s https://catshop-prod.pawku.example/health", "curl -s https://catshop-prod.pawku.example/api/toys", "pawku login --token $(cat ~/pawku-token.txt)", "pawku releases --app catshop-prod", "pawku rollback --app catshop-prod", "curl -s https://catshop-prod.pawku.example/api/toys", "git switch main", "git pull", "git switch -c revert-cart", "git revert HEAD", "git push -u origin revert-cart", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "gh run approve", "gh run watch", "curl -s https://catshop-prod.pawku.example/api/toys", { answer: "rolling back" }]
+});
+
+/* ---------- Stage 5 ---------- */
+const GHCR_TOKEN = "ghp_simCatShopReadPackages2026";
+const VPS_COMPOSE = "services:\n  caddy:\n    image: caddy:2\n    ports:\n      - \"80:80\"\n      - \"443:443\"\n    volumes:\n      - ./Caddyfile:/etc/caddy/Caddyfile\n      - caddy_data:/data\n    restart: unless-stopped\n    depends_on:\n      - web\n\n  web:\n    image: ghcr.io/you/catshop:${TAG:-latest}\n    environment:\n      DATABASE_URL: postgres://catshop:meow@db:5432/catshop\n    restart: unless-stopped\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_USER: catshop\n      POSTGRES_PASSWORD: meow\n      POSTGRES_DB: catshop\n    volumes:\n      - dbdata:/var/lib/postgresql/data\n    restart: unless-stopped\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U catshop\"]\n      interval: 5s\n\nvolumes:\n  dbdata:\n  caddy_data:\n";
+const VPS_CADDY = "catshop.example {\n\treverse_proxy web:3000\n}\n";
+Sim.VPS_COMPOSE = VPS_COMPOSE;
+E.vps1 = w => { const h = E.vm(w, "vps1", { ip: "203.0.113.30", priv: "10.0.2.30", vnet: "nimbus-ams1", label: "vps1 (your server)", memMb: 2048, diskGb: 40 }); E.deployUser(w, h); E.etcHosts(w, w.hosts.laptop, "vps1", "203.0.113.30"); return h; };
+E.registryImage = w => {
+  const repo = w.registry.repos["ghcr.io/you/catshop"];
+  if (repo && repo.tags.latest) return;
+  const lap = w.hosts.laptop; E.dockerfile(w, Sim.DOCKERFILE_2);
+  const ver = (w.gh && w.gh.branches.main) || "v1";
+  const x = Sim.ctx(w, { host: "laptop", user: "dev", cwd: REPO, env: { HOME: "/home/dev" } });
+  const saveCache = lap.docker.cache; Sim.docker.build(x, ".", { tags: ["ghcr.io/you/catshop:latest"], args: { APP_VERSION: ver } }); lap.docker.cache = saveCache;
+  const img = Sim.docker.findImage(lap.docker, "ghcr.io/you/catshop:latest");
+  Sim.registry.push(w, "ghcr.io/you/catshop", "latest", img); if (ver !== "v1") Sim.registry.push(w, "ghcr.io/you/catshop", ver, img);
+};
+E.vpsStack = w => {
+  const h = E.vps1(w); E.pkg(w, h, "docker"); E.user(w, h, "deploy", { groups: ["docker"] });
+  FS.mkdir(h, "/srv/catshop", { o: "deploy" });
+  if (!FS.read(h, "/srv/catshop/compose.yaml")) FS.write(h, "/srv/catshop/compose.yaml", VPS_COMPOSE, { o: "deploy" });
+  if (!FS.read(h, "/srv/catshop/Caddyfile")) FS.write(h, "/srv/catshop/Caddyfile", VPS_CADDY, { o: "deploy" });
+  h.docker.logins["ghcr.io"] = "you"; E.registryImage(w);
+  const up = Object.values(h.docker.ctrs).filter(c => c.project === "catshop" && c.state === "running");
+  E.zone(w); const z = w.dns.zones["catshop.example"]; z.records = z.records.filter(r => !(r.name === "@" && r.type === "A")); z.records.push({ name: "@", type: "A", ttl: 300, value: "203.0.113.30" });
+  w.hosts.laptop.dnsCache = {};
+  if (up.length < 3) { const x = Sim.ctx(w, { host: "vps1", user: "deploy", cwd: "/srv/catshop", env: { HOME: "/home/deploy" } }); Sim.docker.compose(x, ["up", "-d"]); }
+  for (let i = 0; i < 12; i++) Sim.tick(w, 1);
+  const caddy = Object.values(h.docker.ctrs).find(c => c.svc === "caddy" && c.caddy); if (caddy) Sim.caddy.obtain(w, caddy);
+  Net.request(w, h, "https://catshop.example/api/orders", { inner: true, insecure: true });
+  return h;
+};
+const vpsCtr = (w, svc) => { const h = w.hosts.vps1; return h && h.docker ? Object.values(h.docker.ctrs).find(c => c.project === "catshop" && c.svc === svc && c.state === "running") : null; };
+const vpsOrders = w => { const c = vpsCtr(w, "db"); const p = c && c.procs.find(q => q.kind === "pg"); const db = p && p.pg.vol.data.dbs && p.pg.vol.data.dbs.catshop; return db && db.tables.orders ? db.tables.orders.rows.length : 0; };
+M({
+  id: "s5-vps", stage: 5, icon: "🏠", title: "Your own server: Compose + Caddy + Postgres", xp: 140,
+  story: "Pawku is great, but you want to understand (and pay less for) the whole stack. Run CatShop on your own VPS, vps1: Caddy for HTTPS, the app from your registry and Postgres, all with Docker Compose. Then move catshop.example over.",
+  why: "This is the \"simple road\" lots of real companies run on: one server, Compose, a reverse proxy with automatic TLS, and a database on a volume.",
+  setup(w) { Sim.ensure.home(w); E.vps1(w); E.registryImage(w); E.zone(w); Sim.ensure.record(w, "@", "A", "203.0.113.10"); FS.write(w.hosts.laptop, "/home/dev/ghcr-token.txt", GHCR_TOKEN + "\n", { o: "dev", m: 0o600 }); return "vps1 (203.0.113.30) is fresh. A read-only registry token is in `~/ghcr-token.txt` on your laptop."; },
+  tasks: [
+    { id: "docker", text: "Install Docker and the Compose plugin on vps1, and let `deploy` use it", check: w => { const h = w.hosts.vps1; return !!h.pkgs.docker && h.users.deploy.groups.includes("docker"); } },
+    { id: "login", text: "Log vps1 in to ghcr.io with the token (`docker login ... --password-stdin`)", check: w => !!(w.hosts.vps1.docker && w.hosts.vps1.docker.logins["ghcr.io"]) },
+    { id: "files", text: "Write `/srv/catshop/compose.yaml` (caddy, web from ghcr.io, db with a volume) and a `Caddyfile`", check: w => { const t = FS.read(w.hosts.vps1, "/srv/catshop/compose.yaml"); const y = t && Parse.yaml(t); if (!y || !y.ok || !y.value || !y.value.services) return false; const s = Object.values(y.value.services); return s.some(v => v && /^caddy/.test(v.image || "")) && s.some(v => v && /ghcr\.io\/you\/catshop/.test(v.image || "")) && s.some(v => v && /^postgres/.test(v.image || "")) && !!FS.read(w.hosts.vps1, "/srv/catshop/Caddyfile"); } },
+    { id: "up", text: "`docker compose up -d`: caddy, web and db running", check: w => ["caddy", "web", "db"].every(s => vpsCtr(w, s)) },
+    { id: "dns", text: "Point `catshop.example` at vps1 (`dnsctl set ... 203.0.113.30`)", check: w => E.zone(w).records.some(r => r.name === "@" && r.type === "A" && r.value === "203.0.113.30") },
+    { id: "https", text: "From your laptop: `https://catshop.example/health` answers from vps1", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*https:\/\/catshop\.example/.test(l.cmd) && /"status":"ok"/.test(l.out)) && !!vpsCtr(w, "caddy") && !!(vpsCtr(w, "caddy").caddy || {}).certs?.["catshop.example"] }
+  ],
+  quiz: { q: "Why does only Caddy publish ports, and not the app or the database?", a: /expos|attack|internet|private|only.*(proxy|caddy)|safe|reach|public/i, why: "Only the front door faces the internet. The app and database are reachable only on the Compose network." },
+  hints: ["`ssh deploy@vps1`, `sudo apt install -y docker.io docker-compose-plugin`, `sudo usermod -aG docker deploy`, then log out and in again.", "`sudo mkdir -p /srv/catshop && sudo chown deploy:deploy /srv/catshop`. In compose.yaml: caddy publishes 80 and 443 and mounts `./Caddyfile`; web uses `image: ghcr.io/you/catshop:${TAG:-latest}`; db is postgres with a named volume and a healthcheck.", "Caddyfile: `catshop.example {` / `reverse_proxy web:3000` / `}`. Then `echo <token> | docker login ghcr.io -u you --password-stdin` and `docker compose up -d`.", "Back on your laptop: `dnsctl set catshop.example A @ 203.0.113.30`. Your laptop may have cached the old IP: `sudo resolvectl flush-caches`. Caddy retries the certificate every ~20s."],
+  solution: ["ssh deploy@vps1", "sudo apt update", "sudo apt install -y docker.io docker-compose-plugin", "sudo usermod -aG docker deploy", "exit", "ssh deploy@vps1", "sudo mkdir -p /srv/catshop", "sudo chown deploy:deploy /srv/catshop", "cd /srv/catshop", "nano compose.yaml", { edit: "/srv/catshop/compose.yaml", text: VPS_COMPOSE }, "nano Caddyfile", { edit: "/srv/catshop/Caddyfile", text: VPS_CADDY }, `echo ${GHCR_TOKEN} | docker login ghcr.io -u you --password-stdin`, "docker compose up -d", "docker compose ps", "exit", "dnsctl set catshop.example A @ 203.0.113.30", "sudo resolvectl flush-caches", "sleep 24", "curl -s https://catshop.example/health", { answer: "so only the proxy is exposed to the internet" }]
+});
+M({
+  id: "s5-cideploy", stage: 5, icon: "🚀", title: "CI deploys to your server over SSH", xp: 150,
+  story: "Deploying by hand is how mistakes happen. Give GitHub Actions its own SSH key for vps1 and let every push to main pull the new image and restart the stack, then smoke-test the live site.",
+  why: "Push-to-deploy on your own server: the same loop as a PaaS, but you can see every moving part. The pipeline gets its own key, which you can revoke without touching yours.",
+  setup(w) { Sim.ensure.home(w); E.repo(w); E.vpsStack(w); const gh = w.gh; if (!/trivy/.test(mainWorkflows(w))) E.onMain(w, ".github/workflows/ci.yml", WF2, "Scan images"); if (/FROM node:22\n/.test(mainFiles(w).Dockerfile || "")) E.onMain(w, "Dockerfile", Sim.DOCKERFILE_2, "Use node:22-alpine"); E.syncLocal(w); return "The stack runs on vps1. Now automate the deploy."; },
+  tasks: [
+    { id: "key", text: "Make a key pair just for CI: `ssh-keygen -t ed25519 -f ~/.ssh/catshop_ci -N \"\"`", check: w => !!FS.read(w.hosts.laptop, "/home/dev/.ssh/catshop_ci") },
+    { id: "auth", text: "Authorize its public key for `deploy` on vps1", check: w => { const pub = FS.read(w.hosts.laptop, "/home/dev/.ssh/catshop_ci.pub"); return !!pub && (FS.read(w.hosts.vps1, "/home/deploy/.ssh/authorized_keys") || "").includes(pub.split(" ")[1]); } },
+    { id: "secrets", text: "Save `VPS_SSH_KEY` (the private key) and `VPS_HOST` as GitHub secrets", check: w => { const s = w.gh.secrets; const priv = FS.read(w.hosts.laptop, "/home/dev/.ssh/catshop_ci"); return !!s.VPS_SSH_KEY && !!priv && s.VPS_SSH_KEY.trim() === priv.trim() && !!s.VPS_HOST; } },
+    { id: "deploy", text: "Add a deploy job that SSHes in, pulls the new image and runs `docker compose up -d`", check: (w, H) => runsSince(w, H.t0, r => r.event === "push" && r.branch === "main").some(r => r.jobs.some(j => /deploy/i.test(j.id) && j.conclusion === "success")) },
+    { id: "live", text: "The live site reports the commit that's on main", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*catshop\.example\/health/.test(l.cmd) && l.out.includes(w.gh.branches.main)) }
+  ],
+  quiz: { q: "Why give CI its own key instead of reusing your personal one?", a: /revok|rotat|limit|least|separat|leak|blast|only|scope/i, why: "If the CI key leaks you revoke just that key. It can only do what CI needs, and your own access is untouched." },
+  hints: ["`ssh-keygen -t ed25519 -f ~/.ssh/catshop_ci -N \"\" -C github-actions`, then `ssh-copy-id -i ~/.ssh/catshop_ci.pub deploy@vps1`.", "`gh secret set VPS_SSH_KEY < ~/.ssh/catshop_ci` and `gh secret set VPS_HOST --body 203.0.113.30`.", "The deploy job: write `$SSH_KEY` to `~/.ssh/id_ed25519` (chmod 600), `ssh-keyscan $HOST >> ~/.ssh/known_hosts`, then `ssh deploy@$HOST \"cd /srv/catshop && TAG=${{ github.sha }} docker compose pull web && TAG=${{ github.sha }} docker compose up -d\"`.", "Ship the workflow change through a PR if main is protected, then `gh run watch` and curl the site."],
+  solution: ["ssh-keygen -t ed25519 -f ~/.ssh/catshop_ci -N '' -C github-actions", "ssh-copy-id -i ~/.ssh/catshop_ci.pub deploy@vps1", "gh secret set VPS_SSH_KEY < ~/.ssh/catshop_ci", "gh secret set VPS_HOST --body 203.0.113.30", "cd catshop", "git switch main", "git pull", "git switch -c deploy-to-vps", "nano .github/workflows/ci.yml", { edit: REPO + "/.github/workflows/ci.yml", text: WF5 }, "git commit -am 'Deploy to vps1 over SSH'", "git push -u origin deploy-to-vps", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "curl -s https://catshop.example/health", { answer: "so you can revoke it without touching your own access" }]
+});
+M({
+  id: "s5-backup", stage: 5, icon: "🧯", title: "Backups that leave the building", xp: 120,
+  story: "Your database lives on one disk in one data centre. Take a backup on vps1, copy it off the server, then prove you can restore it after someone drops the orders table.",
+  why: "A backup on the same server dies with the server. Off-site copies and a restore you've actually practised are what save a business.",
+  setup(w) { Sim.ensure.home(w); E.vpsStack(w); return "CatShop runs on vps1 with real orders in Postgres."; },
+  tasks: [
+    { id: "dump", text: "On vps1, dump the database to `~/backups/catshop.sql` (as deploy)", check: w => /COPY public\.orders/.test(FS.read(w.hosts.vps1, "/home/deploy/backups/catshop.sql") || "") },
+    { id: "offsite", text: "Copy the backup to your laptop with `scp`", check: w => Object.keys(w.hosts.laptop.fs).some(k => k.startsWith("/home/dev/") && /COPY public\.orders/.test(w.hosts.laptop.fs[k].c || "") && /\.sql$/.test(k)) },
+    { id: "oops", text: "The accident: drop the `orders` table", check: (w, H) => H.ran(/psql\b.*(DROP TABLE|DELETE FROM|TRUNCATE)\s+orders/i) },
+    { id: "restore", text: "Restore it, and check `https://catshop.example/api/orders` from your laptop", check: (w, H) => H.ran(/psql\b.*(DROP TABLE|DELETE FROM|TRUNCATE)\s+orders/i) && vpsOrders(w) >= 3 && H.logs().some(l => l.host === "laptop" && /catshop\.example\/api\/orders/.test(l.cmd) && /"orders":\[\{/.test(l.out)) }
+  ],
+  quiz: { q: "In the 3-2-1 backup rule, how many copies of your data should you keep?", a: /^3\b|three/i, why: "3 copies, on 2 kinds of storage, with 1 off-site." },
+  hints: ["`ssh deploy@vps1`, `mkdir -p ~/backups`, `cd /srv/catshop`, `docker compose exec -T db pg_dump -U catshop catshop > ~/backups/catshop.sql`.", "From your laptop: `scp deploy@vps1:backups/catshop.sql ~/catshop-backup.sql`.", "On vps1: `docker compose exec db psql -U catshop catshop -c \"DROP TABLE orders;\"`, then `docker compose exec -T db psql -U catshop catshop < ~/backups/catshop.sql`."],
+  solution: ["ssh deploy@vps1", "mkdir -p ~/backups", "cd /srv/catshop", "docker compose exec -T db pg_dump -U catshop catshop > ~/backups/catshop.sql", "exit", "scp deploy@vps1:backups/catshop.sql ~/catshop-backup.sql", "ssh deploy@vps1", "cd /srv/catshop", "docker compose exec db psql -U catshop catshop -c 'DROP TABLE orders;'", "docker compose exec -T db psql -U catshop catshop < ~/backups/catshop.sql", "exit", "curl -s https://catshop.example/api/orders", { answer: "3" }]
 });
 
 /* ===================== generic game pieces ===================== */
@@ -10442,6 +11239,35 @@ const AcViews = {
   }
 };
 function renderAcademy() { Academy.render(); }
+
+/* ---------- Pipeline view (GitHub Actions + PRs + Pawku) ---------- */
+AcViews.pipeline = A => {
+  const w = A.w, gh = w.gh;
+  if (!gh || !gh.runs.length) return AcViews.empty(gh ? "No workflow runs yet. Push a .github/workflows/*.yml file to start one." : "No pipelines yet. You'll build one in Stage 4.");
+  const sel = gh.runs.find(r => r.id === A.pipeSel) || gh.runs[0];
+  const icon = (st, c) => st === "completed" ? (c === "success" ? "✅" : c === "skipped" ? "⚪" : "❌") : st === "waiting" ? "⏸️" : st === "in_progress" ? "🔄" : "⏳";
+  const list = h("div", { class: "ac-runs" }, gh.runs.slice(0, 8).map(r => h("button", { class: "ac-run" + (r === sel ? " on" : ""), type: "button", onclick: () => { A.pipeSel = r.id; A.renderViews(); } },
+    h("span", {}, icon(r.status, r.conclusion)), h("span", { class: "ac-run-t" }, `#${r.id} ${r.name}`), h("span", { class: "ac-run-s mono" }, `${r.event} · ${r.branch} · ${r.sha.slice(0, 7)}`))));
+  // jobs laid out by dependency depth
+  const depth = {}; const d = j => depth[j.id] ?? (depth[j.id] = j.needs.length ? 1 + Math.max(...j.needs.map(n => { const p = sel.jobs.find(z => z.id === n); return p ? d(p) : 0; })) : 0);
+  sel.jobs.forEach(d);
+  const cols = []; sel.jobs.forEach(j => (cols[depth[j.id]] = cols[depth[j.id]] || []).push(j));
+  const graph = h("div", { class: "ac-jobs" }, cols.map((js, i) => h("div", { class: "ac-jcol" }, i ? h("div", { class: "ac-jarrow", "aria-hidden": "true" }, "→") : null, js.map(j => h("div", { class: "ac-job " + (j.status === "completed" ? j.conclusion : j.status) },
+    h("div", { class: "ac-job-h" }, icon(j.status, j.conclusion), " ", h("b", {}, j.name), j.env ? h("span", { class: "ac-env" }, j.env) : null),
+    j.status === "waiting" ? h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => { Sim.gha.approve(w, sel.id); A.print([`\x1b[33m[pipeline] You approved the ${j.env} deployment for run #${sel.id}\x1b[0m`]); Sfx.play("pop"); A.after(); } }, "Approve deployment") : null,
+    h("ol", { class: "ac-jsteps" }, j.steps.map(s => h("li", { class: s.conclusion || s.status, title: s.log.slice(-6).map(l => Sim.strip(l)).join("\n") }, `${s.conclusion === "success" ? "✓" : s.conclusion === "failure" ? "✗" : s.conclusion === "skipped" ? "–" : "·"} ${s.name}`))))))));
+  const failed = sel.jobs.flatMap(j => j.steps.filter(s => s.conclusion === "failure").map(s => ({ j, s })));
+  const logBox = failed.length ? h("pre", { class: "ac-log mono", html: A.ansi(failed.map(({ j, s }) => `${j.name} › ${s.name}\n${s.log.slice(-14).join("\n")}`).join("\n\n")) }) : null;
+  const info = h("div", { class: "ac-pipe-info" },
+    sel.error ? h("p", { class: "ac-bad" }, sel.error) : null,
+    h("p", {}, h("b", {}, "Protection on main: "), gh.protection.main ? `PRs required${gh.protection.main.approvals ? `, ${gh.protection.main.approvals} approval` : ""}, checks: ${gh.protection.main.checks.join(", ") || "none"}` : "none (anyone can push straight to main)"),
+    h("p", {}, h("b", {}, "Secrets: "), Object.keys(gh.secrets).join(", ") || "none"),
+    gh.prs.length ? h("p", {}, h("b", {}, "Pull requests: "), gh.prs.slice(-4).map(p => `#${p.number} ${p.title} (${p.state.toLowerCase()}${p.approved ? ", approved" : ""})`).join(" · ")) : null,
+    w.paas ? h("p", {}, h("b", {}, "Pawku: "), Object.entries(w.paas.apps).map(([n, a]) => { const r = a.releases.find(z => z.v === a.current); return `${n} ${r ? "v" + r.v + " (" + r.version.slice(0, 7) + ")" : "nothing deployed"}`; }).join(" · ")) : null);
+  return h("div", { class: "ac-pipe" }, list, graph, logBox, info);
+};
+AcViews.extraNodes = A => { const w = A.w, out = []; if (w.paas && Object.values(w.paas.apps).some(a => a.current)) out.push({ id: "paas", kind: "svc", label: "Pawku (PaaS)", sub: Object.keys(w.paas.apps).filter(n => w.paas.apps[n].current).join(", "), icon: "🐾" }); return out; };
+AcViews.extraEdges = (A, lay) => [["github", "registry", ""], ["github", "paas", ""]].filter(([a, b]) => lay[a] && lay[b]);
 
 /* ===================== level runner ===================== */
 function makeApi(level) {

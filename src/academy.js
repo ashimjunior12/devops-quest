@@ -440,3 +440,32 @@ const AcViews = {
   }
 };
 function renderAcademy() { Academy.render(); }
+
+/* ---------- Pipeline view (GitHub Actions + PRs + Pawku) ---------- */
+AcViews.pipeline = A => {
+  const w = A.w, gh = w.gh;
+  if (!gh || !gh.runs.length) return AcViews.empty(gh ? "No workflow runs yet. Push a .github/workflows/*.yml file to start one." : "No pipelines yet. You'll build one in Stage 4.");
+  const sel = gh.runs.find(r => r.id === A.pipeSel) || gh.runs[0];
+  const icon = (st, c) => st === "completed" ? (c === "success" ? "✅" : c === "skipped" ? "⚪" : "❌") : st === "waiting" ? "⏸️" : st === "in_progress" ? "🔄" : "⏳";
+  const list = h("div", { class: "ac-runs" }, gh.runs.slice(0, 8).map(r => h("button", { class: "ac-run" + (r === sel ? " on" : ""), type: "button", onclick: () => { A.pipeSel = r.id; A.renderViews(); } },
+    h("span", {}, icon(r.status, r.conclusion)), h("span", { class: "ac-run-t" }, `#${r.id} ${r.name}`), h("span", { class: "ac-run-s mono" }, `${r.event} · ${r.branch} · ${r.sha.slice(0, 7)}`))));
+  // jobs laid out by dependency depth
+  const depth = {}; const d = j => depth[j.id] ?? (depth[j.id] = j.needs.length ? 1 + Math.max(...j.needs.map(n => { const p = sel.jobs.find(z => z.id === n); return p ? d(p) : 0; })) : 0);
+  sel.jobs.forEach(d);
+  const cols = []; sel.jobs.forEach(j => (cols[depth[j.id]] = cols[depth[j.id]] || []).push(j));
+  const graph = h("div", { class: "ac-jobs" }, cols.map((js, i) => h("div", { class: "ac-jcol" }, i ? h("div", { class: "ac-jarrow", "aria-hidden": "true" }, "→") : null, js.map(j => h("div", { class: "ac-job " + (j.status === "completed" ? j.conclusion : j.status) },
+    h("div", { class: "ac-job-h" }, icon(j.status, j.conclusion), " ", h("b", {}, j.name), j.env ? h("span", { class: "ac-env" }, j.env) : null),
+    j.status === "waiting" ? h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => { Sim.gha.approve(w, sel.id); A.print([`\x1b[33m[pipeline] You approved the ${j.env} deployment for run #${sel.id}\x1b[0m`]); Sfx.play("pop"); A.after(); } }, "Approve deployment") : null,
+    h("ol", { class: "ac-jsteps" }, j.steps.map(s => h("li", { class: s.conclusion || s.status, title: s.log.slice(-6).map(l => Sim.strip(l)).join("\n") }, `${s.conclusion === "success" ? "✓" : s.conclusion === "failure" ? "✗" : s.conclusion === "skipped" ? "–" : "·"} ${s.name}`))))))));
+  const failed = sel.jobs.flatMap(j => j.steps.filter(s => s.conclusion === "failure").map(s => ({ j, s })));
+  const logBox = failed.length ? h("pre", { class: "ac-log mono", html: A.ansi(failed.map(({ j, s }) => `${j.name} › ${s.name}\n${s.log.slice(-14).join("\n")}`).join("\n\n")) }) : null;
+  const info = h("div", { class: "ac-pipe-info" },
+    sel.error ? h("p", { class: "ac-bad" }, sel.error) : null,
+    h("p", {}, h("b", {}, "Protection on main: "), gh.protection.main ? `PRs required${gh.protection.main.approvals ? `, ${gh.protection.main.approvals} approval` : ""}, checks: ${gh.protection.main.checks.join(", ") || "none"}` : "none (anyone can push straight to main)"),
+    h("p", {}, h("b", {}, "Secrets: "), Object.keys(gh.secrets).join(", ") || "none"),
+    gh.prs.length ? h("p", {}, h("b", {}, "Pull requests: "), gh.prs.slice(-4).map(p => `#${p.number} ${p.title} (${p.state.toLowerCase()}${p.approved ? ", approved" : ""})`).join(" · ")) : null,
+    w.paas ? h("p", {}, h("b", {}, "Pawku: "), Object.entries(w.paas.apps).map(([n, a]) => { const r = a.releases.find(z => z.v === a.current); return `${n} ${r ? "v" + r.v + " (" + r.version.slice(0, 7) + ")" : "nothing deployed"}`; }).join(" · ")) : null);
+  return h("div", { class: "ac-pipe" }, list, graph, logBox, info);
+};
+AcViews.extraNodes = A => { const w = A.w, out = []; if (w.paas && Object.values(w.paas.apps).some(a => a.current)) out.push({ id: "paas", kind: "svc", label: "Pawku (PaaS)", sub: Object.keys(w.paas.apps).filter(n => w.paas.apps[n].current).join(", "), icon: "🐾" }); return out; };
+AcViews.extraEdges = (A, lay) => [["github", "registry", ""], ["github", "paas", ""]].filter(([a, b]) => lay[a] && lay[b]);

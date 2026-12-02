@@ -669,6 +669,11 @@ Object.assign(Sim.cmds, {
     if (r) { const c = FS.read(x.h, Sim.resolvePath(x.f, src)); if (c == null) { x.error(`scp: ${src}: No such file or directory`); return 1; } const hp = Sim.resolvePath({ cwd: dh.users[user].home, env: { HOME: dh.users[user].home } }, r[3] || "."); const to = FS.isDir(dh, hp) ? Sim.norm(hp + "/" + Sim.basename(src)) : hp; FS.write(dh, to, c, { o: user }); x.print(`${Sim.basename(src)}                                  100%  ${c.length}     1.2MB/s   00:00`); Sim.onWrite && Sim.onWrite(x.w, dh, to); }
     else { const hp = Sim.resolvePath({ cwd: dh.users[user].home, env: { HOME: dh.users[user].home } }, l[3]); const c = FS.read(dh, hp); if (c == null) { x.error(`scp: ${l[3]}: No such file or directory`); return 1; } const lp = Sim.resolvePath(x.f, dst); FS.write(x.h, FS.isDir(x.h, lp) ? Sim.norm(lp + "/" + Sim.basename(hp)) : lp, c, { o: x.user }); x.print(`${Sim.basename(hp)}                                  100%  ${c.length}     1.2MB/s   00:00`); }
   },
+  "ssh-keyscan"(x, a) {
+    const [f, ops] = flags(a, "p: t: T:"); let code = 0;
+    for (const name of ops) { const r = Sim.net.resolve(x.w, x.h, name); if (r.err) { x.error(`getaddrinfo ${name}: Name or service not known`); code = 1; continue; } const c = Sim.net.connect(x.w, x.h, r.ip, Number(f.p || 22)); if (c.err || !c.listener || c.listener.kind !== "sshd") { code = 1; continue; } x.error(`# ${name}:${f.p || 22} SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5`); x.print(`${name}${name !== r.ip ? "," + r.ip : ""} ssh-ed25519 ${c.host.hostKey}`); }
+    return code;
+  },
   sshd(x, a) {
     if (!x.root) Sim.die(1, "sshd: must be run as root (try: sudo sshd -t)");
     const c = Sim.sshd.load(x.h);
@@ -706,7 +711,8 @@ Sim.ssh = {
   localKeys(x, keyOpt) {
     const home = x.h.users[x.user]?.home || "/root";
     const paths = keyOpt ? [Sim.resolvePath(x.f, keyOpt)] : sshKeyFiles.map(k => `${home}/.ssh/${k}`);
-    return paths.filter(p => FS.get(x.h, p) && FS.get(x.h, p + ".pub")).map(p => ({ path: p, pub: FS.read(x.h, p + ".pub").trim(), mode: FS.get(x.h, p).m }));
+    // real ssh only needs the private key; the sim finds its public half (it may come from a pasted CI secret)
+    return paths.filter(p => FS.read(x.h, p)).map(p => ({ path: p, pub: (FS.read(x.h, p + ".pub") || Sim.keyPubFromPriv(x.w, FS.read(x.h, p)) || "").trim(), mode: FS.get(x.h, p).m })).filter(k => k.pub);
   },
   keyAccepted(dh, user, keys) {
     const u = dh.users[user]; if (!u) return false;
@@ -751,10 +757,8 @@ Sim.ssh = {
     if (tooOpen) { x.error(`@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nPermissions 0${(tooOpen.mode & 0o777).toString(8)} for '${tooOpen.path}' are too open.\nIt is required that your private key files are NOT accessible by others.\nThis private key will be ignored.\nLoad key "${tooOpen.path}": bad permissions`); }
     const okKeys = keys.filter(k => !(k.mode & 0o077));
     const allowed = Sim.ssh.allowed(dh, d.user, cfg);
-    if (allowed && /yes/i.test(cfg.pubkeyauthentication) && Sim.ssh.keyAccepted(dh, d.user, okKeys)) {
-      if (d.o.copyKey) { x.print(`\n/usr/bin/ssh-copy-id: WARNING: All keys were skipped because they already exist on the remote system.\n\t\t(if you think this is a mistake, you may want to use -f option)`); return 0; }
-      return Sim.ssh.login(x, d);
-    }
+    if (d.o.copyKey && allowed && Sim.ssh.keyAccepted(dh, d.user, [{ pub: d.o.copyKey }])) { x.print(`\n/usr/bin/ssh-copy-id: WARNING: All keys were skipped because they already exist on the remote system.\n\t\t(if you think this is a mistake, you may want to use -f option)`); return 0; }
+    if (allowed && /yes/i.test(cfg.pubkeyauthentication) && Sim.ssh.keyAccepted(dh, d.user, okKeys)) return Sim.ssh.login(x, d);
     const pwOk = /^yes$/i.test(cfg.passwordauthentication) && !(d.user === "root" && /prohibit-password|without-password/i.test(cfg.permitrootlogin));
     if (pwOk) { x.ask(`${d.user}@${d.hostName}'s password: `, "sshPassword", { ...d, tries: (d.tries || 0) }, { secret: true }); return 0; }
     x.error(`${d.user}@${d.hostName}: Permission denied (publickey).`);

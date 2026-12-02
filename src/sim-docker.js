@@ -21,7 +21,7 @@ Dk.bases = {
   "postgres:16-alpine": { size: 243, distro: "alpine", users: ["root", "postgres"], tools: ["sh", "psql", "pg_dump"], vulns: [0, 1, 3, 5], digest: "a017", kind: "postgres", expose: [5432] },
   postgres: { alias: "postgres:16" },
   "nginx:1.27-alpine": { size: 48, distro: "alpine", users: ["root", "nginx"], tools: ["sh", "wget"], vulns: [0, 0, 2, 4], digest: "a127", kind: "static", expose: [80] }, nginx: { alias: "nginx:1.27-alpine" },
-  "caddy:2": { size: 49, distro: "alpine", users: ["root"], tools: ["sh", "wget"], vulns: [0, 0, 1, 2], digest: "ca02", kind: "static", expose: [80, 443] }
+  "caddy:2": { size: 49, distro: "alpine", users: ["root"], tools: ["sh", "wget", "caddy"], vulns: [0, 0, 1, 2], digest: "ca02", kind: "static", expose: [80, 443] }, caddy: { alias: "caddy:2" }, "caddy:2-alpine": { alias: "caddy:2" }
 };
 Dk.base = ref => { let b = Dk.bases[ref], n = ref; while (b && b.alias) { n = b.alias; b = Dk.bases[n]; } return b ? { ...b, name: n } : null; };
 Dk.init = (w, h) => {
@@ -248,10 +248,12 @@ Dk.start = (w, h, c) => {
   if (c.health) { c.health.status = "starting"; c.health.fails = 0; c.health.next = w.tick + Math.max(1, Math.round((c.healthCfg.start || 0) / 2)) + 1; }
   // mounts: named volumes / binds
   for (const m of c.mounts) if (m.vol && !d.vols[m.vol]) d.vols[m.vol] = { name: m.vol, created: w.tick, data: {}, anon: !!m.anon };
+  for (const m of c.mounts) if (m.bind) { const src = Sim.norm(m.bind); if (FS.isDir(h, src)) { const pre = src + "/"; for (const k of Object.keys(h.fs)) if (k.startsWith(pre) && h.fs[k].t === "f") { const to = Sim.norm(m.target + "/" + k.slice(pre.length)); c.fs[to] = { ...h.fs[k] }; let dd = Sim.dirname(to); while (!c.fs[dd]) { c.fs[dd] = { t: "d", m: 0o755, o: "root", g: "root" }; dd = Sim.dirname(dd); } } } else if (FS.read(h, src) != null) { c.fs[m.target] = { ...FS.get(h, src) }; let dd = Sim.dirname(m.target); while (!c.fs[dd]) { c.fs[dd] = { t: "d", m: 0o755, o: "root", g: "root" }; dd = Sim.dirname(dd); } } }
   const main = Dk.mainProc(w, h, c, img);
   if (main.exit) { c.state = "exited"; c.exitCode = main.code; c.finished = w.tick; if (main.logs) Dk.log(w, c, main.logs.join("\n"), "err"); Dk.afterExit(w, h, c); return { ok: true, exited: true }; }
   c.procs.push({ pid: 1, user: c.user, cpu: 0.2, mem: 1, start: w.tick, ...main.proc });
   if (main.logs) Dk.log(w, c, main.logs.join("\n"));
+  if (c.afterStart) { delete c.afterStart; const m = Sim.caddy.load(w, c); if (m.ok) Sim.caddy.apply(w, c, m); }
   h.procs = h.procs.filter(p => p.ctr !== c.id);
   for (const p of c.ports) Sim.spawn(w, h, { user: "root", cmd: `/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port ${p.hp} -container-ip ${c.ip} -container-port ${p.cp}`, kind: "docker-proxy", listen: [{ port: p.hp, addr: p.addr || "0.0.0.0" }], ctr: c.id, fwd: { ip: c.ip, port: p.cp }, mem: 0.1 });
   return { ok: true };
@@ -259,6 +261,12 @@ Dk.start = (w, h, c) => {
 Dk.mainProc = (w, h, c, img) => {
   const cmd = c.cmd || [];
   if (img.kind === "postgres" && (!c.cmdOverride)) return Dk.pgStart(w, h, c);
+  if (/^caddy/.test(img.base || "") && !c.cmdOverride) {
+    if (!c.fs["/etc/caddy/Caddyfile"]) c.fs["/etc/caddy/Caddyfile"] = { t: "f", c: ":80 {\n\trespond \"Caddy works!\"\n}\n", m: 0o644, o: "root", g: "root" };
+    const r = Sim.daemons["/usr/bin/caddy"](w, c, { exec: "caddy run --config /etc/caddy/Caddyfile --adapter caddyfile" });
+    if (r.err) return { exit: true, code: 1, logs: [r.err] };
+    c.afterStart = true; return { proc: { ...r.procs[0], user: "root" }, logs: ['{"level":"info","msg":"using config from file","file":"/etc/caddy/Caddyfile"}', '{"level":"info","msg":"serving initial configuration"}'] };
+  }
   if (img.kind === "static") return { proc: { cmd: "nginx: master process nginx -g daemon off;", kind: "static", listen: (img.expose || [80]).map(port => ({ port, addr: "0.0.0.0" })) }, logs: ["/docker-entrypoint.sh: Configuration complete; ready for start up"] };
   const joined = cmd.join(" ");
   if (/sleep (infinity|\d+)/.test(joined) || /tail -f/.test(joined)) return { proc: { cmd: joined } };
@@ -612,7 +620,9 @@ Dk.composeFile = (x, fileOpt) => {
 Dk.loadCompose = (x, fileOpt, projOpt) => {
   const f = Dk.composeFile(x, fileOpt);
   if (!f) return { err: "no configuration file provided: not found" };
-  const y = Parse.yaml(f.t); if (!y.ok) return { err: `yaml: line ${y.line}: ${y.error}` };
+  const dotenv0 = {}; (FS.read(x.h, f.dir + "/.env") || "").split("\n").forEach(l => { const m = l.match(/^\s*([\w.]+)\s*=\s*(.*)$/); if (m) dotenv0[m[1]] = m[2]; });
+  const text = f.t.replace(/\$\{(\w+)(?::?-([^}]*))?\}/g, (m, v, def) => x.f.env[v] ?? dotenv0[v] ?? def ?? "");
+  const y = Parse.yaml(text); if (!y.ok) return { err: `yaml: line ${y.line}: ${y.error}` };
   const doc = y.value || {};
   if (!doc.services || typeof doc.services !== "object") return { err: `${Sim.basename(f.p)}: services must be a mapping` };
   const project = projOpt || doc.name || Sim.basename(f.dir).toLowerCase().replace(/[^a-z0-9_-]/g, "");

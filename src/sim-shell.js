@@ -230,7 +230,7 @@ Sim.runCommand = (x, words) => {
   catch (e) { if (e && e.simExit != null) { if (e.msg) x.error(e.msg); return e.simExit; } throw e; }
 };
 // Inside containers/pods only a minimal toolbox exists (like a slim image)
-Sim.ctrCmds = ["ls", "cd", "pwd", "cat", "echo", "env", "printenv", "whoami", "id", "ps", "hostname", "exit", "head", "tail", "grep", "wc", "wget", "curl", "node", "psql", "pg_dump", "sh", "sleep", "true", "false", "df", "clear", "touch", "mkdir", "rm", "export", "history", "submit", "help", "date", "uname", "seq", "sort", "uniq", "cut", "nslookup", "host", "mv", "cp", "find"];
+Sim.ctrCmds = ["caddy", "ls", "cd", "pwd", "cat", "echo", "env", "printenv", "whoami", "id", "ps", "hostname", "exit", "head", "tail", "grep", "wc", "wget", "curl", "node", "psql", "pg_dump", "sh", "sleep", "true", "false", "df", "clear", "touch", "mkdir", "rm", "export", "history", "submit", "help", "date", "uname", "seq", "sort", "uniq", "cut", "nslookup", "host", "mv", "cp", "find"];
 Sim.die = (code, msg) => { const e = new Error(msg || "exit"); e.simExit = code; e.msg = msg; throw e; };
 Sim.runScript = (x, path, args, needExec) => {
   const p = Sim.resolvePath(x.f, path); const n = FS.get(x.h, p);

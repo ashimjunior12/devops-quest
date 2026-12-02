@@ -23,7 +23,7 @@ Net.rel = (name, zone) => { name = name.replace(/\.$/, "").toLowerCase(); return
 Net.authoritative = (w, name, type = "A", depth = 0) => {
   const zone = Net.zoneFor(w, name); if (!zone) return { status: "NXDOMAIN", answers: [] };
   const z = w.dns.zones[zone], rel = Net.rel(name, zone);
-  const recs = z.records.filter(r => r.name === rel || (r.name.startsWith("*.") && rel.endsWith(r.name.slice(1))));
+  const recs = z.records.filter(r => r.name === rel || (rel !== "@" && r.name === "*" && !z.records.some(q => q.name === rel)) || (r.name.startsWith("*.") && rel.endsWith(r.name.slice(1))));
   const cname = recs.find(r => r.type === "CNAME");
   if (cname && type !== "CNAME") {
     const target = cname.value.replace(/\.$/, "");
@@ -77,6 +77,13 @@ Net.connect = (w, from, ip, port) => {
   }
   const ls = Net.listeners(w, dest).filter(l => l.port === port && (loop || l.addr !== "127.0.0.1"));
   if (!ls.length) return { err: "refused", host: dest, node };
+  // published container ports behave like DNAT: the connection lands on the container's own listener
+  if (ls[0].kind === "docker-proxy" && dest.docker) {
+    const fwd = ls[0].proc.fwd, ctr = Object.values(dest.docker.ctrs).find(c => c.state === "running" && Object.values(c.ips || {}).includes(fwd.ip));
+    const cl = ctr && Net.listeners(w, ctr).find(l => l.port === fwd.port);
+    if (!cl) return { err: "reset", host: dest, node };
+    return { host: ctr, node: { kind: "ctr", host: ctr, id: Sim.mapId(w, ctr) }, listener: cl, via: dest };
+  }
   return { host: dest, node, listener: ls[0] };
 };
 // Public IPs are reachable from anywhere; private ones only inside the same network (VPC / docker network)
@@ -112,7 +119,9 @@ Net.request = (w, from, url, o = {}) => {
   const c = Net.connect(w, fh, ip, u.port);
   if (c.err === "timeout") { if (!o.inner) Sim.tick(w, o.maxTime ? Math.round(o.maxTime / 2) : 5); const ms = o.maxTime ? o.maxTime * 1000 + 2 : 10002; V.push(`* Connection timed out after ${ms} milliseconds`); if (c.node && c.node.host) hops.push(Sim.mapId(w, c.node.host)); return fail(28, `curl: (28) Failed to connect to ${u.host} port ${u.port} after ${ms} ms: Timeout was reached`, { timeout: true }); }
   if (c.err === "refused") { hops.push(Sim.mapId(w, c.host)); V.push(`* connect to ${ip} port ${u.port} from ${Net.srcIp(fh, ip)} port ${Sim.int(w, 40000, 60000)} failed: Connection refused`); return fail(7, `curl: (7) Failed to connect to ${u.host} port ${u.port} after 0 ms: Couldn't connect to server`, { refused: true }); }
+  if (c.err === "reset") { hops.push(Sim.mapId(w, c.host)); return fail(56, "curl: (56) Recv failure: Connection reset by peer"); }
   const dest = c.host;
+  if (c.via) hops.push(Sim.mapId(w, c.via));
   if (dest) hops.push(Sim.mapId(w, dest)); else if (c.lb) hops.push(c.lb.id);
   V.push(`* Connected to ${u.host} (${ip}) port ${u.port}`);
   const req = { method: o.method || (o.head ? "HEAD" : "GET"), host: (o.headers && o.headers.host) || u.host, port: u.port, path: u.path, scheme: u.scheme, ip, headers: o.headers || {}, src: Net.srcIp(fh, ip), from: fh, hops, V, body: o.data, inner: o.inner };
@@ -197,7 +206,7 @@ Net.handlers.app = (w, h, p, req) => {
   else if (path === "/api/orders") {
     const url = a.env.DATABASE_URL;
     if (!url) r = json(500, { error: "DATABASE_URL is not set" });
-    else { const db = Sim.db && Sim.db.connect(w, h, url); r = db && db.ok ? json(200, { orders: db.db.tables.orders ? db.db.tables.orders.rows.map(rw => ({ id: rw[0], item: rw[1], qty: rw[2] })) : [] }) : json(500, { error: db ? db.err : "database unreachable" }); if (db && !db.ok && Sim.appLog) Sim.appLog(w, h, p, "error", "db connect failed", { err: db ? db.err : "?" }); }
+    else { const db = Sim.db && Sim.db.connect(w, h, url); r = db && db.ok ? (db.db.tables.orders ? json(200, { orders: db.db.tables.orders.rows.map(rw => ({ id: rw[0], item: rw[1], qty: rw[2] })) }) : json(500, { error: 'relation "orders" does not exist' })) : json(500, { error: db ? db.err : "database unreachable" }); if (db && !db.ok && Sim.appLog) Sim.appLog(w, h, p, "error", "db connect failed", { err: db ? db.err : "?" }); }
   }
   else if (path === "/metrics" && (a.metrics || a.version !== "dev")) r = resp(200, Sim.obs ? Sim.obs.metricsText(w, p) : "# no metrics\n", "text/plain; version=0.0.4");
   else r = resp(404, "Not found");
@@ -345,7 +354,9 @@ Object.assign(Sim.cmds, {
 /* ---------- Caddy (automatic HTTPS) ---------- */
 Sim.caddy = {
   load(w, h, path = "/etc/caddy/Caddyfile") {
-    const t = FS.read(h, path); if (t == null) return { ok: false, error: `Error: reading config from file: open ${path}: no such file or directory` };
+    let t = FS.read(h, path);
+    if (h.kind === "ctr") { const m = (h.mounts || []).find(mm => mm.bind && (mm.target === path || path.startsWith(mm.target + "/"))); const dh = w.hosts[h.dockerHost]; if (m && dh) { const src = m.target === path ? m.bind : Sim.norm(m.bind + path.slice(m.target.length)); const live = FS.read(dh, src); if (live != null) t = live; } }
+    if (t == null) return { ok: false, error: `Error: reading config from file: open ${path}: no such file or directory` };
     const r = Parse.caddy(t); if (!r.ok) return r;
     const sites = r.value.sites.map(s => {
       const addrs = s.addrs.map(a => { const m = a.match(/^(?:(https?):\/\/)?([^:/]*)(?::(\d+))?$/) || []; return { scheme: m[1] || null, host: m[2] || "", port: m[3] ? Number(m[3]) : null }; });
@@ -374,13 +385,14 @@ Sim.caddy = {
       const a = Net.authoritative(w, d, "A"), ips = a.answers.filter(r => r.type === "A").map(r => r.value);
       const tag = `{"level":"error","logger":"tls.obtain","msg":"could not get certificate from issuer","identifier":"${d}","issuer":"acme-v02.api.simencrypt.example-directory","error":"HTTP 400 urn:ietf:params:acme:error:`;
       if (!ips.length) { if (!h.caddy.warned?.[d + "dns"]) Sim.jlog(w, h, "caddy", tag + `dns - DNS problem: NXDOMAIN looking up A for ${d} - check that a DNS record exists for this domain"}`, 3); (h.caddy.warned = h.caddy.warned || {})[d + "dns"] = 1; continue; }
-      if (!ips.includes(h.ip)) { Sim.jlog(w, h, "caddy", tag + `unauthorized - ${ips[0]}: Invalid response from http://${d}/.well-known/acme-challenge/: 404"}`, 3); continue; }
+      const pubIp = h.kind === "ctr" ? (w.hosts[h.dockerHost] || {}).ip : h.ip;
+      if (!ips.includes(pubIp)) { Sim.jlog(w, h, "caddy", tag + `unauthorized - ${ips[0]}: Invalid response from http://${d}/.well-known/acme-challenge/: 404"}`, 3); continue; }
       const ca = { name: "acme-ca", kind: "host", ip: "192.0.2.250", priv: null, procs: [], fs: {}, users: {} };
-      const c = Net.connect(w, ca, h.ip, 80);
+      const c = Net.connect(w, ca, pubIp, 80);
       if (c.err) { Sim.jlog(w, h, "caddy", tag + `connection - ${h.ip}: Fetching http://${d}/.well-known/acme-challenge/: Timeout during connect (likely firewall problem)"}`, 3); continue; }
       h.caddy.certs[d] = Sim.mkCert(w, d); w.ca.issued++;
       Sim.jlog(w, h, "caddy", `{"level":"info","logger":"tls.obtain","msg":"certificate obtained successfully","identifier":"${d}","issuer":"acme-v02.api.simencrypt.example-directory"}`);
-      FS.write(h, `/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.simencrypt.example-directory/${d}/${d}.crt`, Sim.certPem(h.caddy.certs[d]), { o: "caddy" });
+      if (h.kind !== "ctr") FS.write(h, `/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.simencrypt.example-directory/${d}/${d}.crt`, Sim.certPem(h.caddy.certs[d]), { o: "caddy" });
     }
   }
 };
@@ -425,7 +437,8 @@ Net.handlers.caddy = (w, h, p, req) => {
 Net.tlsProviders.caddy = (w, h, l, req) => { const cd = h.caddy; if (!cd || req.port === 80) return { plain: true }; const c = cd.certs[req.host]; return c ? { cert: c } : { alert: true }; };
 Sim.tickers.push({ name: "caddy", run(w) {
   if (w.tick % 10) return;
-  for (const h of Object.values(w.hosts)) if (h.caddy && h.units.caddy && h.units.caddy.active === "active") {
+  const all = [...Object.values(w.hosts).filter(h => h.caddy && h.units.caddy && h.units.caddy.active === "active"), ...Object.values(w.hosts).flatMap(h => h.docker ? Object.values(h.docker.ctrs).filter(c => c.caddy && c.state === "running") : [])];
+  for (const h of all) {
     Sim.caddy.obtain(w, h);
     for (const s of h.caddy.sites) if (s.proxy && s.proxy.healthUri) for (const u of s.proxy.upstreams) { const r = Net.request(w, h, `http://${u}${s.proxy.healthUri}`, { inner: true }); const ok = r.ok && r.status < 400; if (h.caddy.health[u] !== ok) Sim.jlog(w, h, "caddy", `{"level":"${ok ? "info" : "warn"}","logger":"http.handlers.reverse_proxy.health_checker.active","msg":"${ok ? "host is up" : "host is down"}","host":"${u}"}`, ok ? 6 : 4); h.caddy.health[u] = ok; }
   }
@@ -435,7 +448,7 @@ Object.assign(Sim.cmds, {
     const h = x.h, [f, ops] = flags(a, "c: config: adapter:"); const cfg = f.config || f.c || "/etc/caddy/Caddyfile";
     switch (ops[0]) {
       case "validate": { const m = Sim.caddy.load(x.w, h, cfg); if (!m.ok) { x.error(m.error); return 1; } x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}\nValid configuration`); return 0; }
-      case "reload": { if (!h.units.caddy || h.units.caddy.active !== "active") Sim.die(1, "Error: sending configuration to instance: performing request: Post \"http://localhost:2019/load\": dial tcp [::1]:2019: connect: connection refused"); const r = Sim.reloaders.caddy(x.w, h); if (r.err) { x.error(r.err); return 1; } x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}`); return 0; }
+      case "reload": { if (h.kind === "ctr") { const m = Sim.caddy.load(x.w, h, cfg); if (!m.ok) { x.error(m.error); return 1; } Sim.caddy.apply(x.w, h, m); x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}`); return 0; } if (!h.units.caddy || h.units.caddy.active !== "active") Sim.die(1, "Error: sending configuration to instance: performing request: Post \"http://localhost:2019/load\": dial tcp [::1]:2019: connect: connection refused"); const r = Sim.reloaders.caddy(x.w, h); if (r.err) { x.error(r.err); return 1; } x.print(`{"level":"info","msg":"using config from file","file":"${cfg}"}`); return 0; }
       case "fmt": { const t = FS.read(h, cfg); if (t == null) return 1; const out = t.split("\n").map(l => l.trim()).reduce((acc, l) => { if (l.startsWith("}")) acc.d--; acc.lines.push(l ? "\t".repeat(Math.max(0, acc.d)) + l : ""); if (l.endsWith("{")) acc.d++; return acc; }, { d: 0, lines: [] }).lines.join("\n"); if (f.overwrite) { FS.write(h, cfg, out); return 0; } x.print(out); return 0; }
       case "version": x.print("v2.8.4 h1:q3pe0wpBj1OcHFZ3n/1nl4V4bxBrYoSoab7rL9BMYNk="); return 0;
       default: x.print("Caddy is an extensible server platform.\n\nusage:\n  caddy <command> [<args...>]\n\ncommands:\n  validate    Tests whether a configuration file is valid\n  reload      Changes the config of the running Caddy instance\n  fmt         Formats a Caddyfile\n  version     Prints the version"); return 0;
@@ -447,6 +460,7 @@ Object.assign(Sim.cmds, {
 Object.assign(Sim.cmds, {
   curl(x, a) {
     const o = { headers: {}, resolve: [] }; let url = null, out = null, wfmt = null, inc = false, verbose = false, silent = false, showErr = false, failFlag = false, follow = false;
+    a = a.flatMap(s => /^-[svkLiIfS4N]{2,}$/.test(s) ? s.slice(1).split("").map(c => "-" + c) : [s]);
     for (let i = 0; i < a.length; i++) {
       const s = a[i];
       if (s === "-v" || s === "--verbose") verbose = true;
