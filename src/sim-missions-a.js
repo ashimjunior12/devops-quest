@@ -46,9 +46,9 @@ M({
     return "Your laptop's terminal is ready. Type `ls` to look around.";
   },
   tasks: [
-    { id: "look", text: "Find out where you are and list everything, hidden files too (`pwd`, `ls -la`)", check: (w, H) => H.ran(/^pwd\b/) && H.ran(/\bls\b.*-\w*a/) },
+    { id: "look", text: "Find out where you are, and list everything here, hidden files too", check: (w, H) => H.ran(/^pwd\b/) && H.ran(/\bls\b.*-\w*a/) },
     { id: "note", text: "Go into `incident` and read `notes.txt`", check: (w, H) => H.ran(/\bcat\b.*notes\.txt/) },
-    { id: "count", text: "Count the ERROR lines in `app.log` with a pipe: `grep` into `wc -l`", check: (w, H) => H.ran(/grep\b.*ERROR.*\|\s*wc\s+-l|grep\s+-c\b.*ERROR|grep\b.*-c.*ERROR/) },
+    { id: "count", text: "Count the ERROR lines in `app.log` by chaining two tools with a pipe", check: (w, H) => H.ran(/grep\b.*ERROR.*\|\s*wc\s+-l|grep\s+-c\b.*ERROR|grep\b.*-c.*ERROR/) },
     { id: "save", text: "Save every ERROR line into `errors.txt` (use `>`)", check: w => { const t = laptopFile(w, "/home/dev/incident/errors.txt"); return !!t && t.trim().split("\n").filter(l => /ERROR/.test(l)).length === w.flags.errCount && !/INFO|WARN/.test(t); } },
     { id: "tidy", text: "Make an `archive` folder and move `old.log` into it", check: w => !!laptopFile(w, "/home/dev/incident/archive/old.log") && !laptopFile(w, "/home/dev/incident/old.log") }
   ],
@@ -79,8 +79,8 @@ M({
   tasks: [
     { id: "exec", text: "Make `/opt/catshop/deploy.sh` executable, then run it", check: (w, H) => { const n = FS.get(w.hosts.devbox, "/opt/catshop/deploy.sh"); return !!n && (n.m & 0o111) && H.logs().some(l => /deploy\.sh/.test(l.cmd) && l.host === "devbox" && l.code === 0 && /Deploying/.test(l.out)); } },
     { id: "own", text: "Make user `dev` the owner of `/srv/reports` and everything in it", check: w => { const h = w.hosts.devbox; return Object.keys(h.fs).filter(k => k === "/srv/reports" || k.startsWith("/srv/reports/")).every(k => h.fs[k].o === "dev"); } },
-    { id: "cpu", text: "Find the process hogging the CPU (`ps aux` or `top`) and stop it", check: w => !w.hosts.devbox.procs.some(p => /crunch\.py/.test(p.cmd)) },
-    { id: "health", text: "Check free disk space and memory (`df -h`, `free -h`)", check: (w, H) => H.ran(/^df\b/, "devbox") && H.ran(/^free\b/, "devbox") }
+    { id: "cpu", text: "Find the process hogging the CPU and stop it", check: w => !w.hosts.devbox.procs.some(p => /crunch\.py/.test(p.cmd)) },
+    { id: "health", text: "Check how much disk space and memory are free", check: (w, H) => H.ran(/^df\b/, "devbox") && H.ran(/^free\b/, "devbox") }
   ],
   quiz: { q: "Which user started the runaway process?", a: /^intern$/i, why: "ps aux shows the owner in the first column. Only that user or root may kill a process." },
   hints: ["Files owned by root need `sudo`. `sudo chmod +x /opt/catshop/deploy.sh` adds the execute bit, then run it with its path.", "`sudo chown -R dev:dev /srv/reports` changes the owner of a folder and everything inside (-R).", "`ps aux` lists processes with %CPU. `kill PID` asks politely (SIGTERM). If the process ignores it, `kill -9 PID` forces it. `pkill -f crunch.py` finds it by name."],
@@ -99,8 +99,8 @@ M({
     return "The welcome email is saved as `~/nimbus-welcome.txt`.";
   },
   tasks: [
-    { id: "keygen", text: "Make an ed25519 key pair on your laptop (`ssh-keygen -t ed25519`)", check: w => !!laptopFile(w, "/home/dev/.ssh/id_ed25519") && !!laptopFile(w, "/home/dev/.ssh/id_ed25519.pub") },
-    { id: "copy", text: "Install your public key for root on web1 (`ssh-copy-id`)", check: w => { const pub = laptopFile(w, "/home/dev/.ssh/id_ed25519.pub"); return !!pub && (FS.read(w.hosts.web1, "/root/.ssh/authorized_keys") || "").includes(pub.split(" ")[1]); } },
+    { id: "keygen", text: "Make an ed25519 key pair on your laptop", check: w => !!laptopFile(w, "/home/dev/.ssh/id_ed25519") && !!laptopFile(w, "/home/dev/.ssh/id_ed25519.pub") },
+    { id: "copy", text: "Install your public key for root on web1", check: w => { const pub = laptopFile(w, "/home/dev/.ssh/id_ed25519.pub"); return !!pub && (FS.read(w.hosts.web1, "/root/.ssh/authorized_keys") || "").includes(pub.split(" ")[1]); } },
     { id: "known", text: "Accept web1's host key so it's saved in `~/.ssh/known_hosts`", check: w => /\bweb1\b|203\.0\.113\.10/.test(laptopFile(w, "/home/dev/.ssh/known_hosts") || "") },
     { id: "login", text: "Log in to web1 with your key: no password prompt this time", check: (w, H) => journalSince(w, "web1", /Accepted publickey for root/, H.t0) }
   ],
@@ -121,10 +121,10 @@ M({
   },
   tasks: [
     { id: "user", text: "Create a user `deploy` and add it to the `sudo` group", check: w => { const u = w.hosts.web1.users.deploy; return !!u && u.groups.includes("sudo"); } },
-    { id: "deploykey", text: "Let `deploy` log in with your key: copy it to `/home/deploy/.ssh/authorized_keys`, then `ssh deploy@web1`", check: (w, H) => journalSince(w, "web1", /Accepted publickey for deploy/, H.t0) },
+    { id: "deploykey", text: "Let `deploy` log in to web1 with your key, and prove it works", check: (w, H) => journalSince(w, "web1", /Accepted publickey for deploy/, H.t0) },
     { id: "sshd", text: "In sshd's config, set `PermitRootLogin no` and `PasswordAuthentication no`, then reload ssh", check: w => { const e = Sim.sshd.eff(w.hosts.web1); return /^no$/i.test(e.permitrootlogin) && /^no$/i.test(e.passwordauthentication); } },
     { id: "ufw", text: "Turn on the firewall (ufw), allowing SSH", check: w => { const h = w.hosts.web1; return h.ufw.on && Sim.fw.allows(h, 22, "198.51.100.7"); } },
-    { id: "proof", text: "Prove it: `ssh root@web1` is now refused", check: (w, H) => /^no$/i.test(Sim.sshd.eff(w.hosts.web1).permitrootlogin) && H.logs().some(l => /ssh\s.*root@web1/.test(l.cmd) && /Permission denied/.test(l.out)) }
+    { id: "proof", text: "Prove it: logging in as root is now refused", check: (w, H) => /^no$/i.test(Sim.sshd.eff(w.hosts.web1).permitrootlogin) && H.logs().some(l => /ssh\s.*root@web1/.test(l.cmd) && /Permission denied/.test(l.out)) }
   ],
   quiz: { q: "Why switch off password logins? Name the attack they invite.", a: /brute|guess|dictionary|spray|credential/i, why: "Bots guess passwords non-stop. A key can't be guessed." },
   hints: ["As root on web1: `adduser deploy`, then `usermod -aG sudo deploy`.", "Copy root's authorized_keys: `mkdir -p /home/deploy/.ssh && cp /root/.ssh/authorized_keys /home/deploy/.ssh/ && chown -R deploy:deploy /home/deploy/.ssh`.", "Edit `/etc/ssh/sshd_config` (PermitRootLogin no, PasswordAuthentication no). Ubuntu also reads `/etc/ssh/sshd_config.d/*.conf` first, and the first value wins: check it with `sshd -T | grep -i passwordauth`. Then `sshd -t && systemctl reload ssh`.", "Firewall: `ufw allow OpenSSH` FIRST, then `ufw enable`. Keep your current session open while you test a new login."],
@@ -137,11 +137,11 @@ M({
   why: "Running `node server.js` in an SSH session dies when you log out. systemd keeps services alive, restarts them and collects their logs. Containers and Kubernetes do the same job later on.",
   setup(w) { Sim.ensure.home(w); const h = Sim.ensure.web1(w); Sim.ensure.deployUser(w, h); Sim.ensure.catshopCode(w, h); return "Log in with `ssh deploy@web1`. The app's code is in /opt/catshop."; },
   tasks: [
-    { id: "node", text: "Install Node.js with apt (`sudo apt install -y nodejs`)", check: w => !!w.hosts.web1.pkgs.nodejs },
+    { id: "node", text: "Install Node.js on web1", check: w => !!w.hosts.web1.pkgs.nodejs },
     { id: "unit", text: "Write `/etc/systemd/system/catshop.service` that runs `/usr/bin/node /opt/catshop/server.js` as user `deploy`", check: w => { const t = FS.read(w.hosts.web1, "/etc/systemd/system/catshop.service"); if (!t) return false; const u = Parse.unit(t); return u.ok && /node\s+\/opt\/catshop\/server\.js/.test(u.value.service.ExecStart) && u.value.service.User === "deploy"; } },
     { id: "run", text: "Reload systemd, then start the service and enable it at boot", check: w => { const u = w.hosts.web1.units.catshop; return !!u && u.active === "active" && u.enabled; } },
-    { id: "logs", text: "Read its logs with `journalctl -u catshop`", check: (w, H) => H.ran(/journalctl\b.*-u\s*catshop/, "web1") },
-    { id: "local", text: "Check it answers on web1: `curl localhost:3000/health`", check: (w, H) => H.out(/curl\b.*(localhost|127\.0\.0\.1):3000\/health/, /"status":"ok"/) },
+    { id: "logs", text: "Read the service's logs", check: (w, H) => H.ran(/journalctl\b.*-u\s*catshop/, "web1") },
+    { id: "local", text: "Check the app answers on web1 itself (port 3000, path /health)", check: (w, H) => H.out(/curl\b.*(localhost|127\.0\.0\.1):3000\/health/, /"status":"ok"/) },
     { id: "heal", text: "With `Restart=always`, kill the app process and watch systemd start it again", check: (w, H) => journalSince(w, "web1", /catshop\.service: Scheduled restart job/, H.t0) && (w.hosts.web1.units.catshop || {}).active === "active" }
   ],
   quiz: { q: "You edited a unit file. What must you run before restarting the service?", a: /daemon-reload/, why: "systemd caches unit files. daemon-reload makes it read them again." },
@@ -157,11 +157,11 @@ M({
   why: "Most \"it's down\" problems are really network problems: wrong address, wrong port, a firewall in the way. ip, ping, ss and curl -v tell you which.",
   setup(w) { net2Setup(w, { force: true }); return "CatShop runs on web1 behind systemd. Its unit now has HOST=127.0.0.1."; },
   tasks: [
-    { id: "ip", text: "On your laptop: show your IP address and default route (`ip a`, `ip r`)", check: (w, H) => H.ran(/^ip\s+a(ddr)?\b/, "laptop") && H.ran(/^ip\s+r(oute)?\b/, "laptop") },
-    { id: "ping", text: "`ping -c 3 web1` and `traceroute web1`", check: (w, H) => H.ran(/^ping\b.*web1/) && H.tried(/^traceroute\b.*web1/) },
-    { id: "fail", text: "From your laptop, try `curl http://web1:3000/health`. It fails. Note how.", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*web1:3000/.test(l.cmd) && l.code !== 0) },
-    { id: "ss", text: "On web1, find which address and port CatShop listens on (`sudo ss -tlnp`)", check: (w, H) => H.out(/\bss\b.*-\w*l/, /127\.0\.0\.1:3000/) },
-    { id: "curlv", text: "On web1, run `curl -v localhost:3000/health` and read every line", check: (w, H) => H.logs().some(l => l.host === "web1" && /curl\b.*-v.*(localhost|127\.0\.0\.1):3000/.test(l.cmd) && /Connected to/.test(l.out)) }
+    { id: "ip", text: "On your laptop: find your IP address and your default route", check: (w, H) => H.ran(/^ip\s+a(ddr)?\b/, "laptop") && H.ran(/^ip\s+r(oute)?\b/, "laptop") },
+    { id: "ping", text: "Check you can reach web1, and see the path packets take to it", check: (w, H) => H.ran(/^ping\b.*web1/) && H.tried(/^traceroute\b.*web1/) },
+    { id: "fail", text: "From your laptop, try the app on web1 port 3000. It fails. Note how.", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*web1:3000/.test(l.cmd) && l.code !== 0) },
+    { id: "ss", text: "On web1, find which address and port CatShop listens on", check: (w, H) => H.out(/\bss\b.*-\w*l/, /127\.0\.0\.1:3000/) },
+    { id: "curlv", text: "On web1, request /health on port 3000 in verbose mode and read every line", check: (w, H) => H.logs().some(l => l.host === "web1" && /curl\b.*-v.*(localhost|127\.0\.0\.1):3000/.test(l.cmd) && /Connected to/.test(l.out)) }
   ],
   quiz: { q: "Why can't your laptop reach port 3000? Which address is the app bound to?", a: /127\.0\.0\.1|localhost|loopback|firewall/i, why: "127.0.0.1 only accepts connections from the same machine. Good: the app should sit behind a proxy." },
   hints: ["`ip a` shows addresses, `ip r` shows the default gateway. `ping -c 3 web1` sends 3 pings.", "\"Connection refused\" means the machine answered but nothing listens there for you. A timeout usually means a firewall dropped the packets.", "`ssh deploy@web1`, then `sudo ss -tlnp`: t=TCP, l=listening, n=numbers, p=process."],
@@ -173,11 +173,11 @@ M({
   why: "DNS turns names into IPs. Every deploy, certificate and outage story touches it, and its caching (TTL) explains why \"I changed it but nothing happened\".",
   setup(w) { Sim.ensure.home(w); Sim.ensure.web1(w); Sim.ensure.zone(w); return "Manage your zone with `dnsctl` [sim: the provider's dashboard as a command]."; },
   tasks: [
-    { id: "dig0", text: "Ask DNS about the domain: `dig catshop.example`", check: (w, H) => H.ran(/^dig\b.*catshop\.example/) },
+    { id: "dig0", text: "Ask DNS what it knows about `catshop.example`", check: (w, H) => H.ran(/^dig\b.*catshop\.example/) },
     { id: "a", text: "Create an A record: `catshop.example` → `203.0.113.10`", check: w => Sim.ensure.zone(w).records.some(r => r.name === "@" && r.type === "A" && r.value === "203.0.113.10") },
     { id: "cname", text: "Create `www` as a CNAME to `catshop.example`", check: w => Sim.ensure.zone(w).records.some(r => r.name === "www" && r.type === "CNAME" && /^catshop\.example\.?$/.test(r.value)) },
-    { id: "auth", text: "Ask the authoritative server directly: `dig @ns1.simdns.example catshop.example`", check: (w, H) => H.out(/^dig\b.*@ns1\.simdns\.example/, /203\.0\.113\.10/) },
-    { id: "www", text: "`dig +short www.catshop.example` prints the IP", check: (w, H) => H.out(/^dig\b.*www\.catshop\.example/, /203\.0\.113\.10/) }
+    { id: "auth", text: "Ask the authoritative name server directly", check: (w, H) => H.out(/^dig\b.*@ns1\.simdns\.example/, /203\.0\.113\.10/) },
+    { id: "www", text: "Confirm `www.catshop.example` now resolves to the server's IP", check: (w, H) => H.out(/^dig\b.*www\.catshop\.example/, /203\.0\.113\.10/) }
   ],
   quiz: { q: "Your record has TTL 300. For up to how many seconds can resolvers keep serving the old answer after a change?", a: /^300\b/, why: "Lower the TTL a day before a migration, so the switch spreads in seconds." },
   hints: ["`dnsctl list catshop.example` shows your records.", "`dnsctl add catshop.example A @ 203.0.113.10 --ttl 300` (@ means the domain itself).", "`dnsctl add catshop.example CNAME www catshop.example`. If dig still says NXDOMAIN, your resolver cached the \"no\" for a few seconds. Ask the authoritative server with @ns1.simdns.example."],
@@ -192,10 +192,10 @@ M({
   setup(w) { net2Setup(w); dnsReady(w); return "DNS for catshop.example already points at web1."; },
   tasks: [
     { id: "install", text: "Install nginx on web1", check: w => !!w.hosts.web1.pkgs.nginx },
-    { id: "site", text: "Write a site for `catshop.example` that does `proxy_pass` to `127.0.0.1:3000`, and enable it in sites-enabled", check: w => { const ng = w.hosts.web1.nginx; return !!ng && ng.servers.some(s => s.names.includes("catshop.example") && s.locs.some(l => /^http:\/\/(127\.0\.0\.1|localhost):3000\/?$/.test(l.proxy || ""))); } },
-    { id: "test", text: "Test the config with `sudo nginx -t`", check: (w, H) => H.ran(/nginx\s+-t/, "web1") },
+    { id: "site", text: "Write an nginx site for `catshop.example` that forwards to the app on `127.0.0.1:3000`, and enable it", check: w => { const ng = w.hosts.web1.nginx; return !!ng && ng.servers.some(s => s.names.includes("catshop.example") && s.locs.some(l => /^http:\/\/(127\.0\.0\.1|localhost):3000\/?$/.test(l.proxy || ""))); } },
+    { id: "test", text: "Test the nginx configuration before applying it", check: (w, H) => H.ran(/nginx\s+-t/, "web1") },
     { id: "fw", text: "Make sure port 80 is open in the firewall", check: w => Sim.fw.allows(w.hosts.web1, 80, "198.51.100.7") },
-    { id: "live", text: "From your laptop: `curl http://catshop.example/health` answers", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*catshop\.example\/health/.test(l.cmd) && /"status":"ok"/.test(l.out)) }
+    { id: "live", text: "From your laptop: `http://catshop.example/health` answers", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*catshop\.example\/health/.test(l.cmd) && /"status":"ok"/.test(l.out)) }
   ],
   quiz: { q: "Which nginx directive forwards requests to the app?", a: /proxy_pass/, why: "proxy_pass sends the request on to the app and sends the answer back." },
   hints: ["`sudo apt install -y nginx`. It starts right away with a default page.", "`sudo nano /etc/nginx/sites-available/catshop`: a `server { }` block with `listen 80;`, `server_name catshop.example;` and `location / { proxy_pass http://127.0.0.1:3000; }`. Every line ends with ;", "`sudo ln -s /etc/nginx/sites-available/catshop /etc/nginx/sites-enabled/`, `sudo rm /etc/nginx/sites-enabled/default`, `sudo nginx -t`, `sudo systemctl reload nginx`. If ufw is on: `sudo ufw allow 'Nginx Full'`."],
@@ -209,10 +209,10 @@ M({
   tasks: [
     { id: "free", text: "Stop and disable nginx: it's holding port 80", check: w => { const u = w.hosts.web1.units.nginx; return !u || (u.active !== "active" && !u.enabled); } },
     { id: "install", text: "Install Caddy", check: w => !!w.hosts.web1.pkgs.caddy },
-    { id: "cfg", text: "Caddyfile: serve `catshop.example` with `reverse_proxy localhost:3000`", check: w => { const c = w.hosts.web1.caddy; return !!c && c.sites.some(s => s.addrs.some(a => a.host === "catshop.example") && s.proxy && s.proxy.upstreams.some(u => /^(localhost|127\.0\.0\.1):3000$/.test(u))); } },
+    { id: "cfg", text: "Write a Caddyfile that serves `catshop.example` from the app on port 3000", check: w => { const c = w.hosts.web1.caddy; return !!c && c.sites.some(s => s.addrs.some(a => a.host === "catshop.example") && s.proxy && s.proxy.upstreams.some(u => /^(localhost|127\.0\.0\.1):3000$/.test(u))); } },
     { id: "ports", text: "Open ports 80 and 443 in the firewall", check: w => Sim.fw.allows(w.hosts.web1, 80, "198.51.100.7") && Sim.fw.allows(w.hosts.web1, 443, "198.51.100.7") },
-    { id: "cert", text: "Caddy gets a certificate (check `journalctl -u caddy`)", check: w => !!(w.hosts.web1.caddy && w.hosts.web1.caddy.certs["catshop.example"] && w.hosts.web1.caddy.certs["catshop.example"].trusted) },
-    { id: "https", text: "From your laptop: `curl -v https://catshop.example/health`, and find the issuer and expiry date", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*-v.*https:\/\/catshop\.example/.test(l.cmd) && /expire date/.test(l.out) && /"status":"ok"/.test(l.out)) }
+    { id: "cert", text: "Caddy gets a certificate (check its logs)", check: w => !!(w.hosts.web1.caddy && w.hosts.web1.caddy.certs["catshop.example"] && w.hosts.web1.caddy.certs["catshop.example"].trusted) },
+    { id: "https", text: "From your laptop, fetch `https://catshop.example/health` in verbose mode and find the certificate's issuer and expiry date", check: (w, H) => H.logs().some(l => l.host === "laptop" && /curl\b.*-v.*https:\/\/catshop\.example/.test(l.cmd) && /expire date/.test(l.out) && /"status":"ok"/.test(l.out)) }
   ],
   quiz: { q: "Why did port 80 have to be open for Caddy to get a certificate?", a: /challenge|acme|http-01|verif|prove|own/i, why: "With the HTTP-01 challenge the CA fetches a token from http://your-domain/.well-known/acme-challenge/ to prove you control it." },
   hints: ["`sudo systemctl disable --now nginx` stops it and keeps it from starting at boot.", "`sudo apt install -y caddy`, then `sudo nano /etc/caddy/Caddyfile` with just: `catshop.example, www.catshop.example {` / `reverse_proxy localhost:3000` / `}`.", "`sudo ufw allow 80,443/tcp`, `caddy validate --config /etc/caddy/Caddyfile`, `sudo systemctl reload caddy`, then `sudo journalctl -u caddy -n 5`."],
@@ -246,7 +246,7 @@ M({
     { id: "up", text: "On lb1, write an nginx `upstream` with all three app servers (port 3000)", check: w => { const ng = w.hosts.lb1.nginx; return !!ng && Object.values(ng.upstreams).some(u => ["10.0.0.11", "10.0.0.12", "10.0.0.13"].every(ip => u.servers.some(s => s.addr.startsWith(ip + ":3000") || s.addr.startsWith(["app1", "app2", "app3"][["10.0.0.11", "10.0.0.12", "10.0.0.13"].indexOf(ip)] + ":3000")))); } },
     { id: "srv", text: "Send `shop.catshop.example` to that upstream (`proxy_pass http://<upstream>`)", check: w => { const ng = w.hosts.lb1.nginx; return !!ng && ng.servers.some(s => s.names.includes("shop.catshop.example") && s.locs.some(l => l.proxy && ng.upstreams[Net.parseUrl(l.proxy).host])); } },
     { id: "rr", text: "From your laptop, send 6 requests and see app1, app2 and app3 take turns", check: (w, H) => { const o = lbOut(H, -1); return /app1/.test(o) && /app2/.test(o) && /app3/.test(o); } },
-    { id: "down", text: "Stop CatShop on app2 (from lb1: `ssh app2 sudo systemctl stop catshop`)", check: (w, H) => H.stoppedAt("app2", "catshop") >= H.t0 },
+    { id: "down", text: "Stop CatShop on app2 (you can reach app2 from lb1)", check: (w, H) => H.stoppedAt("app2", "catshop") >= H.t0 },
     { id: "survive", text: "Keep sending requests: only app1 and app3 answer, and nothing fails", check: (w, H) => { const t = H.stoppedAt("app2", "catshop"); if (t < H.t0) return false; const first = H.logs().find(l => l.host === "laptop" && /shop\.catshop\.example/.test(l.cmd) && l.t > t); return !!first && /app1|app3/.test(first.out) && !/502|Bad Gateway|"instance":"app2"/.test(first.out); } },
     { id: "back", text: "Start app2 again and watch it rejoin the rotation", check: (w, H) => { const t = H.stoppedAt("app2", "catshop"); return t >= H.t0 && (w.hosts.app2.units.catshop || {}).active === "active" && /"instance":"app2"/.test(lbOut(H, t)); } }
   ],
@@ -268,8 +268,8 @@ M({
     { id: "file", text: "Write a `Dockerfile` in ~/catshop: FROM a Node image, WORKDIR, COPY the code, CMD to start `server.js`", check: w => { const t = laptopFile(w, "/home/dev/catshop/Dockerfile"); if (!t) return false; const p = Parse.dockerfile(t); return p.ok && p.value.some(i => i.ins === "FROM" && /node/.test(i.args)) && p.value.some(i => i.ins === "COPY") && p.value.some(i => i.ins === "CMD" || i.ins === "ENTRYPOINT"); } },
     { id: "build", text: "Build it as `catshop:1.0`", check: w => { const i = HX.img(w, "catshop:1.0"); return !!i && !!i.app; } },
     { id: "run", text: "Run it in the background, publishing port 8080 on your laptop to 3000 in the container", check: w => HX.running(w, c => /^catshop(:|$)/.test(c.imageRef || "") && c.ports.some(p => p.hp === 8080 && p.cp === 3000) && c.procs.some(p => p.kind === "app")).length > 0 },
-    { id: "curl", text: "`curl localhost:8080/health`", check: (w, H) => H.out(/curl\b.*(localhost|127\.0\.0\.1):8080\/health/, /"status":"ok"/) },
-    { id: "peek", text: "Look inside: `docker logs` and `docker exec`", check: (w, H) => H.ran(/docker\s+logs\b/) && H.ran(/docker\s+exec\b/) }
+    { id: "curl", text: "Check the running container answers on port 8080 (/health)", check: (w, H) => H.out(/curl\b.*(localhost|127\.0\.0\.1):8080\/health/, /"status":"ok"/) },
+    { id: "peek", text: "Look inside: read the container's output, and run a command inside it", check: (w, H) => H.ran(/docker\s+logs\b/) && H.ran(/docker\s+exec\b/) }
   ],
   quiz: { q: "In `-p 8080:3000`, which number is the port inside the container?", a: /^3000$/, why: "-p HOST:CONTAINER. Your laptop's 8080 forwards to the app's 3000." },
   hints: ["`cd catshop`, `nano Dockerfile`. Five lines: `FROM node:22`, `WORKDIR /app`, `COPY . .`, `EXPOSE 3000`, `CMD [\"node\", \"server.js\"]`.", "`docker build -t catshop:1.0 .` (the dot is the build context: this folder).", "`docker run -d --name catshop -p 8080:3000 catshop:1.0`, then `docker ps`.", "`docker logs catshop` shows its output. `docker exec catshop ls /app` runs a command inside."],
@@ -308,9 +308,9 @@ M({
   tasks: [
     { id: "file", text: "Write `compose.yaml` with a `web` service (built from `.`) and a `db` service (`postgres:16-alpine`)", check: w => { const t = laptopFile(w, "/home/dev/catshop/compose.yaml"); const y = t && Parse.yaml(t); return !!y && y.ok && y.value && y.value.services && Object.values(y.value.services).some(s => s && s.build) && Object.values(y.value.services).some(s => s && /^postgres/.test(s.image || "")); } },
     { id: "vol", text: "Keep the database on a named volume (`/var/lib/postgresql/data`)", check: w => HX.running(w, c => c.project === "catshop" && c.mounts.some(m => m.vol && !m.anon && m.target === "/var/lib/postgresql/data")).length > 0 },
-    { id: "up", text: "`docker compose up -d`: both containers running", check: w => HX.running(w, c => c.project === "catshop").length >= 2 },
+    { id: "up", text: "Bring the whole stack up in the background: both containers running", check: w => HX.running(w, c => c.project === "catshop").length >= 2 },
     { id: "health", text: "Give db a healthcheck (`pg_isready`) and make web wait for it (`condition: service_healthy`)", check: w => { const t = laptopFile(w, "/home/dev/catshop/compose.yaml"); const y = t && Parse.yaml(t); if (!y || !y.ok) return false; const s = Object.values(y.value.services || {}); return s.some(v => v && v.healthcheck) && s.some(v => v && v.depends_on && !Array.isArray(v.depends_on) && Object.values(v.depends_on).some(d => d && d.condition === "service_healthy")); } },
-    { id: "orders", text: "`curl localhost:8080/api/orders` returns orders from Postgres", check: (w, H) => H.out(/curl\b.*:8080\/api\/orders/, /"orders":\[\{/) }
+    { id: "orders", text: "`/api/orders` on port 8080 returns orders from Postgres", check: (w, H) => H.out(/curl\b.*:8080\/api\/orders/, /"orders":\[\{/) }
   ],
   quiz: { q: "In DATABASE_URL, why is the host `db` and not `localhost`?", a: /service|dns|name|container|network|own/i, why: "Each container has its own localhost. Compose gives every service a DNS name on the project network." },
   hints: ["Start from `services:` with two keys, `web:` and `db:`. web has `build: .`, `ports: [\"8080:3000\"]` and `environment: DATABASE_URL: postgres://postgres:meow@db:5432/catshop`.", "db: `image: postgres:16-alpine`, `environment: POSTGRES_PASSWORD: meow, POSTGRES_DB: catshop`, `volumes: - dbdata:/var/lib/postgresql/data`. Declare `volumes: dbdata:` at the top level too.", "db `healthcheck: test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]`, and in web: `depends_on: db: condition: service_healthy`. Check with `docker compose config`, then `docker compose up -d`."],
@@ -322,10 +322,10 @@ M({
   why: "Data is the one thing you can't rebuild from Git. pg_dump + a tested restore is the minimum; volumes are why data outlives containers.",
   setup(w) { Sim.ensure.home(w); Sim.ensure.composeStack(w); return "The Compose stack (web + db) is running in ~/catshop."; },
   tasks: [
-    { id: "dump", text: "Dump the `catshop` database to `~/catshop/backup.sql` with `pg_dump`", check: w => /COPY public\.orders/.test(laptopFile(w, "/home/dev/catshop/backup.sql") || "") },
+    { id: "dump", text: "Dump the `catshop` database to `~/catshop/backup.sql`", check: w => /COPY public\.orders/.test(laptopFile(w, "/home/dev/catshop/backup.sql") || "") },
     { id: "oops", text: "Simulate the accident: `DELETE FROM orders;` with psql", check: (w, H) => H.ran(/psql\b.*(DELETE FROM|TRUNCATE|DROP TABLE)\s+orders/i) },
     { id: "restore", text: "Restore from `backup.sql` and check the orders are back", check: (w, H) => H.ran(/psql\b.*(DELETE FROM|TRUNCATE|DROP TABLE)\s+orders/i) && H.ran(/psql\b.*<\s*\S*backup\.sql/) && HX.ordersRows(w) >= 3 },
-    { id: "survive", text: "`docker compose down` (no -v!), `up -d` again: the orders are still there", check: (w, H) => { const L = H.logs(); const iR = L.findIndex(l => /psql\b.*<\s*\S*backup\.sql/.test(l.cmd)); const iD = L.findIndex((l, i) => i > iR && /compose\s+down\b/.test(l.cmd) && !/-v\b|--volumes/.test(l.cmd)); return iR >= 0 && iD > iR && L.some((l, i) => i > iD && /compose\s+up\b/.test(l.cmd) && l.code === 0) && HX.ordersRows(w) >= 3; } }
+    { id: "survive", text: "Tear the stack down (keeping volumes!) and bring it back: the orders are still there", check: (w, H) => { const L = H.logs(); const iR = L.findIndex(l => /psql\b.*<\s*\S*backup\.sql/.test(l.cmd)); const iD = L.findIndex((l, i) => i > iR && /compose\s+down\b/.test(l.cmd) && !/-v\b|--volumes/.test(l.cmd)); return iR >= 0 && iD > iR && L.some((l, i) => i > iD && /compose\s+up\b/.test(l.cmd) && l.code === 0) && HX.ordersRows(w) >= 3; } }
   ],
   quiz: { q: "What does `docker compose down -v` delete that `docker compose down` keeps?", a: /volume/i, why: "-v removes named volumes: that's your database. Never type it on production by reflex." },
   hints: ["`docker compose exec -T db pg_dump -U postgres catshop > backup.sql` (-T: no terminal, so the output can go into a file).", "`docker compose exec db psql -U postgres catshop -c \"DELETE FROM orders;\"`, then curl /api/orders to see it empty.", "`docker compose exec -T db psql -U postgres catshop < backup.sql`. The \"already exists\" error for the table is fine: the COPY puts the rows back.", "`docker compose down`, `docker compose up -d`, `curl -s localhost:8080/api/orders`."],
