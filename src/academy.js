@@ -207,6 +207,7 @@ const Academy = {
       if (pendingQ && pendingQ.length > 1) this.print(pendingQ.slice(0, -1));
       this.busy = false; this.input.disabled = false;
       this.input.type = res.secret ? "password" : "text";
+      this.input.placeholder = res.secret ? "typing is hidden · press Enter for none" : this.w.pending ? "type your answer and press Enter" : "";
       this.input.focus({ preventScroll: true });
       if (res.editor) this.openEditor(res.editor);
       this.after();

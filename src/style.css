@@ -1524,3 +1524,4 @@ body[data-wide="1"] #app{max-width:1480px}
 .ac-cluster p{margin:4px 0;font-size:.88rem;font-weight:600}
 .ac-quiz-form{display:flex;gap:6px;margin-top:6px}
 .ac-quiz-in{flex:1;min-width:0;font-size:.95rem;padding:6px 10px}
+.ac-in::placeholder{color:#8f95c9;font-style:italic}
