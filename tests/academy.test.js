@@ -78,6 +78,8 @@ test("shell: pipes, redirects, &&/||, variables, loops, globs", () => {
   assert.strictEqual(out("for i in $(seq 1 3); do echo -n $i; done"), "123");
   assert.match(out("ls ~/catshop/*.json"), /package\.json/);
   assert.match(out("nope"), /command not found/);
+  assert.strictEqual(Sim.exec(w, "clear").clear, true, "clear must tell the terminal to wipe the screen");
+  assert.strictEqual(Sim.exec(w, "cd ~ && clear").clear, true);
   assert.strictEqual(Sim.complete(w, "journ").line, "journalctl ");
   assert.deepStrictEqual(Array.from(Sim.complete(w, "docker-").options), []);
 });

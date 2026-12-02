@@ -168,7 +168,7 @@ Sim.runPipeline = (x, cmds) => {
     const last = k === cmds.length - 1;
     const sub = Sim.ctx(x.w, x.f, { user: x.user, stdin });
     code = Sim.runSimple(sub, cmds[k]);
-    if (sub.slowLines) x.slowLines = true;
+    if (sub.slowLines) x.slowLines = true; if (sub.clear) x.clear = true;
     const raw = sub.outBuf.join("\n"), out = Sim.joinOut(sub.outBuf); const err = sub.errBuf.join("\n");
     if (last) { if (raw) x.outBuf.push(raw); if (err) x.errBuf.push(err); }
     else { if (err) x.errBuf.push(err); stdin = out ? out + "\n" : ""; }
