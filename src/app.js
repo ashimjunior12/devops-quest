@@ -198,7 +198,7 @@ const App = {
     for (const s of SCREENS) $("#screen-" + s).hidden = s !== name;
     const tabOf = name === "map" || name === "level" ? "home" : name;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tabOf));
-    document.body.dataset.theme = name === "map" || name === "level" ? this.track.theme : name === "playground" || name === "academy" ? "lab" : "meadow";
+    document.body.dataset.theme = name === "map" || name === "level" ? this.track.theme : name === "playground" ? "lab" : name === "academy" ? "academy" : "meadow";
     if (name !== "academy") { document.body.dataset.wide = ""; Academy.stopTimer(); }
     if (name !== "level") Run.stop();
     if (name === "home") { this.renderHome(); window.scrollTo(0, 0); }
