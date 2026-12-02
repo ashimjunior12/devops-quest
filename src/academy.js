@@ -18,6 +18,7 @@ const Academy = {
     this.save(); this.render();
     toast("Fresh sandbox! Your mission progress is kept.");
   },
+  nextMission(id) { const all = Sim.missions, i = all.findIndex(m => m.id === id); return all.slice(i + 1).find(m => !this.prog.done[m.id]) || all[i + 1] || all.find(m => !this.prog.done[m.id] && m.id !== id) || null; },
   practiceAgain(id) {
     this.prog.resets++; this.w = Sim.newWorld(1000 + this.prog.resets); this.lastFx = this.w.seq;
     this.prog.tasks[id] = {}; this.prog.hints[id] = 0; (this.prog.replays = this.prog.replays || {})[id] = (this.prog.replays[id] || 0) + 1;
@@ -41,7 +42,7 @@ const Academy = {
     this.prog.done[m.id] = this.prog.peek[m.id] ? "peek" : "solo";
     const xp = this.missionXp(m); addXp(xp);
     Sfx.play("win"); Confetti.fire(); touchStreak(); announceAchievements(); App.renderStats();
-    toast(`${m.title}: mission complete! +${xp} XP`);
+    const nx = this.nextMission(m.id); toast(`${m.title}: mission complete! +${xp} XP${nx ? ` · Up next: ${nx.title}` : ""}`);
     this.save();
     setTimeout(() => { this.renderPanel(); this.renderNow(); }, 400);
   },
@@ -158,7 +159,9 @@ const Academy = {
       body.append(h("div", { class: "ac-pfoot" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising")));
       this.renderNow(); return;
     }
-    if (done) body.append(h("div", { class: "ac-done" }, h("div", {}, h("b", {}, "You've completed this mission."), h("span", {}, " Want to do it again from scratch?")), h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again")));
+    if (done) { const nx = this.nextMission(m.id); body.append(h("div", { class: "ac-done" }, h("div", {}, h("b", {}, "Mission complete."), nx ? h("span", {}, ` Up next: ${nx.title}`) : h("span", {}, " That was the last one. Well done!")),
+      h("div", { class: "ac-done-btns" }, nx ? h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.open(nx.id) }, "Next mission →") : h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.leave() }, "All missions"),
+        h("button", { class: "ac-btn small", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again")))); }
     body.append(h("p", { class: "ac-story" }, m.story),
       h("details", { class: "ac-why" }, h("summary", {}, "Why this matters"), h("p", {}, m.why)),
       h("h2", { class: "ac-h2" }, "Tasks", h("span", {}, `${nDone} of ${m.tasks.length}`)),
@@ -182,8 +185,9 @@ const Academy = {
     const m = Sim.mission(this.cur); if (!m || !this.nowEl) return;
     const st = this.prog.tasks[m.id] || {}; const next = m.tasks.find(t => !st[t.id]);
     this.nowEl.className = "ac-now" + (this.prog.done[m.id] ? " done" : "");
-    this.nowEl.innerHTML = this.prog.done[m.id] ? `<b>Mission complete.</b> Pick another from the <span>Academy</span> list, or keep exploring.` : next ? `<b>Now</b>${this.md(next.text)}` : m.quiz && !st.quiz ? `<b>Last step</b>Answer the question: ${this.md(m.quiz.q)}` : "";
-    const link = this.nowEl.querySelector("span"); if (link) link.onclick = () => this.leave();
+    const nx = this.nextMission(m.id);
+    this.nowEl.innerHTML = this.prog.done[m.id] ? (nx ? `<b>Mission complete</b>Up next: <span data-next="${nx.id}">${esc(nx.title)} →</span>` : `<b>Mission complete</b>That was the last mission. <span>Back to all missions</span>`) : next ? `<b>Now</b>${this.md(next.text)}` : m.quiz && !st.quiz ? `<b>Last step</b>Answer the question: ${this.md(m.quiz.q)}` : "";
+    const link = this.nowEl.querySelector("span"); if (link) link.onclick = () => (link.dataset.next ? this.open(link.dataset.next) : this.leave());
   },
   renderTasks(flash) {
     const m = Sim.mission(this.cur); if (!m) return;
