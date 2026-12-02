@@ -18,6 +18,12 @@ const Academy = {
     this.save(); this.render();
     toast("Fresh sandbox! Your mission progress is kept.");
   },
+  practiceAgain(id) {
+    this.prog.resets++; this.w = Sim.newWorld(1000 + this.prog.resets); this.lastFx = this.w.seq;
+    this.prog.tasks[id] = {}; this.prog.hints[id] = 0; (this.prog.replays = this.prog.replays || {})[id] = (this.prog.replays[id] || 0) + 1;
+    this.open(id); this.tab = "practice"; this.renderPanel();
+    toast("Fresh sandbox. Practise as often as you like (XP is only awarded once).");
+  },
   missionXp(m) { return this.prog.peek[m.id] ? Math.round(m.xp / 2) : m.xp; },
   // tasks tick off live and stay ticked
   evaluate() {
@@ -28,6 +34,7 @@ const Academy = {
     if (fresh) { Sfx.play("good"); this.renderTasks(true); }
     const all = m.tasks.every(t => st[t.id]) && (!m.quiz || st.quiz);
     if (all && !this.prog.done[m.id]) this.complete(m);
+    else if (all && fresh && (this.prog.replays || {})[m.id]) { Sfx.play("win"); Confetti.fire(); toast(`${m.title}: completed again. Nice practice!`); }
     if (fresh) this.save();
   },
   complete(m) {
@@ -117,7 +124,8 @@ const Academy = {
     this.updateTitle();
     const more = h("details", { class: "ac-more" }, h("summary", {}, "Options"),
       h("div", { class: "ac-menu" },
-        h("button", { type: "button", onclick: () => { this.note(Sim.startMission(this.w, m.id) || "Mission restarted."); more.open = false; this.renderAll(); } }, "Restart this mission"),
+        h("button", { type: "button", onclick: () => { more.open = false; this.practiceAgain(m.id); } }, "Practice this mission again (fresh sandbox)"),
+        h("button", { type: "button", onclick: () => { this.note(Sim.startMission(this.w, m.id) || "Mission restarted."); more.open = false; this.renderAll(); } }, "Re-run setup (keep your work)"),
         h("button", { type: "button", onclick: () => { more.open = false; confirmInline(this.topEl, "Reset the whole simulated world? Your progress and XP stay.", () => this.resetSandbox()); } }, "Reset the sandbox")));
     this.topEl = h("div", { class: "ac-topbar" },
       h("nav", { class: "ac-crumbs", "aria-label": "Breadcrumb" },
@@ -150,6 +158,7 @@ const Academy = {
       body.append(h("div", { class: "ac-pfoot" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising")));
       this.renderNow(); return;
     }
+    if (done) body.append(h("div", { class: "ac-done" }, h("div", {}, h("b", {}, "You've completed this mission."), h("span", {}, " Want to do it again from scratch?")), h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again")));
     body.append(h("p", { class: "ac-story" }, m.story),
       h("details", { class: "ac-why" }, h("summary", {}, "Why this matters"), h("p", {}, m.why)),
       h("h2", { class: "ac-h2" }, "Tasks", h("span", {}, `${nDone} of ${m.tasks.length}`)),
@@ -178,7 +187,7 @@ const Academy = {
   },
   renderTasks(flash) {
     const m = Sim.mission(this.cur); if (!m) return;
-    this.renderNow(); if (!this.tasksEl || !this.tasksEl.isConnected) return;
+    this.renderNow(); if (!this.tasksEl || !this.panel || !this.panel.contains(this.tasksEl)) return;
     const st = this.prog.tasks[m.id] || {};
     const prev = new Set([...this.tasksEl.querySelectorAll("li.ok")].map(li => li.dataset.id));
     const next = m.tasks.find(t => !st[t.id]);
