@@ -69,7 +69,11 @@ const Academy = {
       h("div", { class: "ac-hero-text" },
         h("div", { class: "ac-kicker" }, "Academy"),
         h("h1", {}, "Learn DevOps by doing it"),
-        h("p", {}, "Each mission starts with a short lesson on the concepts and why they matter, then you practise in a simulated terminal. Servers, DNS, containers, pipelines, clouds and clusters react to real commands. Nothing to install, nothing to break.")),
+        h("p", {}, "Servers, DNS, containers, pipelines, clouds and clusters that react to real commands. Nothing to install, nothing to break."),
+        h("ol", { class: "ac-how" },
+          h("li", {}, h("b", {}, "Read"), " a short lesson: what it is and why it matters"),
+          h("li", {}, h("b", {}, "Practise"), " in a real-feeling Linux terminal, one task at a time"),
+          h("li", {}, h("b", {}, "Answer"), " one question to finish and earn XP"))),
       h("div", { class: "ac-hero-side" },
         h("div", { class: "ac-stat" }, h("b", {}, `${done}`), h("span", {}, `of ${total} missions done`)),
         h("div", { class: "ac-bar", role: "progressbar", "aria-valuenow": String(done), "aria-valuemax": String(total) }, h("i", { style: `width:${done / total * 100}%` })),
@@ -77,15 +81,16 @@ const Academy = {
         h("label", { class: "ac-check", for: "ac-learnfirst" }, toggle, "Show the lesson before each mission")));
     const stages = h("div", { class: "ac-stages" }, Sim.stages.map(st => {
       const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
-      return h("section", { class: "ac-card ac-stage" },
+      return h("section", { class: "ac-card ac-stage", style: `--hue:${(st.n * 29 + 230) % 360}` },
         h("header", { class: "ac-stage-h" },
-          h("span", { class: "ac-stage-n" }, String(st.n)),
-          h("div", { class: "ac-stage-t" }, h("h2", {}, st.title), h("p", {}, st.blurb)),
-          h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, `${d}/${ms.length}`)),
+          h("span", { class: "ac-stage-n", "aria-hidden": "true" }, st.icon || String(st.n)),
+          h("div", { class: "ac-stage-t" }, h("span", { class: "ac-stage-k" }, `Stage ${st.n}`), h("h2", {}, st.title), h("p", {}, st.blurb)),
+          h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, d === ms.length ? "✓ Done" : `${d}/${ms.length}`)),
+        h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${d / ms.length * 100}%` })),
         h("ul", { class: "ac-mrows" }, ms.map(m => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
           return h("li", {}, h("button", { class: "ac-mrow", type: "button", onclick: () => this.open(m.id) },
-            h("span", { class: "ac-dot " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }),
-            h("span", { class: "ac-mrow-t" }, m.title),
+            h("span", { class: "ac-micon " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }, m.icon || "•"),
+            h("span", { class: "ac-mrow-t" }, m.title, next === m ? h("span", { class: "ac-upnext" }, "Up next") : started ? h("span", { class: "ac-upnext started" }, "In progress") : null),
             h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
     return h("div", { class: "ac-page" }, head, stages);
@@ -172,7 +177,8 @@ const Academy = {
       [["learn", "Learn"], ["practice", `Practice · ${nDone}/${m.tasks.length}`]].map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
     p.append(h("header", { class: "ac-ph" },
       h("div", { class: "ac-ph-top" }, h("span", { class: "ac-kicker" }, `Stage ${m.stage} · Mission`), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "Completed" : `${this.missionXp(m)} XP`)),
-      h("h1", {}, m.title)), tabs);
+      h("h1", {}, m.title)), tabs,
+      this.pbarEl = h("div", { class: "ac-pbar", role: "progressbar", "aria-label": "Mission progress" }, h("i")));
     const body = h("div", { class: "ac-pbody" }); p.append(body);
     if (this.tab === "learn" && L) {
       body.append(h("p", { class: "ac-goal" }, h("span", {}, "Goal"), L.goal), h("p", { class: "ac-muted ac-small" }, `About ${L.min} minutes`));
@@ -211,9 +217,19 @@ const Academy = {
     const fin = this.prog.done[m.id] && this.finishedNow(m);
     this.nowEl.className = "ac-now" + (fin ? " done" : "");
     const nx = this.nextMission(m.id);
-    this.nowEl.innerHTML = fin ? (nx ? `<b>Mission complete</b>Up next: <span data-next="${nx.id}">${esc(nx.title)} →</span>` : `<b>Mission complete</b>That was the last mission. <span>Back to all missions</span>`) : next ? `<b>Now</b>${this.md(next.text)}` : m.quiz && !st.quiz ? `<b>Last step</b>Answer the question: ${this.md(m.quiz.q)}` : "";
+    const stepN = next ? m.tasks.indexOf(next) + 1 : 0;
+    this.nowEl.innerHTML = fin ? (nx ? `<b>Mission complete</b>Up next: <span data-next="${nx.id}">${esc(nx.title)} →</span>` : `<b>Mission complete</b>That was the last mission. <span>Back to all missions</span>`) : next ? `<b>Step ${stepN} of ${m.tasks.length}</b><div class="ac-now-t">${this.md(next.text)}</div>` : m.quiz && !st.quiz ? `<b>Last step</b><div class="ac-now-t">Answer the question: ${this.md(m.quiz.q)}</div>` : "";
+    if (!fin && this.nowEl.innerHTML) { const hs = this.prog.hints[m.id] || 0; const hb = document.createElement("button"); hb.type = "button"; hb.className = "ac-now-hint"; hb.textContent = hs < m.hints.length ? "Stuck? Get a hint" : "Show solution"; hb.onclick = () => this.helpMe(); this.nowEl.append(hb); }
     const link = this.nowEl.querySelector("span"); if (link) link.onclick = () => (link.dataset.next ? this.open(link.dataset.next) : this.leave());
     if (this.nowMini) { const n = m.tasks.filter(t => st[t.id]).length; this.nowMini.innerHTML = this.nowEl.innerHTML ? `<span class="cnt">${n}/${m.tasks.length}</span>${this.nowEl.innerHTML}` : ""; const l2 = this.nowMini.querySelector("span[data-next], b + span"); if (l2 && link) l2.onclick = link.onclick; }
+  },
+  // from the Now bar: reveal the next hint (or the solution) in the mission panel and bring it into view
+  helpMe() {
+    const m = Sim.mission(this.cur); if (!m) return; const hs = this.prog.hints[m.id] || 0;
+    if (this.tab !== "practice") this.tab = "practice";
+    if (hs < m.hints.length) { this.prog.hints[m.id] = hs + 1; this.save(); this.renderPanel(); const last = this.panel.querySelector(".ac-hints li:last-child"); if (last) { last.scrollIntoView({ block: "nearest", behavior: "smooth" }); last.classList.add("new"); } }
+    else { this.renderPanel(); this.toggleSolution(); this.solEl && this.solEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (this.win() === "max") this.setWin("normal");
   },
   /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
   termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
@@ -237,12 +253,17 @@ const Academy = {
   },
   renderTasks(flash) {
     const m = Sim.mission(this.cur); if (!m) return;
+    { const st0 = this.prog.tasks[m.id] || {}, total = m.tasks.length + (m.quiz ? 1 : 0), n = m.tasks.filter(t => st0[t.id]).length + (m.quiz && st0.quiz ? 1 : 0);
+      if (this.pbarEl) { this.pbarEl.firstChild.style.width = (n / total * 100) + "%"; this.pbarEl.setAttribute("aria-valuenow", String(Math.round(n / total * 100))); }
+      // a step just got done: flash the Now bar so you see it happen
+      const key = m.id + ":" + n; if (flash && this.lastStepKey && this.lastStepKey !== key && this.lastStepKey.startsWith(m.id + ":") && n > +this.lastStepKey.split(":")[1] && this.nowEl) { this.nowEl.classList.remove("flash"); void this.nowEl.offsetWidth; this.nowEl.classList.add("flash"); }
+      this.lastStepKey = key; }
     this.renderNow(); if (!this.tasksEl || !this.panel || !this.panel.contains(this.tasksEl)) return;
     const st = this.prog.tasks[m.id] || {};
     const prev = new Set([...this.tasksEl.querySelectorAll("li.ok")].map(li => li.dataset.id));
     const next = m.tasks.find(t => !st[t.id]);
     this.tasksEl.innerHTML = "";
-    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : t === next ? "next" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }), h("span", { html: this.md(t.text) }))));
+    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : t === next ? "next" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }, st[t.id] ? "" : String(m.tasks.indexOf(t) + 1)), h("span", { html: this.md(t.text) }))));
     const cnt = this.panel.querySelector(".ac-h2 span"); if (cnt) cnt.textContent = `${m.tasks.filter(t => st[t.id]).length} of ${m.tasks.length}`;
     const tab = this.panel.querySelectorAll(".ac-tab2")[1]; if (tab) tab.textContent = `Practice · ${m.tasks.filter(t => st[t.id]).length}/${m.tasks.length}`;
     const q = this.panel.querySelector(".ac-q"); if (q && st.quiz && !q.classList.contains("ok")) this.renderPanel();

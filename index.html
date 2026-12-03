@@ -1456,7 +1456,21 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;margin-top:16px}
 .ac-stage{padding:6px 0 8px}
 .ac-stage-h{display:flex;gap:12px;align-items:flex-start;padding:14px 18px 10px}
-.ac-stage-n{flex:none;width:28px;height:28px;border-radius:8px;background:var(--a-accent-2);color:var(--a-accent);font-weight:800;display:grid;place-items:center;font-size:.9rem}
+.ac-stage-n{flex:none;width:42px;height:42px;border-radius:12px;background:hsl(var(--hue) 85% 95%);border:1px solid hsl(var(--hue) 60% 86%);display:grid;place-items:center;font-size:1.35rem}
+.ac-stage-k{display:block;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:hsl(var(--hue) 55% 42%)}
+.ac-stage-bar{height:3px;margin:0 18px 6px;background:var(--a-subtle);border-radius:3px;overflow:hidden}
+.ac-stage-bar i{display:block;height:100%;background:hsl(var(--hue) 65% 52%);border-radius:3px;transition:width .4s}
+.ac-stage{border-top:3px solid hsl(var(--hue) 65% 60%)}
+.ac-micon{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:.95rem;background:var(--a-subtle);border:1px solid var(--a-line);position:relative}
+.ac-micon.started{border-color:var(--a-accent);background:var(--a-accent-2)}
+.ac-micon.done{background:var(--a-ok-bg);border-color:#bbf7d0}
+.ac-micon.done::after{content:"✓";position:absolute;right:-5px;bottom:-5px;width:15px;height:15px;border-radius:50%;background:var(--a-ok);color:#fff;font:800 9px/15px var(--a-sans);text-align:center;box-shadow:0 0 0 2px #fff}
+.ac-upnext{margin-left:8px;font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--a-accent);padding:2px 7px;border-radius:99px;vertical-align:2px}
+.ac-upnext.started{background:var(--a-accent-2);color:var(--a-accent)}
+.ac-how{list-style:none;counter-reset:how;display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;font-size:.88rem;color:var(--a-soft)}
+.ac-how li{counter-increment:how;display:flex;align-items:center;gap:7px}
+.ac-how li::before{content:counter(how);width:22px;height:22px;border-radius:50%;background:var(--a-accent-2);color:var(--a-accent);font-weight:800;font-size:.78rem;display:grid;place-items:center;flex:none}
+.ac-how b{color:var(--a-ink)}
 .ac-stage-t{flex:1;min-width:0}
 .ac-stage-t h2{font-size:1.05rem;margin:2px 0 2px}
 .ac-stage-t p{margin:0;font-size:.86rem;color:var(--a-soft)}
@@ -1520,9 +1534,10 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-tasks{list-style:none;padding:0;margin:0;display:grid;gap:2px}
 .ac-tasks li{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;font-size:.92rem}
 .ac-tasks li.next{background:var(--a-accent-2)}
-.ac-tasks .mark{flex:none;width:18px;height:18px;margin-top:2px;border:1.5px solid var(--a-line-2);border-radius:50%;background:#fff}
+.ac-tasks .mark{flex:none;width:22px;height:22px;margin-top:0;border:1.5px solid var(--a-line-2);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:.72rem;font-weight:800;color:var(--a-faint)}
+.ac-tasks li.next .mark{background:var(--a-accent);color:#fff}
 .ac-tasks li.next .mark{border-color:var(--a-accent)}
-.ac-tasks li.ok .mark{border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.ac-tasks li.ok .mark{color:transparent;border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 .ac-tasks li.ok>span:last-child{color:var(--a-faint)}
 .ac-tasks li.pop .mark{animation:heartpop .5s}
 .ac-q{margin-top:6px;border:1px solid var(--a-line);border-radius:10px;padding:2px 14px 12px}
@@ -1543,10 +1558,19 @@ body[data-wide="1"] #app{max-width:1520px}
 #screen-academy .pg-ask{background:var(--a-warn-bg);border:1px solid #fde4b0;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:.9rem}
 #screen-academy .pg-ask p{margin:0 0 8px}
 #screen-academy .pg-ask-btns{display:flex;gap:8px}
-.ac-now{display:flex;gap:10px;align-items:baseline;background:#fff;border:1px solid var(--a-line);border-left:3px solid var(--a-accent);border-radius:10px;padding:10px 14px;font-size:.92rem}
+.ac-now{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--a-line);border-left:3px solid var(--a-accent);border-radius:10px;padding:10px 14px;font-size:.92rem}
 .ac-now b{flex:none;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--a-accent)}
 .ac-now.done{border-left-color:var(--a-ok)} .ac-now.done b{color:var(--a-ok)}
 .ac-now span{color:var(--a-accent);font-weight:700;cursor:pointer}
+.ac-now-t{flex:1;min-width:0}
+.ac-now b{white-space:nowrap}
+.ac-now-hint{flex:none;background:none;border:1px solid var(--a-line);border-radius:8px;padding:5px 10px;font:600 .8rem var(--a-sans);color:var(--a-soft);cursor:pointer}
+.ac-now-hint:hover{border-color:var(--a-accent);color:var(--a-accent)}
+.ac-now.flash{animation:stepdone 1.1s ease-out}
+@keyframes stepdone{0%{background:#dcfce7;border-left-color:var(--a-ok)}100%{background:#fff}}
+.ac-pbar{height:3px;background:var(--a-subtle);margin:-1px 0 0}
+.ac-pbar i{display:block;height:100%;width:0;background:var(--a-ok);transition:width .5s}
+.ac-hints li.new{animation:stepdone 1.4s ease-out;border-radius:6px}
 .ac-now:empty{display:none}
 /* terminal: looks and behaves like GNOME Terminal / Terminal.app running bash on Ubuntu */
 .ac-term{background:#16181d;border-radius:12px 12px 8px 8px;overflow:hidden;cursor:text;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 12px 32px -12px rgba(15,18,30,.55)}
@@ -1572,6 +1596,8 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-now-mini b{color:#9ab4ff;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
 .ac-now-mini .cnt{color:#6b7180;font-variant-numeric:tabular-nums}
 .ac-now-mini code{background:#2c3038;color:#e6e8ec;padding:0 4px;border-radius:4px}
+.ac-now-mini .ac-now-hint{display:none}
+.ac-now-mini b{white-space:nowrap}
 .ac-now-mini span[data-next]{color:#8ae234;cursor:pointer;text-decoration:underline}
 /* maximised: the terminal fills the window, with the current task kept in view */
 .ac-term.max{position:fixed;inset:0;z-index:200;border-radius:0}
@@ -1789,7 +1815,7 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-03 23:03</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-03 23:07</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -13411,7 +13437,11 @@ const Academy = {
       h("div", { class: "ac-hero-text" },
         h("div", { class: "ac-kicker" }, "Academy"),
         h("h1", {}, "Learn DevOps by doing it"),
-        h("p", {}, "Each mission starts with a short lesson on the concepts and why they matter, then you practise in a simulated terminal. Servers, DNS, containers, pipelines, clouds and clusters react to real commands. Nothing to install, nothing to break.")),
+        h("p", {}, "Servers, DNS, containers, pipelines, clouds and clusters that react to real commands. Nothing to install, nothing to break."),
+        h("ol", { class: "ac-how" },
+          h("li", {}, h("b", {}, "Read"), " a short lesson: what it is and why it matters"),
+          h("li", {}, h("b", {}, "Practise"), " in a real-feeling Linux terminal, one task at a time"),
+          h("li", {}, h("b", {}, "Answer"), " one question to finish and earn XP"))),
       h("div", { class: "ac-hero-side" },
         h("div", { class: "ac-stat" }, h("b", {}, `${done}`), h("span", {}, `of ${total} missions done`)),
         h("div", { class: "ac-bar", role: "progressbar", "aria-valuenow": String(done), "aria-valuemax": String(total) }, h("i", { style: `width:${done / total * 100}%` })),
@@ -13419,15 +13449,16 @@ const Academy = {
         h("label", { class: "ac-check", for: "ac-learnfirst" }, toggle, "Show the lesson before each mission")));
     const stages = h("div", { class: "ac-stages" }, Sim.stages.map(st => {
       const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
-      return h("section", { class: "ac-card ac-stage" },
+      return h("section", { class: "ac-card ac-stage", style: `--hue:${(st.n * 29 + 230) % 360}` },
         h("header", { class: "ac-stage-h" },
-          h("span", { class: "ac-stage-n" }, String(st.n)),
-          h("div", { class: "ac-stage-t" }, h("h2", {}, st.title), h("p", {}, st.blurb)),
-          h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, `${d}/${ms.length}`)),
+          h("span", { class: "ac-stage-n", "aria-hidden": "true" }, st.icon || String(st.n)),
+          h("div", { class: "ac-stage-t" }, h("span", { class: "ac-stage-k" }, `Stage ${st.n}`), h("h2", {}, st.title), h("p", {}, st.blurb)),
+          h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, d === ms.length ? "✓ Done" : `${d}/${ms.length}`)),
+        h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${d / ms.length * 100}%` })),
         h("ul", { class: "ac-mrows" }, ms.map(m => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
           return h("li", {}, h("button", { class: "ac-mrow", type: "button", onclick: () => this.open(m.id) },
-            h("span", { class: "ac-dot " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }),
-            h("span", { class: "ac-mrow-t" }, m.title),
+            h("span", { class: "ac-micon " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }, m.icon || "•"),
+            h("span", { class: "ac-mrow-t" }, m.title, next === m ? h("span", { class: "ac-upnext" }, "Up next") : started ? h("span", { class: "ac-upnext started" }, "In progress") : null),
             h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
     return h("div", { class: "ac-page" }, head, stages);
@@ -13514,7 +13545,8 @@ const Academy = {
       [["learn", "Learn"], ["practice", `Practice · ${nDone}/${m.tasks.length}`]].map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
     p.append(h("header", { class: "ac-ph" },
       h("div", { class: "ac-ph-top" }, h("span", { class: "ac-kicker" }, `Stage ${m.stage} · Mission`), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "Completed" : `${this.missionXp(m)} XP`)),
-      h("h1", {}, m.title)), tabs);
+      h("h1", {}, m.title)), tabs,
+      this.pbarEl = h("div", { class: "ac-pbar", role: "progressbar", "aria-label": "Mission progress" }, h("i")));
     const body = h("div", { class: "ac-pbody" }); p.append(body);
     if (this.tab === "learn" && L) {
       body.append(h("p", { class: "ac-goal" }, h("span", {}, "Goal"), L.goal), h("p", { class: "ac-muted ac-small" }, `About ${L.min} minutes`));
@@ -13553,9 +13585,19 @@ const Academy = {
     const fin = this.prog.done[m.id] && this.finishedNow(m);
     this.nowEl.className = "ac-now" + (fin ? " done" : "");
     const nx = this.nextMission(m.id);
-    this.nowEl.innerHTML = fin ? (nx ? `<b>Mission complete</b>Up next: <span data-next="${nx.id}">${esc(nx.title)} →</span>` : `<b>Mission complete</b>That was the last mission. <span>Back to all missions</span>`) : next ? `<b>Now</b>${this.md(next.text)}` : m.quiz && !st.quiz ? `<b>Last step</b>Answer the question: ${this.md(m.quiz.q)}` : "";
+    const stepN = next ? m.tasks.indexOf(next) + 1 : 0;
+    this.nowEl.innerHTML = fin ? (nx ? `<b>Mission complete</b>Up next: <span data-next="${nx.id}">${esc(nx.title)} →</span>` : `<b>Mission complete</b>That was the last mission. <span>Back to all missions</span>`) : next ? `<b>Step ${stepN} of ${m.tasks.length}</b><div class="ac-now-t">${this.md(next.text)}</div>` : m.quiz && !st.quiz ? `<b>Last step</b><div class="ac-now-t">Answer the question: ${this.md(m.quiz.q)}</div>` : "";
+    if (!fin && this.nowEl.innerHTML) { const hs = this.prog.hints[m.id] || 0; const hb = document.createElement("button"); hb.type = "button"; hb.className = "ac-now-hint"; hb.textContent = hs < m.hints.length ? "Stuck? Get a hint" : "Show solution"; hb.onclick = () => this.helpMe(); this.nowEl.append(hb); }
     const link = this.nowEl.querySelector("span"); if (link) link.onclick = () => (link.dataset.next ? this.open(link.dataset.next) : this.leave());
     if (this.nowMini) { const n = m.tasks.filter(t => st[t.id]).length; this.nowMini.innerHTML = this.nowEl.innerHTML ? `<span class="cnt">${n}/${m.tasks.length}</span>${this.nowEl.innerHTML}` : ""; const l2 = this.nowMini.querySelector("span[data-next], b + span"); if (l2 && link) l2.onclick = link.onclick; }
+  },
+  // from the Now bar: reveal the next hint (or the solution) in the mission panel and bring it into view
+  helpMe() {
+    const m = Sim.mission(this.cur); if (!m) return; const hs = this.prog.hints[m.id] || 0;
+    if (this.tab !== "practice") this.tab = "practice";
+    if (hs < m.hints.length) { this.prog.hints[m.id] = hs + 1; this.save(); this.renderPanel(); const last = this.panel.querySelector(".ac-hints li:last-child"); if (last) { last.scrollIntoView({ block: "nearest", behavior: "smooth" }); last.classList.add("new"); } }
+    else { this.renderPanel(); this.toggleSolution(); this.solEl && this.solEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (this.win() === "max") this.setWin("normal");
   },
   /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
   termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
@@ -13579,12 +13621,17 @@ const Academy = {
   },
   renderTasks(flash) {
     const m = Sim.mission(this.cur); if (!m) return;
+    { const st0 = this.prog.tasks[m.id] || {}, total = m.tasks.length + (m.quiz ? 1 : 0), n = m.tasks.filter(t => st0[t.id]).length + (m.quiz && st0.quiz ? 1 : 0);
+      if (this.pbarEl) { this.pbarEl.firstChild.style.width = (n / total * 100) + "%"; this.pbarEl.setAttribute("aria-valuenow", String(Math.round(n / total * 100))); }
+      // a step just got done: flash the Now bar so you see it happen
+      const key = m.id + ":" + n; if (flash && this.lastStepKey && this.lastStepKey !== key && this.lastStepKey.startsWith(m.id + ":") && n > +this.lastStepKey.split(":")[1] && this.nowEl) { this.nowEl.classList.remove("flash"); void this.nowEl.offsetWidth; this.nowEl.classList.add("flash"); }
+      this.lastStepKey = key; }
     this.renderNow(); if (!this.tasksEl || !this.panel || !this.panel.contains(this.tasksEl)) return;
     const st = this.prog.tasks[m.id] || {};
     const prev = new Set([...this.tasksEl.querySelectorAll("li.ok")].map(li => li.dataset.id));
     const next = m.tasks.find(t => !st[t.id]);
     this.tasksEl.innerHTML = "";
-    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : t === next ? "next" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }), h("span", { html: this.md(t.text) }))));
+    m.tasks.forEach(t => this.tasksEl.append(h("li", { class: (st[t.id] ? "ok" : t === next ? "next" : "") + (flash && st[t.id] && !prev.has(t.id) ? " pop" : ""), "data-id": t.id }, h("span", { class: "mark", "aria-hidden": "true" }, st[t.id] ? "" : String(m.tasks.indexOf(t) + 1)), h("span", { html: this.md(t.text) }))));
     const cnt = this.panel.querySelector(".ac-h2 span"); if (cnt) cnt.textContent = `${m.tasks.filter(t => st[t.id]).length} of ${m.tasks.length}`;
     const tab = this.panel.querySelectorAll(".ac-tab2")[1]; if (tab) tab.textContent = `Practice · ${m.tasks.filter(t => st[t.id]).length}/${m.tasks.length}`;
     const q = this.panel.querySelector(".ac-q"); if (q && st.quiz && !q.classList.contains("ok")) this.renderPanel();

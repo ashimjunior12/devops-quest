@@ -1440,7 +1440,21 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;margin-top:16px}
 .ac-stage{padding:6px 0 8px}
 .ac-stage-h{display:flex;gap:12px;align-items:flex-start;padding:14px 18px 10px}
-.ac-stage-n{flex:none;width:28px;height:28px;border-radius:8px;background:var(--a-accent-2);color:var(--a-accent);font-weight:800;display:grid;place-items:center;font-size:.9rem}
+.ac-stage-n{flex:none;width:42px;height:42px;border-radius:12px;background:hsl(var(--hue) 85% 95%);border:1px solid hsl(var(--hue) 60% 86%);display:grid;place-items:center;font-size:1.35rem}
+.ac-stage-k{display:block;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:hsl(var(--hue) 55% 42%)}
+.ac-stage-bar{height:3px;margin:0 18px 6px;background:var(--a-subtle);border-radius:3px;overflow:hidden}
+.ac-stage-bar i{display:block;height:100%;background:hsl(var(--hue) 65% 52%);border-radius:3px;transition:width .4s}
+.ac-stage{border-top:3px solid hsl(var(--hue) 65% 60%)}
+.ac-micon{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:.95rem;background:var(--a-subtle);border:1px solid var(--a-line);position:relative}
+.ac-micon.started{border-color:var(--a-accent);background:var(--a-accent-2)}
+.ac-micon.done{background:var(--a-ok-bg);border-color:#bbf7d0}
+.ac-micon.done::after{content:"✓";position:absolute;right:-5px;bottom:-5px;width:15px;height:15px;border-radius:50%;background:var(--a-ok);color:#fff;font:800 9px/15px var(--a-sans);text-align:center;box-shadow:0 0 0 2px #fff}
+.ac-upnext{margin-left:8px;font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--a-accent);padding:2px 7px;border-radius:99px;vertical-align:2px}
+.ac-upnext.started{background:var(--a-accent-2);color:var(--a-accent)}
+.ac-how{list-style:none;counter-reset:how;display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;font-size:.88rem;color:var(--a-soft)}
+.ac-how li{counter-increment:how;display:flex;align-items:center;gap:7px}
+.ac-how li::before{content:counter(how);width:22px;height:22px;border-radius:50%;background:var(--a-accent-2);color:var(--a-accent);font-weight:800;font-size:.78rem;display:grid;place-items:center;flex:none}
+.ac-how b{color:var(--a-ink)}
 .ac-stage-t{flex:1;min-width:0}
 .ac-stage-t h2{font-size:1.05rem;margin:2px 0 2px}
 .ac-stage-t p{margin:0;font-size:.86rem;color:var(--a-soft)}
@@ -1504,9 +1518,10 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-tasks{list-style:none;padding:0;margin:0;display:grid;gap:2px}
 .ac-tasks li{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;font-size:.92rem}
 .ac-tasks li.next{background:var(--a-accent-2)}
-.ac-tasks .mark{flex:none;width:18px;height:18px;margin-top:2px;border:1.5px solid var(--a-line-2);border-radius:50%;background:#fff}
+.ac-tasks .mark{flex:none;width:22px;height:22px;margin-top:0;border:1.5px solid var(--a-line-2);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:.72rem;font-weight:800;color:var(--a-faint)}
+.ac-tasks li.next .mark{background:var(--a-accent);color:#fff}
 .ac-tasks li.next .mark{border-color:var(--a-accent)}
-.ac-tasks li.ok .mark{border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.ac-tasks li.ok .mark{color:transparent;border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 .ac-tasks li.ok>span:last-child{color:var(--a-faint)}
 .ac-tasks li.pop .mark{animation:heartpop .5s}
 .ac-q{margin-top:6px;border:1px solid var(--a-line);border-radius:10px;padding:2px 14px 12px}
@@ -1527,10 +1542,19 @@ body[data-wide="1"] #app{max-width:1520px}
 #screen-academy .pg-ask{background:var(--a-warn-bg);border:1px solid #fde4b0;border-radius:10px;padding:10px 14px;margin-top:12px;font-size:.9rem}
 #screen-academy .pg-ask p{margin:0 0 8px}
 #screen-academy .pg-ask-btns{display:flex;gap:8px}
-.ac-now{display:flex;gap:10px;align-items:baseline;background:#fff;border:1px solid var(--a-line);border-left:3px solid var(--a-accent);border-radius:10px;padding:10px 14px;font-size:.92rem}
+.ac-now{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--a-line);border-left:3px solid var(--a-accent);border-radius:10px;padding:10px 14px;font-size:.92rem}
 .ac-now b{flex:none;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--a-accent)}
 .ac-now.done{border-left-color:var(--a-ok)} .ac-now.done b{color:var(--a-ok)}
 .ac-now span{color:var(--a-accent);font-weight:700;cursor:pointer}
+.ac-now-t{flex:1;min-width:0}
+.ac-now b{white-space:nowrap}
+.ac-now-hint{flex:none;background:none;border:1px solid var(--a-line);border-radius:8px;padding:5px 10px;font:600 .8rem var(--a-sans);color:var(--a-soft);cursor:pointer}
+.ac-now-hint:hover{border-color:var(--a-accent);color:var(--a-accent)}
+.ac-now.flash{animation:stepdone 1.1s ease-out}
+@keyframes stepdone{0%{background:#dcfce7;border-left-color:var(--a-ok)}100%{background:#fff}}
+.ac-pbar{height:3px;background:var(--a-subtle);margin:-1px 0 0}
+.ac-pbar i{display:block;height:100%;width:0;background:var(--a-ok);transition:width .5s}
+.ac-hints li.new{animation:stepdone 1.4s ease-out;border-radius:6px}
 .ac-now:empty{display:none}
 /* terminal: looks and behaves like GNOME Terminal / Terminal.app running bash on Ubuntu */
 .ac-term{background:#16181d;border-radius:12px 12px 8px 8px;overflow:hidden;cursor:text;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 12px 32px -12px rgba(15,18,30,.55)}
@@ -1556,6 +1580,8 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-now-mini b{color:#9ab4ff;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
 .ac-now-mini .cnt{color:#6b7180;font-variant-numeric:tabular-nums}
 .ac-now-mini code{background:#2c3038;color:#e6e8ec;padding:0 4px;border-radius:4px}
+.ac-now-mini .ac-now-hint{display:none}
+.ac-now-mini b{white-space:nowrap}
 .ac-now-mini span[data-next]{color:#8ae234;cursor:pointer;text-decoration:underline}
 /* maximised: the terminal fills the window, with the current task kept in view */
 .ac-term.max{position:fixed;inset:0;z-index:200;border-radius:0}

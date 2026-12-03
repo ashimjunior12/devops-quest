@@ -1,5 +1,5 @@
 // DevOps Quest service worker: offline support + evening streak reminders. No server needed.
-const CACHE = "dq-v1";
+const CACHE = "dq-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png"];
 
 self.addEventListener("install", e => {
@@ -14,7 +14,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r).then(res => {
+  // pages are revalidated with the server every time, so a stale HTTP-cached copy never hides a new version
+  const req = r.mode === "navigate" ? new Request(r.url, { cache: "no-cache", credentials: "same-origin" }) : r;
+  e.respondWith(fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }
     return res;
   }).catch(() => caches.match(r).then(m => m || caches.match("./index.html"))));
