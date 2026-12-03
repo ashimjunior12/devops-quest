@@ -604,7 +604,7 @@ Object.assign(Sim.cmds, {
     }
     if (verb === "delete") {
       const n = Number(rest[0]); if (n) { h.ufw.rules.splice(n - 1, 1); x.print("Rule deleted"); return 0; }
-      const r = parseRule(rest[0], rest.slice(1)); const i = r ? h.ufw.rules.findIndex(q => q.label === r.label && q.action === r.action) : -1;
+      const r = parseRule(rest[0], rest.slice(1)); const i = r ? h.ufw.rules.findIndex(q => q.label === r.label && q.action === r.action && q.from === r.from) : -1;
       if (i < 0) { x.print("Could not delete non-existent rule"); return 1; }
       h.ufw.rules.splice(i, 1); x.print("Rule deleted\nRule deleted (v6)"); return 0;
     }

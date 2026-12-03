@@ -1858,7 +1858,7 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-03 23:51</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-03 23:59</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -3748,7 +3748,7 @@ Object.assign(Sim.cmds, {
     }
     if (verb === "delete") {
       const n = Number(rest[0]); if (n) { h.ufw.rules.splice(n - 1, 1); x.print("Rule deleted"); return 0; }
-      const r = parseRule(rest[0], rest.slice(1)); const i = r ? h.ufw.rules.findIndex(q => q.label === r.label && q.action === r.action) : -1;
+      const r = parseRule(rest[0], rest.slice(1)); const i = r ? h.ufw.rules.findIndex(q => q.label === r.label && q.action === r.action && q.from === r.from) : -1;
       if (i < 0) { x.print("Could not delete non-existent rule"); return 1; }
       h.ufw.rules.splice(i, 1); x.print("Rule deleted\nRule deleted (v6)"); return 0;
     }
@@ -4119,7 +4119,9 @@ Net.request = (w, from, url, o = {}) => {
   V.push(`< HTTP/1.1 ${r.status} ${STATUS[r.status] || ""}`, ...Object.entries(r.headers || {}).map(([k, v]) => `< ${k}: ${v}`), "<");
   if (!o.inner) Sim.fx(w, { type: "packet", path: hops, ok: r.status < 500, label: String(r.status) });
   Sim.obs && Sim.obs.http && !o.inner && Sim.obs.http(w, req, r);
-  return { ok: true, code: 0, status: r.status, headers: r.headers, body: r.body, hops, verbose: V, ip, tls: req.tls };
+  if (!o.inner && o.maxTime && r.ms && r.ms > o.maxTime * 1000) { Sim.tick(w, Math.max(1, Math.round(o.maxTime / 2))); return { code: 28, err: `curl: (28) Operation timed out after ${Math.round(o.maxTime * 1000) + 1} milliseconds with 0 bytes received`, hops, verbose: V }; }
+  if (!o.inner && r.ms && r.ms > 2000) Sim.tick(w, Math.round(r.ms / 2000));
+  return { ok: true, code: 0, status: r.status, headers: r.headers, body: r.body, hops, verbose: V, ip, tls: req.tls, ms: r.ms };
 };
 // What answers on this listener?
 Net.handlers = {
@@ -4237,6 +4239,8 @@ Sim.nginx = {
         const pp = l.ds.find(d => d.name === "proxy_pass");
         if (pp) { const pu = Net.parseUrl(pp.args[0]); if (!pu || !/^https?:\/\//.test(pp.args[0])) return { ok: false, error: `nginx: [emerg] invalid URL prefix in ${pp.file}:${pp.line}` }; if (!model.upstreams[pu.host] && !/^\d+\.\d+\.\d+\.\d+$/.test(pu.host) && pu.host !== "localhost" && Net.resolve(w, h, pu.host).err) return { ok: false, error: `nginx: [emerg] host not found in upstream "${pu.host}${/:\d+/.test(pp.args[0]) ? ":" + pu.port : ""}" in ${pp.file}:${pp.line}` }; l.proxy = pp.args[0]; }
         const r = l.ds.find(d => d.name === "return"); if (r) l.ret = r.args;
+        const prt = l.ds.find(d => d.name === "proxy_read_timeout") || b.find(d => d.name === "proxy_read_timeout") || items.find(d => d.name === "proxy_read_timeout");
+        l.readTimeout = 60; if (prt) { const m = String(prt.args[0] || "").match(/^(\d+)(ms|s|m|h)?$/); if (!m) return { ok: false, error: `nginx: [emerg] "proxy_read_timeout" directive invalid value in ${prt.file}:${prt.line}` }; l.readTimeout = Number(m[1]) * ({ ms: 0.001, s: 1, m: 60, h: 3600 }[m[2] || "s"]); }
         const root = l.ds.find(d => d.name === "root"); if (root) l.root = root.args[0];
         if (l.ds.some(d => d.name === "stub_status")) l.stub = true;
       }
@@ -4285,7 +4289,8 @@ Net.handlers.nginx = (w, h, p, req) => {
     ng.total = (ng.total || 0) + 1;
     const pu = Net.parseUrl(loc.proxy), up = ng.upstreams[pu.host];
     const rest = req.path; // proxy_pass without URI: pass the path through
-    if (!up) { const r = Net.forward(w, h, `http://${pu.host}:${pu.port}${rest}`, req, { host: req.host }); if (!r.ok) { FS.append(h, "/var/log/nginx/error.log", `${Sim.iso(Sim.now(w))} [error] connect() failed (111: Connection refused) while connecting to upstream, client: ${req.src}, server: ${srv.names[0]}, request: "${req.method} ${req.path} HTTP/1.1", upstream: "${loc.proxy}${rest}"\n`); return done(page(r.timeout ? 504 : 502, r.timeout ? "Gateway Time-out" : "Bad Gateway")); } return done({ ...r, headers: { ...r.headers, Server: "nginx/1.24.0 (Ubuntu)" } }); }
+    const timedOut = (r, target) => { if (!(r && r.ok && r.ms && r.ms > loc.readTimeout * 1000)) return null; Sim.tick(w, Math.max(1, Math.round(loc.readTimeout / 2))); FS.append(h, "/var/log/nginx/error.log", `${Sim.iso(Sim.now(w))} [error] upstream timed out (110: Connection timed out) while reading response header from upstream, client: ${req.src}, server: ${srv.names[0]}, request: "${req.method} ${req.path} HTTP/1.1", upstream: "${target}"\n`); return done({ ...page(504, "Gateway Time-out"), ms: loc.readTimeout * 1000 + 2 }); };
+    if (!up) { const r0 = Net.forward(w, h, `http://${pu.host}:${pu.port}${rest}`, req, { host: req.host }); const to = timedOut(r0, `http://${pu.host}:${pu.port}${rest}`); if (to) return to; const r = r0; if (!r.ok) { FS.append(h, "/var/log/nginx/error.log", `${Sim.iso(Sim.now(w))} [error] connect() failed (111: Connection refused) while connecting to upstream, client: ${req.src}, server: ${srv.names[0]}, request: "${req.method} ${req.path} HTTP/1.1", upstream: "${loc.proxy}${rest}"\n`); return done(page(r.timeout ? 504 : 502, r.timeout ? "Gateway Time-out" : "Bad Gateway")); } return done({ ...r, headers: { ...r.headers, Server: "nginx/1.24.0 (Ubuntu)" } }); }
     // load balancing: round robin over servers not marked failed (passive health checks)
     const live = up.servers.filter(s => !s.down && !s.backup);
     const fails = ng.fails;
@@ -4296,6 +4301,7 @@ Net.handlers.nginx = (w, h, p, req) => {
     const seq = [...order.slice(start), ...order.slice(0, start)];
     for (const s of seq) {
       const r = Net.forward(w, h, `http://${s.addr}${rest}`, req, { host: req.host });
+      { const to = timedOut(r, `http://${s.addr}${rest}`); if (to) return to; }
       if (r.ok && r.status < 500) { if (fails[s.addr]) fails[s.addr].n = 0; return done({ ...r, headers: { ...r.headers, Server: "nginx/1.24.0 (Ubuntu)" } }); }
       if (r.ok) return done(r); // 5xx from the app is passed through (proxy_next_upstream doesn't retry http_500 by default)
       const f = fails[s.addr] = fails[s.addr] || { n: 0, until: 0 }; f.n++;
@@ -4467,7 +4473,7 @@ Object.assign(Sim.cmds, {
     if (!o.head) text += r.body;
     if (out && out !== "/dev/null") { FS.write(x.h, Sim.resolvePath(x.f, out), r.body, { o: x.user }); if (!silent) x.error(`  % Total    % Received % Xferd  Average Speed   Time\n100  ${String(r.body.length).padStart(5)}  100  ${String(r.body.length).padStart(5)}    0     0  51200      0 --:--:--`); }
     else if (!out) x.print(text.replace(/\n$/, ""));
-    if (wfmt) x.print(wfmt.replace(/%\{http_code\}/g, String(r.status)).replace(/%\{remote_ip\}/g, r.ip || "").replace(/%\{time_total\}/g, (0.01 + Sim.rand(x.w) * 0.05).toFixed(6)).replace(/%\{ssl_verify_result\}/g, "0").replace(/\\n/g, "\n").replace(/\n$/, ""));
+    if (wfmt) x.print(wfmt.replace(/%\{http_code\}/g, String(r.status)).replace(/%\{remote_ip\}/g, r.ip || "").replace(/%\{time_total\}/g, (r.ms ? r.ms / 1000 + 0.004 : 0.01 + Sim.rand(x.w) * 0.05).toFixed(6)).replace(/%\{ssl_verify_result\}/g, "0").replace(/\\n/g, "\n").replace(/\n$/, ""));
     return 0;
   },
   wget(x, a) {
@@ -8592,6 +8598,139 @@ Sim.cmds["run-parts"] = (x, a) => {
   return code;
 };
 
+/* ===================== Academy simulator: networking and containers, deeper =====================
+   Slow endpoints (so proxies can time out), an app that depends on Redis, the Redis image and redis-cli,
+   docker network connect/disconnect/inspect, ipcalc, and ufw insert / status numbered. */
+
+/* ---------- the app: slow paths and a Redis dependency ---------- */
+Sim.apps.depCheck = (w, h, url) => {
+  const m = String(url).match(/^redis:\/\/(?:[^@/]*@)?([^:/]+)(?::(\d+))?/); if (!m) return { ok: false, err: `Invalid URL: ${url}` };
+  const host = m[1], port = Number(m[2] || 6379);
+  const r = Net.resolve(w, h, host); if (r.err) return { ok: false, err: `getaddrinfo ENOTFOUND ${host}` };
+  const c = Net.connect(w, h, r.ip, port);
+  if (c.err) return { ok: false, err: c.err === "refused" ? `connect ECONNREFUSED ${r.ip}:${port}` : `connect ETIMEDOUT ${r.ip}:${port}` };
+  if (!c.listener || c.listener.kind !== "redis") return { ok: false, err: `Protocol error, got "H" as reply type byte` };
+  return { ok: true };
+};
+{
+  const app0 = Net.handlers.app;
+  Net.handlers.app = (w, h, p, req) => {
+    const a = p.app, path = req.path.split("?")[0], env = a.env || {};
+    if ((path === "/health" || path === "/healthz") && env.REDIS_URL) {
+      const dep = Sim.apps.depCheck(w, h, env.REDIS_URL);
+      if (!dep.ok) { p.reqs = (p.reqs || 0) + 1; Sim.appLog && Sim.appLog(w, h, p, "error", "redis connection failed", { err: dep.err }); return Net.resp(503, JSON.stringify({ status: "fail", redis: dep.err }), "application/json"); }
+      const r = app0(w, h, p, req); try { const j = JSON.parse(r.body); j.redis = "up"; r.body = JSON.stringify(j); } catch (e) { /* not JSON */ }
+      return r;
+    }
+    const slow = a.slowPaths && Object.entries(a.slowPaths).find(([k]) => path.startsWith(k));
+    if (slow) { p.reqs = (p.reqs || 0) + 1; Sim.appLog && Sim.appLog(w, h, p, "info", "request", { method: req.method, path, status: 200, ms: slow[1] }); return { ...Net.resp(200, JSON.stringify({ report: path.split("/").pop(), rows: 18234, took_ms: slow[1] }), "application/json"), ms: slow[1] }; }
+    return app0(w, h, p, req);
+  };
+}
+
+/* ---------- Redis: an image, the server, and redis-cli ---------- */
+Object.assign(Sim.docker.bases, {
+  "redis:7-alpine": { size: 41, distro: "alpine", users: ["root", "redis"], tools: ["sh", "redis-cli", "wget"], vulns: [0, 0, 1, 2], digest: "r7a1", kind: "redis", expose: [6379] },
+  "redis:7": { size: 117, distro: "debian", users: ["root", "redis"], tools: ["sh", "bash", "redis-cli"], vulns: [0, 2, 9, 20], digest: "r7d1", kind: "redis", expose: [6379] },
+  redis: { alias: "redis:7-alpine" }, "redis:alpine": { alias: "redis:7-alpine" }
+});
+{
+  const mp0 = Sim.docker.mainProc;
+  Sim.docker.mainProc = (w, h, c, img) => (img.kind === "redis" && !c.cmdOverride) ? { proc: { cmd: "redis-server *:6379", kind: "redis", user: "redis", listen: [{ port: 6379, addr: "0.0.0.0" }], store: {} }, logs: ["1:C 02 Dec 2026 09:00:00.000 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo", "1:M 02 Dec 2026 09:00:00.001 * Server initialized", "1:M 02 Dec 2026 09:00:00.001 * Ready to accept connections tcp"] } : mp0(w, h, c, img);
+}
+Net.handlers.redis = () => ({ err: "curl: (52) Empty reply from server", code: 52 });
+Sim.ctrCmds.push("redis-cli");
+Sim.needPkg["redis-cli"] = "redis-tools";
+Sim.pkgs["redis-tools"] = Sim.pkgs["redis-tools"] || { v: "5:7.0.15-1build2", size: "1,180 kB", install: () => {} };
+Sim.pkgs.ipcalc = Sim.pkgs.ipcalc || { v: "0.51-1", size: "28.9 kB", install: () => {} };
+Sim.needPkg.ipcalc = "ipcalc";
+Sim.cmds["redis-cli"] = (x, a) => {
+  if (x.h.kind === "ctr" && !(x.h.tools || []).includes("redis-cli")) { x.error("sh: redis-cli: not found"); return 127; }
+  let host = "127.0.0.1", port = 6379; const rest = [];
+  for (let i = 0; i < a.length; i++) { if (a[i] === "-h") host = a[++i]; else if (a[i] === "-p") port = Number(a[++i]); else if (a[i] === "-u") { const m = String(a[++i]).match(/^redis:\/\/([^:/]+)(?::(\d+))?/); if (m) { host = m[1]; port = Number(m[2] || 6379); } } else rest.push(a[i]); }
+  const r = Net.resolve(x.w, x.h, host);
+  const fail = msg => { x.error(`Could not connect to Redis at ${host}:${port}: ${msg}`); return 1; };
+  if (r.err) return fail("Name or service not known");
+  const c = Net.connect(x.w, x.h, r.ip, port); if (c.err) { if (c.err === "timeout") Sim.tick(x.w, 3); return fail(c.err === "refused" ? "Connection refused" : "Connection timed out"); }
+  if (!c.listener || c.listener.kind !== "redis") { x.error("Error: Protocol error, got \"H\" as reply type byte"); return 1; }
+  const st = c.listener.proc.store = c.listener.proc.store || {};
+  if (!rest.length) { x.print(C.dim(`[sim] connected to ${host}:${port}. Run one command at a time: redis-cli -h ${host} ping`)); return 0; }
+  const [cmd, ...args] = rest; const k = String(cmd).toLowerCase();
+  if (k === "ping") x.print("PONG"); else if (k === "set") { st[args[0]] = args.slice(1).join(" "); x.print("OK"); } else if (k === "get") x.print(st[args[0]] !== undefined ? `"${st[args[0]]}"` : "(nil)");
+  else if (k === "dbsize") x.print(`(integer) ${Object.keys(st).length}`); else if (k === "keys") { const ks = Object.keys(st); x.print(ks.length ? ks.map((q, i) => `${i + 1}) "${q}"`).join("\n") : "(empty array)"); }
+  else if (k === "info") x.print("# Server\nredis_version:7.4.1\nredis_mode:standalone\ntcp_port:6379\n\n# Clients\nconnected_clients:1\n\n# Memory\nused_memory_human:1.02M");
+  else { x.error(`(error) ERR unknown command '${cmd}', with args beginning with: ${args.map(v => `'${v}'`).join(" ")}`); return 1; }
+  return 0;
+};
+
+/* ---------- docker network connect / disconnect / inspect ---------- */
+{
+  const dk0 = Sim.cmds.docker;
+  Sim.cmds.docker = (x, a) => {
+    if (a[0] !== "network" || !["connect", "disconnect", "inspect"].includes(a[1])) return dk0(x, a);
+    const d = Sim.docker.init(x.w, x.h); const ops = a.slice(2).filter(s => !s.startsWith("--")); const alias = a.includes("--alias") ? a[a.indexOf("--alias") + 1] : null;
+    const net = d.nets[ops[0]]; if (!net) { x.error(`Error response from daemon: network ${ops[0]} not found`); return 1; }
+    if (a[1] === "inspect") {
+      const members = Object.values(d.ctrs).filter(c => (c.nets || []).includes(net.name));
+      x.print(JSON.stringify([{ Name: net.name, Driver: net.name === "host" ? "host" : "bridge", IPAM: { Config: [{ Subnet: `${net.subnet}.0/16`, Gateway: `${net.subnet}.1` }] }, Containers: Object.fromEntries(members.map(c => [c.id, { Name: c.cname, IPv4Address: `${(c.ips || {})[net.name]}/16` }])), Options: net.builtin ? { "com.docker.network.bridge.default_bridge": "true" } : {} }], null, 4));
+      return 0;
+    }
+    const cref = ops[1]; const c = Object.values(d.ctrs).find(q => q.cname === cref || q.id.startsWith(cref || "-"));
+    if (!c) { x.error(`Error response from daemon: No such container: ${cref}`); return 1; }
+    c.nets = c.nets || []; c.ips = c.ips || {};
+    if (a[1] === "connect") {
+      if (c.nets.includes(net.name)) { x.error(`Error response from daemon: endpoint with name ${c.cname} already exists in network ${net.name}`); return 1; }
+      c.nets.push(net.name); c.ips[net.name] = Sim.docker.alloc(d, net.name); if (alias) (c.aliases = c.aliases || []).push(alias); return 0;
+    }
+    if (!c.nets.includes(net.name)) { x.error(`Error response from daemon: container ${c.id.slice(0, 12)} is not connected to network ${net.name}`); return 1; }
+    c.nets = c.nets.filter(n => n !== net.name); delete c.ips[net.name]; if (c.ip && !Object.values(c.ips).includes(c.ip)) c.ip = Object.values(c.ips)[0] || null; return 0;
+  };
+}
+
+/* ---------- ipcalc ---------- */
+Sim.cidr = {
+  toInt: ip => ip.split(".").reduce((t, o) => t * 256 + Number(o), 0),
+  toIp: n => [24, 16, 8, 0].map(s => Math.floor(n / Math.pow(2, s)) % 256).join("."),
+  parse(s) { const m = String(s).match(/^(\d+\.\d+\.\d+\.\d+)(?:\/(\d+))?(?:\s+(\d+\.\d+\.\d+\.\d+))?$/); if (!m) return null; let bits = m[2] != null ? Number(m[2]) : 24; if (m[3]) bits = Sim.cidr.toInt(m[3]).toString(2).replace(/0+$/, "").length; if (bits > 32 || m[1].split(".").some(o => Number(o) > 255)) return null; const ip = Sim.cidr.toInt(m[1]); const size = Math.pow(2, 32 - bits); const net = Math.floor(ip / size) * size; return { ip, bits, net, bcast: net + size - 1, size }; }
+};
+Sim.cmds.ipcalc = (x, a) => {
+  const arg = a.filter(s => !s.startsWith("-")).join(" "); const c = Sim.cidr.parse(arg);
+  if (!c) { x.error(`INVALID ADDRESS: ${arg || "(none)"}\nUsage: ipcalc [options] <ADDRESS>[[/]<NETMASK>] [NETMASK]`); return 1; }
+  const bin = n => Sim.cidr.toIp(n).split(".").map(o => Number(o).toString(2).padStart(8, "0")).join(".");
+  const mask = c.bits === 0 ? 0 : (Math.pow(2, 32) - Math.pow(2, 32 - c.bits));
+  const row = (k, v, n, color) => `${(k + ":").padEnd(11)}${v.padEnd(21)}${color ? color(bin(n)) : bin(n)}`;
+  const first = Sim.cidr.toIp(c.ip).split(".")[0]; const cls = Number(first) < 128 ? "A" : Number(first) < 192 ? "B" : "C";
+  const priv = Net.isPrivate(Sim.cidr.toIp(c.net)) ? ", Private Internet" : "";
+  x.print([row("Address", Sim.cidr.toIp(c.ip), c.ip, C.blue), row("Netmask", `${Sim.cidr.toIp(mask)} = ${c.bits}`, mask, C.red), row("Wildcard", Sim.cidr.toIp(Math.pow(2, 32) - 1 - mask), Math.pow(2, 32) - 1 - mask), "=>",
+    row("Network", `${Sim.cidr.toIp(c.net)}/${c.bits}`, c.net, C.blue), row("HostMin", Sim.cidr.toIp(c.size > 2 ? c.net + 1 : c.net), c.size > 2 ? c.net + 1 : c.net, C.blue), row("HostMax", Sim.cidr.toIp(c.size > 2 ? c.bcast - 1 : c.bcast), c.size > 2 ? c.bcast - 1 : c.bcast, C.blue), row("Broadcast", Sim.cidr.toIp(c.bcast), c.bcast, C.blue),
+    `${"Hosts/Net:".padEnd(11)}${String(c.size > 2 ? c.size - 2 : c.size).padEnd(21)}${C.dim(`Class ${cls}${priv}`)}`].join("\n"));
+  return 0;
+};
+Sim.man.ipcalc = "ipcalc - calculate IP network settings\n\n  ipcalc 10.0.1.0/24     network, first and last host, broadcast, how many hosts\n  ipcalc 10.0.1.37/26    which /26 block an address is in\n\nA /N prefix keeps the first N bits as the network part: /24 = 256 addresses (254 usable),\n/16 = 65,536, /32 = exactly one address.";
+
+/* ---------- ufw: insert, status numbered, and change tracking ---------- */
+{
+  const ufw0 = Sim.cmds.ufw;
+  Sim.cmds.ufw = (x, a) => {
+    const h = x.h;
+    if (a[0] === "status" && a[1] === "numbered") {
+      if (!x.root) Sim.die(1, "ERROR: You need to be root to run this script");
+      if (!h.ufw.on) { x.print("Status: inactive"); return 0; }
+      x.print("Status: active\n\n" + Sim.table([["     To", "Action", "From"], ["     --", "------", "----"], ...h.ufw.rules.map((r, i) => [`[${String(i + 1).padStart(2)}] ${r.label}`, r.action.toUpperCase() + " IN", r.from === "any" ? "Anywhere" : r.from])], 3));
+      return 0;
+    }
+    if (a[0] === "insert") {
+      const n = Number(a[1]); if (!n) { x.error("ERROR: Invalid position"); return 1; }
+      const before = h.ufw.rules.length; const code = ufw0(x, a.slice(2));
+      if (code === 0 && h.ufw.rules.length > before) { const r = h.ufw.rules.pop(); h.ufw.rules.splice(Math.min(n - 1, h.ufw.rules.length), 0, r); x.w.flags[`ufw:${h.name}`] = x.w.tick; }
+      return code;
+    }
+    const before = JSON.stringify(h.ufw.rules) + h.ufw.on; const code = ufw0(x, a);
+    if (JSON.stringify(h.ufw.rules) + h.ufw.on !== before) x.w.flags[`ufw:${h.name}`] = x.w.tick;
+    return code;
+  };
+}
+
 /* ===================== Academy missions: stages 0–3 =====================
    Linux, servers & SSH, networking, containers. Every task is checked against the world's state
    (or, for "look around" tasks, against the commands you ran). */
@@ -9945,6 +10084,113 @@ M({
   void reEsc;
 }
 
+/* ===================== Academy missions: Phase 2, networking and containers =====================
+   502 vs 504 behind nginx, containers that can't reach each other, and firewall rules by subnet. */
+{
+  const E = Sim.ensure;
+  const after = (afterId, m) => { const i = Sim.missions.findIndex(q => q.id === afterId); let j = i + 1; while (Sim.missions[j] && Sim.missions[j].phase2) j++; Sim.missions.splice(i >= 0 ? j : Sim.missions.length, 0, m); m.phase2 = true; return m; };
+  const quiet = (w, frame, line) => { const x = Sim.ctx(w, frame, { user: frame.user }); try { Sim.runList(x, Sim.parseLine(line)); } catch (e) { /* setup */ } w.pending = null; return x; };
+
+  /* ================= 502 or 504? ================= */
+  const SITE = "server {\n    listen 80 default_server;\n    server_name api1;\n\n    # the search service\n    location /api/search/ {\n        proxy_pass http://127.0.0.1:4000;\n    }\n\n    # everything else: the CatShop app\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_read_timeout 30s;\n    }\n}\n";
+  const SITE_FIXED = "server {\n    listen 80 default_server;\n    server_name api1;\n\n    # the search service\n    location /api/search/ {\n        proxy_pass http://127.0.0.1:4000;\n    }\n\n    # the yearly report really takes over a minute: give only this path more time\n    location /api/reports/ {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_read_timeout 120s;\n    }\n\n    # everything else: the CatShop app\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_read_timeout 30s;\n    }\n}\n";
+  const SEARCH_UNIT = "[Unit]\nDescription=CatShop search API\nAfter=network.target\n\n[Service]\nUser=search\nExecStart=/opt/search/bin/serch-api --port 4000\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n";
+  Sim.daemons["/opt/search/bin/search-api"] = (w, h) => ({ procs: [{ user: "search", ...Sim.apps.proc(w, { name: "search", cmd: "/opt/search/bin/search-api --port 4000" }, { PORT: "4000", HOST: "127.0.0.1" }) }], log: "search-api listening on 127.0.0.1:4000" });
+  { const app0 = Net.handlers.app; Net.handlers.app = (w, h, p, req) => (p.app && p.app.name === "search" && req.path.startsWith("/api/search")) ? (p.reqs = (p.reqs || 0) + 1, Net.resp(200, JSON.stringify({ query: (req.path.split("q=")[1] || "").split("&")[0], results: ["yarn ball", "yarn mouse"] }), "application/json")) : app0(w, h, p, req); }
+  const api1Locs = w => { const h = w.hosts.api1; const s = h && h.nginx && h.nginx.servers && h.nginx.servers[0]; return s ? s.locs : []; };
+  after("s2-proxy", {
+    id: "s2-gateway", stage: 2, icon: "🚧", title: "502 or 504?", xp: 110,
+    story: "api1 runs nginx in front of two services: the CatShop app and a search API. Users report two different errors: searching gives **502 Bad Gateway**, and the finance team's yearly report gives **504 Gateway Time-out**. Same proxy, two different problems. Tell them apart from the evidence, then fix each one properly.",
+    why: "Behind every website there's a chain: client → proxy or load balancer → app → database. 502 and 504 both come from the proxy, but they point at different failures: \"nothing answered\" vs \"it answered too slowly\". Reading them correctly saves an hour of guessing.",
+    setup(w) {
+      E.home(w);
+      let h = w.hosts.api1;
+      if (!h) {
+        h = E.vm(w, "api1", { ip: "203.0.113.81", priv: "10.0.0.81", label: "api1" });
+        E.authorize(w, h, "root"); E.etcHosts(w, w.hosts.laptop, "api1", "203.0.113.81"); E.known(w, "api1");
+        E.pkg(w, h, "nginx"); E.user(w, h, "search");
+        FS.write(h, "/etc/nginx/sites-available/catshop", SITE); FS.rm(h, "/etc/nginx/sites-enabled/default"); FS.link(h, "/etc/nginx/sites-enabled/catshop", "/etc/nginx/sites-available/catshop");
+        Sim.systemd.stop(w, h, "nginx"); Sim.systemd.start(w, h, "nginx");
+        const app = Sim.spawn(w, h, { user: "deploy", ...Sim.apps.proc(w, { name: "catshop", cmd: "node /opt/catshop/server.js" }, { PORT: "3000", HOST: "127.0.0.1" }) }); app.app.slowPaths = { "/api/reports/": 75000 };
+        FS.write(h, "/opt/search/bin/search-api", "ELF", { m: 0o755 });
+        FS.write(h, "/etc/systemd/system/search.service", SEARCH_UNIT); const u = Sim.systemd.unit(h, "search"); u.loaded = Sim.hash(SEARCH_UNIT); u.loadedText = SEARCH_UNIT; u.enabled = true; Sim.systemd.start(w, h, "search");
+        w.flags.api1Ready = true;
+      }
+      return "Try `curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' http://api1/api/search/?q=yarn` from your laptop. Then `ssh root@api1`.";
+    },
+    tasks: [
+      { id: "repro", text: "Reproduce both errors with curl, noting each status code and how long it took", check: (w, H) => H.logs().some(l => /curl\b/.test(l.cmd) && /\/api\/search/.test(l.cmd) && /502/.test(l.out)) && H.logs().some(l => /curl\b/.test(l.cmd) && /\/api\/reports/.test(l.cmd) && /504/.test(l.out)) },
+      { id: "errlog", text: "Find the matching lines in nginx's error log on api1", check: (w, H) => H.logs().some(l => l.host === "api1" && /error\.log/.test(l.cmd) && /Connection refused/.test(l.out)) && H.logs().some(l => l.host === "api1" && /error\.log/.test(l.cmd) && /timed out/.test(l.out)) },
+      { id: "fix502", text: "Fix the 502: get the search service running again", check: (w, H) => (H.unit("api1", "search").active === "active") && H.req("laptop", "http://api1/api/search/?q=yarn").status === 200 },
+      { id: "fix504", text: "Fix the 504 for the report only: give that one path more time, not the whole site, and check it answers", check: (w, H) => { const L = api1Locs(w); const rep = L.find(l => /^\/api\/reports\/?$/.test(l.path)); const root = L.find(l => l.path === "/"); return !!rep && rep.readTimeout >= 90 && !!root && root.readTimeout <= 60 && H.logs().some(l => /curl\b/.test(l.cmd) && /\/api\/reports/.test(l.cmd) && /\b200\b|"rows"/.test(l.out) && l.t > (w.flags.api1Reload ?? -1)); } }
+    ],
+    quiz: { q: "A proxy answers 504. Did the app behind it refuse the connection, or answer too slowly?", a: /slow|time ?out|timed out|took too long/i, why: "504 Gateway Time-out: the upstream accepted the connection but didn't answer within the proxy's timeout. 502 Bad Gateway: the upstream refused the connection, crashed or sent garbage." },
+    hints: ["`curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' URL` prints just the status and the time. The 502 comes back instantly; the 504 after exactly 30 seconds, which is a big clue.", "On api1, `tail /var/log/nginx/error.log`: \"connect() failed (111: Connection refused)\" means nothing was listening; \"upstream timed out (110: Connection timed out)\" means it was too slow. Then `systemctl status search` and `journalctl -u search`.", "The search unit's ExecStart has a typo (`serch-api`): fix it, `systemctl daemon-reload`, `systemctl restart search`. For the report, add a `location /api/reports/ { proxy_pass http://127.0.0.1:3000; proxy_read_timeout 120s; }` block, then `nginx -t && systemctl reload nginx`."],
+    solution: ["curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' http://api1/api/search/?q=yarn", "curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' http://api1/api/reports/yearly", "ssh root@api1", "tail -5 /var/log/nginx/error.log", "systemctl status search", "journalctl -u search -n 5", "nano /etc/systemd/system/search.service", { edit: "/etc/systemd/system/search.service", text: SEARCH_UNIT.replace("serch-api", "search-api") }, "systemctl daemon-reload", "systemctl restart search", "curl -s http://127.0.0.1:4000/api/search/?q=yarn", "nano /etc/nginx/sites-available/catshop", { edit: "/etc/nginx/sites-available/catshop", text: SITE_FIXED }, "nginx -t", "systemctl reload nginx", "exit", "curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' http://api1/api/search/?q=yarn", "curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' http://api1/api/reports/yearly", { answer: "too slow (timeout)" }]
+  });
+  { const sc0 = Sim.cmds.systemctl; Sim.cmds.systemctl = (x, a) => { const r = sc0(x, a); if (x.h.name === "api1" && /^(reload|restart)$/.test(a[0] || "") && /nginx/.test(a[1] || "")) x.w.flags.api1Reload = x.w.tick; return r; }; }
+  { const ng0 = Sim.cmds.nginx; if (ng0) Sim.cmds.nginx = (x, a) => { const r = ng0(x, a); if (x.h.name === "api1" && a.includes("-s") && a.includes("reload")) x.w.flags.api1Reload = x.w.tick; return r; }; }
+
+  /* ================= Containers that can't talk ================= */
+  const lapFrame = () => ({ host: "laptop", user: "dev", cwd: "/home/dev", env: { HOME: "/home/dev", USER: "dev", PATH: "/usr/bin:/bin" } });
+  const ctr = (w, name) => { const d = w.hosts.laptop.docker; return d ? Object.values(d.ctrs).find(c => c.cname === name && c.state === "running") : null; };
+  after("s3-compose", {
+    id: "s3-netdocker", stage: 3, icon: "🔌", title: "Containers that can't talk", xp: 110,
+    story: "A teammate started the new CatShop version (with a Redis cache) on your laptop as two containers, `shop` and `cache`. The shop's health check fails, and they also published Redis's port to the whole network \"to make it work\". Find out why the containers can't talk, connect them properly, and close the port nobody outside should see.",
+    why: "\"It works on my machine but not in the container\" is usually networking: inside a container, localhost means the container itself, and the default bridge network has no DNS. User-defined networks give containers names; publishing ports is only for things outside should reach.",
+    setup(w) {
+      E.home(w); const lap = w.hosts.laptop; Sim.docker.init(w, lap);
+      if (!Object.values(lap.docker.ctrs).some(c => c.cname === "shop")) {
+        for (const [p, c] of Object.entries(Sim.catshopFiles())) FS.write(lap, `/home/dev/cache-demo/${p}`, c, { o: "dev" });
+        FS.write(lap, "/home/dev/cache-demo/Dockerfile", "FROM node:22-alpine\nWORKDIR /app\nCOPY . .\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]\n", { o: "dev" });
+        FS.write(lap, "/home/dev/cache-demo/NOTES.md", "# CatShop 2.4 with a Redis cache\n\nThe app reads REDIS_URL (default redis://localhost:6379).\nHealth check: GET /health shows whether Redis is reachable.\n\nHow I started it (works on my machine?!):\n\n  docker run -d --name cache -p 6379:6379 redis:7-alpine\n  docker run -d --name shop -p 8090:3000 -e REDIS_URL=redis://localhost:6379 catshop:2.4\n", { o: "dev" });
+        quiet(w, lapFrame(), "docker build -t catshop:2.4 /home/dev/cache-demo");
+        quiet(w, lapFrame(), "docker run -d --name cache -p 6379:6379 redis:7-alpine");
+        quiet(w, lapFrame(), "docker run -d --name shop -p 8090:3000 -e REDIS_URL=redis://localhost:6379 catshop:2.4");
+      }
+      E.cd(w, "/home/dev/cache-demo");
+      return "Both containers are running. Read `NOTES.md`, then `curl -s localhost:8090/health`.";
+    },
+    tasks: [
+      { id: "why", text: "Find out why the shop's health check fails: ask the app, and read its logs", check: (w, H) => H.logs().some(l => (/curl\b.*8090\/health/.test(l.cmd) && /ECONNREFUSED|ENOTFOUND|fail/.test(l.out)) || (/docker\s+logs\b.*\bshop\b/.test(l.cmd) && /redis connection failed/.test(l.out))) },
+      { id: "net", text: "Put both containers on a user-defined network called `shopnet`", check: w => { const s = ctr(w, "shop"), c = ctr(w, "cache"); return !!w.hosts.laptop.docker.nets.shopnet && !!s && !!c && (s.nets || []).includes("shopnet") && (c.nets || []).includes("shopnet"); } },
+      { id: "byname", text: "Point the shop at Redis by its container name, not localhost", check: w => { const s = ctr(w, "shop"); return !!s && /^redis:\/\/cache(:6379)?\/?$/.test((s.env || {}).REDIS_URL || ""); } },
+      { id: "healthy", text: "The shop's health check passes on http://localhost:8090/health", check: (w, H) => H.req("laptop", "http://localhost:8090/health").status === 200 && H.logs().some(l => /curl\b.*8090\/health/.test(l.cmd) && /"redis":"up"/.test(l.out)) },
+      { id: "private", text: "Stop publishing Redis's port: only the shop needs to reach it", check: w => { const c = ctr(w, "cache"); return !!c && !(c.ports || []).length && (c.nets || []).includes("shopnet"); } }
+    ],
+    quiz: { q: "Inside a container, what does `localhost` refer to?", a: /container|itself/i, why: "Each container has its own network namespace, so localhost (127.0.0.1) is the container itself. To reach another container, use its name on a shared user-defined network (or its IP)." },
+    hints: ["`curl -s localhost:8090/health` shows the error the app gets; `docker logs shop` shows the same. ECONNREFUSED 127.0.0.1:6379 means the shop looked for Redis inside its own container.", "`docker network create shopnet`. A container's network and environment are fixed when it's created, so re-create it: `docker rm -f cache`, then `docker run -d --name cache --network shopnet redis:7-alpine` (no `-p`: nothing outside needs Redis).", "Same for the shop: `docker rm -f shop`, then `docker run -d --name shop --network shopnet -p 8090:3000 -e REDIS_URL=redis://cache:6379 catshop:2.4`. Check with `docker exec cache redis-cli ping` and `curl -s localhost:8090/health`."],
+    solution: ["cat NOTES.md", "docker ps", "curl -s localhost:8090/health", "docker logs shop", "docker network ls", "docker network create shopnet", "docker rm -f cache", "docker run -d --name cache --network shopnet redis:7-alpine", "docker rm -f shop", "docker run -d --name shop --network shopnet -p 8090:3000 -e REDIS_URL=redis://cache:6379 catshop:2.4", "docker exec cache redis-cli ping", "curl -s localhost:8090/health", "docker ps", "docker network inspect shopnet", { answer: "the container itself" }]
+  });
+
+  /* ================= Firewall by subnet ================= */
+  after("s2-lb", {
+    id: "s2-subnets", stage: 2, icon: "🧱", title: "Firewall by subnet", xp: 100,
+    story: "In the data centre, servers sit in subnets: apps in `10.20.1.0/24`, databases in `10.20.2.0/24`, reporting in `10.20.3.0/24`. Right now db-ams1's firewall lets *anyone* reach Postgres on port 5432. Work out the address ranges, allow the database port only from the app subnet, and prove it from both sides, without locking yourself out of SSH.",
+    why: "Subnets and CIDR notation are everywhere: firewalls, cloud security groups, VPCs, Kubernetes network policies. \"Only the app tier may talk to the database\" is one of the most important rules in any infrastructure, and the firewall is where you write it down.",
+    setup(w) {
+      E.home(w); const lap = w.hosts.laptop; E.pkg(w, lap, "ipcalc");
+      const mk = (name, ip, priv, label) => { let h = w.hosts[name]; if (!h) { h = E.vm(w, name, { ip, priv, vnet: "dc-ams", label }); E.authorize(w, h, "root"); E.etcHosts(w, lap, name, ip); E.known(w, name); } return h; };
+      const appH = mk("app-ams1", "203.0.113.82", "10.20.1.11", "app-ams1 (app subnet)"), dbH = mk("db-ams1", "203.0.113.83", "10.20.2.21", "db-ams1 (database subnet)"), rep1 = mk("report-ams1", "203.0.113.84", "10.20.3.31", "report-ams1 (reporting subnet)");
+      [appH, rep1].forEach(h => E.etcHosts(w, h, "db-ams1", "10.20.2.21"));
+      E.pkg(w, appH, "netcat-openbsd"); E.pkg(w, rep1, "netcat-openbsd");
+      if (!dbH.procs.some(p => p.kind === "pgd")) {
+        Sim.spawn(w, dbH, { user: "postgres", cmd: "/usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main", kind: "pgd", mem: 3.4, listen: [{ port: 5432, addr: "0.0.0.0" }] });
+        dbH.ufw = { on: true, in: "deny", rules: [{ action: "allow", ports: Sim.ufwApps.OpenSSH, label: "OpenSSH", from: "any" }, { action: "allow", ports: ["5432"], label: "5432/tcp", from: "any" }] };
+      }
+      return "The servers are app-ams1, db-ams1 and report-ams1 (`ssh root@<name>`). Start with `ipcalc 10.20.1.0/24` on your laptop.";
+    },
+    tasks: [
+      { id: "calc", text: "Work out the app subnet `10.20.1.0/24`: first and last usable address, and how many hosts", check: (w, H) => H.ran(/\bipcalc\b.*10\.20\.1\./) },
+      { id: "rule", text: "On db-ams1, allow Postgres (5432) only from the app subnet, and keep SSH open", check: w => { const h = w.hosts["db-ams1"]; if (!h || !h.ufw.on) return false; const A = (port, ip) => Sim.fw.allows(h, port, ip); return A(5432, "10.20.1.11") && A(5432, "10.20.1.200") && !A(5432, "10.20.3.31") && !A(5432, "192.168.1.23") && !A(5432, "198.51.100.7") && A(22, "192.168.1.23") && A(22, "10.20.1.11"); } },
+      { id: "prove", text: "Prove it from both sides: app-ams1 can reach db-ams1 on 5432, report-ams1 can't", check: (w, H) => { const t = w.flags["ufw:db-ams1"] ?? Infinity; return H.logs().some(l => l.host === "app-ams1" && /\b(nc|psql|pg_isready|telnet)\b/.test(l.cmd) && /5432/.test(l.cmd) && l.code === 0 && l.t >= t) && H.logs().some(l => l.host === "report-ams1" && /\b(nc|psql|pg_isready|telnet)\b/.test(l.cmd) && /5432/.test(l.cmd) && l.code !== 0 && l.t >= t); } }
+    ],
+    quiz: { q: "How many usable host addresses are in a /26 subnet?", a: /^62$/, why: "A /26 leaves 32 - 26 = 6 bits for hosts: 2^6 = 64 addresses. The first is the network address and the last the broadcast address, so 62 are usable." },
+    hints: ["`ipcalc 10.20.1.0/24` shows HostMin, HostMax and Hosts/Net. A /24 keeps the first 24 bits fixed, so it's 10.20.1.0 to 10.20.1.255.", "On db-ams1: `ufw status numbered` shows the rules in order (the first match wins). Add `ufw allow from 10.20.1.0/24 to any port 5432 proto tcp`, then remove the open one with `ufw delete allow 5432/tcp` (or `ufw delete <number>`). Leave the OpenSSH rule alone.", "Test from each side: `ssh root@app-ams1` then `nc -zv db-ams1 5432` (should succeed); `ssh root@report-ams1` then the same (should time out)."],
+    solution: ["ipcalc 10.20.1.0/24", "ipcalc 10.20.1.0/26", "ssh root@db-ams1", "ufw status numbered", "ufw allow from 10.20.1.0/24 to any port 5432 proto tcp", "ufw delete allow 5432/tcp", "ufw status numbered", "exit", "ssh root@app-ams1", "nc -zv db-ams1 5432", "exit", "ssh root@report-ams1", "nc -zv db-ams1 5432", "exit", { answer: "62" }]
+  });
+}
+
 /* ===================== Academy lessons =====================
    One short lesson per mission: the concepts and the "why", read before (or instead of) jumping into the
    terminal. Plain data so tests can check every mission has one. Text supports `code`, **bold**,
@@ -10931,6 +11177,82 @@ Object.assign(Sim.notes, {
     ],
     words: [["Load average", "processes running or waiting for a CPU"], ["nice", "a process's politeness, -20 to 19"], ["OOM killer", "the kernel's last resort when memory runs out"], ["Memory leak", "memory that's used and never given back"], ["cgroup", "the kernel feature behind MemoryMax and container limits"]],
     watch: ["Killing the busiest process can kill important work. Try renice first.", "Restarting a leaking service only buys time; fix the leak or cap the cache."]
+  }
+});
+
+/* ===================== Academy lessons + notes: Phase 2, networking and containers ===================== */
+Object.assign(Sim.lessons, {
+  "s2-gateway": { min: 9, goal: "Tell a 502 from a 504, find the evidence in the proxy's error log, and fix each one at its cause.", sections: [
+    ["The chain behind a URL", "A request to a real site passes through several hops: **client → load balancer or reverse proxy → app → database or other services**. Each hop can fail on its own. When a proxy can't get a good answer from the next hop (its **upstream**), it answers the client with a 5xx \"gateway\" error itself, so the status code tells you *which* hop broke and *how*."],
+    ["502, 503, 504", "- **502 Bad Gateway**: the proxy couldn't get a valid response at all. Connection refused (nothing listening: the app is down or on another port), the app crashed mid-request, or it sent garbage. Usually instant.\n- **503 Service Unavailable**: someone deliberately said \"not now\": maintenance mode, no healthy backends in the pool, or rate limiting.\n- **504 Gateway Time-out**: the upstream accepted the connection but didn't answer within the proxy's timeout. It always takes exactly the timeout (30s, 60s…) before failing, which is a big clue.\n\nTime the request: `curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' URL`."],
+    ["Read the proxy's error log", "nginx writes the exact reason to `/var/log/nginx/error.log`:\n\n- `connect() failed (111: Connection refused) while connecting to upstream`: nothing listening (502)\n- `upstream timed out (110: Connection timed out) while reading response header from upstream`: too slow (504)\n- `no live upstreams while connecting to upstream`: every backend marked down (502)\n- `upstream prematurely closed connection`: the app crashed or closed the connection (502)\n\nThe line also names the upstream address, so you know which service to look at next."],
+    ["Fixing it at the cause", "**502**: is the service running (`systemctl status`)? What does its log say (`journalctl -u`)? Is it listening on the address and port the proxy uses (`ss -tlnp`)? Typos in unit files and ports that don't match are classic.\n\n**504**: first ask *why* it's slow: a missing database index, a slow external API, a lock. Fix that if you can. If a request is legitimately slow (a yearly report), give **only that path** more time with its own `location` block and `proxy_read_timeout 120s;`. Raising the timeout for the whole site just hides problems and ties up connections. Even better for very long jobs: run them in the background and let the user download the result later."],
+    ["In the real world", "Cloud load balancers have the same timeouts (AWS ALB's idle timeout defaults to 60s) and return the same codes. In Kubernetes, an Ingress controller is just nginx (or similar) in a pod, with the same 502/504 meaning. Dashboards often split 5xx by code: a spike of 502s says \"something's down\", a spike of 504s says \"something's slow\"."]
+  ], cmds: [["curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' URL", "status and timing"], ["tail /var/log/nginx/error.log", "the proxy's reason"], ["systemctl status SVC · journalctl -u SVC", "is the upstream running?"], ["ss -tlnp", "who listens where"], ["location /path/ { proxy_read_timeout 120s; }", "more time for one path"], ["nginx -t && systemctl reload nginx", "test, then apply"]] },
+  "s3-netdocker": { min: 9, goal: "Connect containers through user-defined networks, avoid the localhost trap, and publish only the ports that should be public.", sections: [
+    ["Every container has its own network", "Each container gets its own network namespace: its own interfaces, its own IP address, and its own **localhost**. So inside the shop container, `localhost:6379` is the shop container itself, not your laptop and not the Redis container. That's why \"it worked when I ran it directly\" stops working in containers."],
+    ["Bridge networks and DNS", "Docker connects containers through virtual **bridge networks**:\n\n- The **default bridge** (`bridge`) connects containers by IP only: there is **no name resolution** there\n- A **user-defined network** (`docker network create shopnet`) has built-in DNS: containers find each other by **container name** (`cache`) or by network alias\n- Docker Compose creates a network per project automatically, which is why service names \"just work\" in Compose\n\n`docker network ls`, `docker network inspect shopnet`, and `docker network connect NET CONTAINER` add a running container to another network."],
+    ["Publishing ports", "`-p 8090:3000` makes the host listen on port 8090 and forward to port 3000 inside the container. Containers on the same network **don't need published ports** to talk to each other: they connect to the container port directly (`cache:6379`).\n\nOnly publish what users or other machines must reach. `-p 6379:6379` exposes Redis (usually with no password) on every interface of the host, and Docker's port rules bypass ufw on many setups. Use `-p 127.0.0.1:6379:6379` if you really need it locally."],
+    ["Configuration is fixed at creation", "A container's networks at start, its environment variables (`-e`), its published ports and its mounts are decided by `docker run`. To change them, **re-create** the container: `docker rm -f shop`, then `docker run ...` again. Keeping that command in a Compose file (or a script) is what makes it repeatable. Containers are cattle, not pets."],
+    ["Debugging connectivity", "1. What does the app say? Health endpoints and `docker logs` usually name the target and the error\n2. `ENOTFOUND` / \"Name or service not known\": a name problem (wrong name, or not on the same user-defined network)\n3. `ECONNREFUSED`: the name resolved, but nothing listens there (wrong host such as localhost, wrong port, or the target isn't running)\n4. Timeouts: a firewall or the wrong network\n5. Test from inside: `docker exec shop wget -qO- http://cache:6379` or `docker exec cache redis-cli ping`"]
+  ], cmds: [["docker network create NAME · docker network ls", "make · list networks"], ["docker run --network NAME --name X img", "start on a network"], ["docker network connect NET CTR", "add a running container"], ["docker network inspect NAME", "who's on it, with IPs"], ["-p 127.0.0.1:6379:6379", "publish only on localhost"], ["docker exec cache redis-cli ping", "test from inside"]] },
+  "s2-subnets": { min: 9, goal: "Read CIDR notation, plan address ranges, and write firewall rules that only let the right subnet in.", sections: [
+    ["IP addresses and CIDR", "An IPv4 address is 32 bits, written as four numbers (`10.20.1.11`). **CIDR notation** adds how many leading bits are the **network** part: in `10.20.1.0/24` the first 24 bits (`10.20.1`) are fixed and the last 8 bits identify hosts.\n\n- `/24`: 256 addresses, 254 usable (the first is the network address, the last the broadcast)\n- `/16`: 65,536 addresses (`10.20.0.0` to `10.20.255.255`)\n- `/26`: 64 addresses; `/28`: 16; `/32`: exactly one host\n\nEach extra bit halves the block. `ipcalc 10.20.1.0/24` does the maths for you."],
+    ["Private ranges", "These ranges are reserved for private networks and never routed on the internet:\n\n- `10.0.0.0/8`\n- `172.16.0.0/12` (Docker uses 172.17+)\n- `192.168.0.0/16` (most home routers)\n\nServers usually have a private address for talking to each other and, if they must be reachable, a public one. Plan ranges so they don't overlap with VPNs, Docker or your office, or routing gets confusing fast."],
+    ["Subnets as security zones", "Infrastructure is split into tiers: public load balancers, app servers, databases, each in its own subnet. The rule of thumb: **each tier only accepts traffic from the tier in front of it**. The database accepts 5432 from the app subnet only; the apps accept traffic only from the load balancer; SSH only from an admin range or a bastion host. Cloud **security groups** and Kubernetes **NetworkPolicies** express exactly the same idea."],
+    ["Firewall rules by source", "With ufw:\n\n- `ufw allow from 10.20.1.0/24 to any port 5432 proto tcp`: only that subnet\n- `ufw status numbered`: rules in order; **the first matching rule wins**\n- `ufw delete allow 5432/tcp` or `ufw delete 2`: remove a rule\n- `ufw insert 1 deny from 203.0.113.99`: put a rule first\n\nAlways keep SSH allowed (and keep your current session open) while you change rules on a remote machine. The default policy should be *deny incoming*."],
+    ["Prove it both ways", "A firewall rule isn't done until you've tested that **allowed** traffic works *and* **blocked** traffic fails. `nc -zv host port` tests a TCP connection: \"succeeded\" means open; a timeout usually means a firewall drops it; \"refused\" means you reached the machine but nothing listens. Test from a machine inside the allowed range and from one outside it."]
+  ], cmds: [["ipcalc 10.20.1.0/24", "range, first/last host, count"], ["ufw allow from CIDR to any port N proto tcp", "allow one subnet"], ["ufw status numbered", "rules in order (first match wins)"], ["ufw delete allow 5432/tcp · ufw delete N", "remove a rule"], ["nc -zv host port", "test a TCP port"], ["ip a · ip r", "your addresses and routes"]] }
+});
+
+Object.assign(Sim.notes, {
+  "s2-gateway": {
+    tldr: "502 means the proxy got no valid answer (the app is down or refused). 504 means the app was too slow. nginx's error log says which.",
+    like: "A receptionist (the proxy) phones the office (the app). 502: nobody picks up, the line is dead. 504: someone picks up but takes so long the receptionist gives up.",
+    points: [
+      "A proxy sits between the client and the app (its upstream).",
+      "502 Bad Gateway: connection refused, the app crashed, or a bad reply. Usually instant.",
+      "504 Gateway Time-out: the app didn't answer in time. Takes exactly the timeout.",
+      "503 Service Unavailable: deliberately \"not now\" (no healthy backends, maintenance).",
+      "`curl -w '%{http_code} %{time_total}'` shows the status and how long it took.",
+      "nginx's `/var/log/nginx/error.log` says \"Connection refused\" or \"upstream timed out\".",
+      "Fix 502 by getting the service running and listening on the right port.",
+      "Fix 504 by making the app faster, or give only that slow path more time (`proxy_read_timeout`)."
+    ],
+    words: [["Upstream", "the server behind the proxy"], ["502", "no valid response from the upstream"], ["504", "the upstream was too slow"], ["Timeout", "how long the proxy waits before giving up"]],
+    watch: ["Raising the timeout for the whole site hides slowness everywhere.", "Always `nginx -t` before reloading."]
+  },
+  "s3-netdocker": {
+    tldr: "Inside a container, localhost is the container itself. Put containers on a user-defined network and they can find each other by name. Only publish ports that the outside really needs.",
+    like: "Each container is its own flat with its own front door. Calling \"localhost\" is knocking on your own door. A user-defined network is a shared hallway with name tags on every door.",
+    points: [
+      "Each container has its own IP and its own localhost.",
+      "The default `bridge` network has no DNS; names don't resolve there.",
+      "`docker network create shopnet` makes a network with DNS: containers find each other by name.",
+      "Start containers on it with `--network shopnet`, or attach them with `docker network connect`.",
+      "Containers on the same network talk on the container's own port (`cache:6379`), no `-p` needed.",
+      "`-p 8090:3000` publishes a port to the outside. Don't publish databases or caches.",
+      "Network, env vars and ports are set when a container is created: re-create it to change them.",
+      "ENOTFOUND = wrong name or network. ECONNREFUSED = nothing listening there."
+    ],
+    words: [["Bridge network", "Docker's virtual switch connecting containers"], ["User-defined network", "a network you create, with built-in DNS"], ["Publish (-p)", "forward a host port into a container"], ["localhost", "the machine (or container) you're inside"]],
+    watch: ["`-p 6379:6379` exposes Redis to your whole network, often bypassing the firewall.", "Changing `-e` values needs a new container; restarting doesn't apply them."]
+  },
+  "s2-subnets": {
+    tldr: "CIDR like `10.20.1.0/24` describes a range of addresses. Firewalls can allow a port only from one range: the database only from the app subnet.",
+    like: "A subnet is a street; the /24 says how much of the address is the street name. The firewall is a guard letting in only people who live on the right street.",
+    points: [
+      "IPv4 addresses have 32 bits. `/24` fixes the first 24, leaving 256 addresses (254 usable).",
+      "Smaller blocks: /25 = 128, /26 = 64, /27 = 32, /28 = 16. /32 is one address.",
+      "Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.",
+      "`ipcalc 10.20.1.0/24` shows the first and last host and how many there are.",
+      "Each tier should only accept traffic from the tier in front of it.",
+      "`ufw allow from 10.20.1.0/24 to any port 5432 proto tcp` allows one subnet only.",
+      "ufw checks rules in order: the first match wins. `ufw status numbered` shows the order.",
+      "Test both ways with `nc -zv host port`: from inside (works) and outside (blocked)."
+    ],
+    words: [["CIDR", "address/prefix notation like 10.0.0.0/16"], ["Subnet", "a block of addresses that belong together"], ["Network address", "the first address of a block"], ["Broadcast", "the last address of a block"], ["Tier", "a layer of servers: web, app, database"]],
+    watch: ["Never remove the SSH rule while working remotely.", "A rule allowing 5432 from anywhere earlier in the list beats a stricter one later."]
   }
 });
 
