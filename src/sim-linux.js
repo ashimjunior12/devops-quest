@@ -417,7 +417,8 @@ Sim.systemd = {
     if (o.start !== false) Sim.systemd.start(w, h, name);
   }
 };
-Sim.svc = name => name.replace(/\.service$/, "");
+Sim.unitAlias = { sshd: "ssh" };
+Sim.svc = name => { const n = name.replace(/\.service$/, ""); return Sim.unitAlias[n] || n; };
 Object.assign(Sim.cmds, {
   systemctl(x, a) {
     const [f, ops] = flags(a); const [verb, ...names0] = ops; const names = names0.map(Sim.svc); const h = x.h;
@@ -440,6 +441,7 @@ Object.assign(Sim.cmds, {
           warnStale(n);
           if (verb !== "start") Sim.systemd.stop(x.w, h, n);
           const r = Sim.systemd.start(x.w, h, n); if (r.err) { x.error(r.err); code = 1; }
+          else if (n === "ssh") { const note = Sim.sshd.shadowed(Sim.sshd.load(h).text); if (note) x.print(C.cyan(note)); }
         }
         return code;
       }
@@ -451,6 +453,7 @@ Object.assign(Sim.cmds, {
           const r = Sim.reloaders[n] ? Sim.reloaders[n](x.w, h) : { ok: true };
           if (r && r.err) { Sim.jlog(x.w, h, n, r.err, 3); x.error(`Job for ${n}.service failed because the control process exited with error code.\nSee "systemctl status ${n}.service" and "journalctl -xeu ${n}.service" for details.`); return 1; }
           Sim.jlog(x.w, h, "systemd", `Reloaded ${n}.service - ${u.desc || n}.`);
+          if (r && r.note) x.print(C.cyan(r.note));
         }
         return 0;
       }
@@ -504,7 +507,7 @@ Object.assign(Sim.cmds, {
   }
 });
 Sim.reloaders = {
-  ssh: (w, h) => { const c = Sim.sshd.load(h); if (!c.ok) return { err: c.error }; h.sshdActive = c.value; return { ok: true }; }
+  ssh: (w, h) => { const c = Sim.sshd.load(h); if (!c.ok) return { err: c.error }; h.sshdActive = c.value; return { ok: true, note: Sim.sshd.shadowed(c.text) }; }
 };
 Sim.reloaders.sshd = Sim.reloaders.ssh;
 
@@ -617,7 +620,13 @@ Sim.sshd = {
   load(h) {
     const main = FS.read(h, "/etc/ssh/sshd_config"); if (main == null) return { ok: true, value: { port: "22" } };
     const text = main.split("\n").map(l => { const m = l.match(/^\s*Include\s+(\S+)/i); if (!m) return l; const dir = Sim.dirname(m[1]), re = new RegExp("^" + Sim.basename(m[1]).replace(/\./g, "\\.").replace(/\*/g, ".*") + "$"); return FS.ls(h, dir).filter(n => re.test(n)).map(n => FS.read(h, dir + "/" + n) || "").join("\n"); }).join("\n");
-    const r = Parse.sshd(text); return r;
+    const r = Parse.sshd(text); r.text = text; return r;
+  },
+  // settings that appear more than once: sshd keeps the FIRST one, which surprises people who append to the file
+  shadowed(text) {
+    const seen = {}, out = [];
+    for (const l of String(text || "").split("\n")) { const m = l.replace(/#.*$/, "").trim().match(/^(\S+)\s+(.*)$/); if (!m) continue; const k = m[1].toLowerCase(); if (!/^(permitrootlogin|passwordauthentication|pubkeyauthentication|port)$/.test(k)) continue; if (!(k in seen)) seen[k] = { first: m[2], name: m[1] }; else if (m[2].toLowerCase() !== seen[k].first.toLowerCase()) out.push(`${seen[k].name} ${m[2]} is ignored: sshd already read "${seen[k].name} ${seen[k].first}" earlier`); }
+    return out.length ? `[academy] Heads-up: sshd uses the FIRST value it finds for each setting (including files in /etc/ssh/sshd_config.d/, which are read where the Include line is).\n  - ${[...new Set(out)].join("\n  - ")}\n  Check what sshd is really using: sshd -T | grep -i -E 'permitrootlogin|passwordauthentication'` : null;
   },
   defaults: { port: "22", permitrootlogin: "prohibit-password", passwordauthentication: "yes", pubkeyauthentication: "yes" },
   eff(h) { return { ...Sim.sshd.defaults, ...(h.sshdActive || {}) }; },
