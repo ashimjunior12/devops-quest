@@ -103,7 +103,7 @@ const Academy = {
     this.print(["\x1b[2mType help for tips. Tab completes, ↑/↓ for history.\x1b[0m"]);
     this.evaluate(); this.save(); window.scrollTo(0, 0);
   },
-  leave() { this.cur = null; acHash("#academy"); this.render(); window.scrollTo(0, 0); },
+  leave() { document.body.classList.remove("ac-noscroll"); this.cur = null; acHash("#academy"); this.render(); window.scrollTo(0, 0); },
   playView() {
     const m = Sim.mission(this.cur);
     if (!this.tab) this.tab = "practice";
@@ -118,13 +118,30 @@ const Academy = {
     this.out = h("div", { class: "ac-out" }, this.log, this.form);
     this.nowEl = h("div", { class: "ac-now", "aria-live": "polite" });
     this.termTitle = h("span", { class: "ac-term-title" }, "terminal");
-    const term = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString() && !e.target.closest("button")) this.input.focus({ preventScroll: true }); } },
-      h("div", { class: "ac-term-bar" }, h("span", { class: "ac-dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")), this.termTitle,
-        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (same as Ctrl+L or typing clear)", "aria-label": "Clear the screen", onclick: e => { e.stopPropagation(); this.clearScreen(); } }, "⌫")),
-      this.out);
+    this.nowMini = h("div", { class: "ac-now-mini", "aria-live": "polite" });
+    const stop = f => e => { e.stopPropagation(); f(); };
+    const tb = (label, title, f, cls = "") => h("button", { class: "ac-tbtn " + cls, type: "button", title, "aria-label": title, onclick: stop(f) }, label);
+    this.helpEl = h("div", { class: "ac-keys", hidden: true, onclick: e => e.stopPropagation() },
+      h("b", {}, "Terminal shortcuts"),
+      h("dl", {}, ...[["Tab", "complete (Tab twice lists choices)"], ["↑ / ↓", "previous / next command"], ["Ctrl+R", "search your history"], ["Ctrl+A / Ctrl+E", "start / end of line"], ["Ctrl+U / Ctrl+K", "delete before / after the cursor"], ["Ctrl+W", "delete the previous word"], ["Ctrl+Y", "paste what you deleted"], ["Ctrl+C", "cancel the line or stop output"], ["Ctrl+L", "clear the screen"], ["Ctrl+D", "log out of ssh"], ["Ctrl+Shift+C / V", "copy / paste"], ["Ctrl + = / − / 0", "bigger / smaller / normal text"], ["double-click title", "maximise or restore"], ["Esc", "leave maximised view"]].flatMap(([k, d]) => [h("dt", {}, k), h("dd", {}, d)])));
+    this.grip = h("div", { class: "ac-grip", title: "Drag to resize", "aria-hidden": "true" });
+    this.grip.addEventListener("pointerdown", e => this.dragResize(e));
+    const term = this.termEl = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
+      h("div", { class: "ac-term-bar", ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
+        h("span", { class: "ac-dots" },
+          h("button", { type: "button", class: "d-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.setWin("min")) }),
+          h("button", { type: "button", class: "d-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
+          h("button", { type: "button", class: "d-max", title: "Maximise / restore (or double-click the title)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) })),
+        this.termTitle,
+        h("span", { class: "ac-term-tools" },
+          tb("A−", "Smaller text (Ctrl+−)", () => this.zoom(-1)), tb("A+", "Bigger text (Ctrl+=)", () => this.zoom(1)),
+          tb("⌫", "Clear the screen (Ctrl+L or type clear)", () => this.clearScreen()),
+          tb("?", "Keyboard shortcuts", () => { this.helpEl.hidden = !this.helpEl.hidden; }))),
+      this.nowMini, this.out, this.helpEl, this.grip,
+      h("button", { type: "button", class: "ac-restore", onclick: stop(() => this.setWin("normal")) }, "Terminal minimised. Your session is still running. ", h("u", {}, "Open it")));
     this.viewsEl = h("section", { class: "ac-card ac-views" });
     const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
-    this.renderPanel(); this.renderViews();
+    this.renderPanel(); this.renderViews(); this.applyWin();
     this.log.innerHTML = ""; this.prog.lines.slice(-400).forEach(l => this.log.append(this.lineEl(l)));
     this.setPrompt();
     this.updateTitle();
@@ -195,6 +212,27 @@ const Academy = {
     const nx = this.nextMission(m.id);
     this.nowEl.innerHTML = fin ? (nx ? `<b>Mission complete</b>Up next: <span data-next="${nx.id}">${esc(nx.title)} →</span>` : `<b>Mission complete</b>That was the last mission. <span>Back to all missions</span>`) : next ? `<b>Now</b>${this.md(next.text)}` : m.quiz && !st.quiz ? `<b>Last step</b>Answer the question: ${this.md(m.quiz.q)}` : "";
     const link = this.nowEl.querySelector("span"); if (link) link.onclick = () => (link.dataset.next ? this.open(link.dataset.next) : this.leave());
+    if (this.nowMini) { const n = m.tasks.filter(t => st[t.id]).length; this.nowMini.innerHTML = this.nowEl.innerHTML ? `<span class="cnt">${n}/${m.tasks.length}</span>${this.nowEl.innerHTML}` : ""; const l2 = this.nowMini.querySelector("span[data-next], b + span"); if (l2 && link) l2.onclick = link.onclick; }
+  },
+  /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
+  termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
+  win() { return this.termPrefs().win; },
+  setWin(mode) { this.termPrefs().win = mode; this.applyWin(); this.save(); if (mode !== "min") setTimeout(() => { this.scrollTerm(); this.input.focus({ preventScroll: true }); this.drawLine(); }); },
+  applyWin() {
+    const t = this.termEl; if (!t) return; const p = this.termPrefs();
+    t.classList.toggle("max", p.win === "max"); t.classList.toggle("min", p.win === "min");
+    document.body.classList.toggle("ac-noscroll", p.win === "max");
+    this.out.style.fontSize = p.font + "px";
+    this.out.style.height = p.win === "normal" && p.h ? p.h + "px" : "";
+    this.helpEl.hidden = true;
+  },
+  zoom(d) { const p = this.termPrefs(); p.font = d === 0 ? 14 : Math.max(11, Math.min(22, p.font + d)); this.applyWin(); this.save(); this.scrollTerm(); },
+  dragResize(e) {
+    if (this.win() !== "normal") return; e.preventDefault();
+    const startY = e.clientY, startH = this.out.offsetHeight, g = this.grip; g.setPointerCapture(e.pointerId);
+    const move = ev => { this.out.style.height = Math.max(160, Math.min(window.innerHeight - 120, startH + ev.clientY - startY)) + "px"; };
+    const up = () => { g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", up); this.termPrefs().h = this.out.offsetHeight; this.save(); };
+    g.addEventListener("pointermove", move); g.addEventListener("pointerup", up);
   },
   renderTasks(flash) {
     const m = Sim.mission(this.cur); if (!m) return;
@@ -312,6 +350,12 @@ const Academy = {
     const w = this.w, hist = w.sess.hist, inp = this.input, v = inp.value, at = inp.selectionStart ?? v.length;
     if (this.busy) { if (e.ctrlKey && e.key === "c" && this.stream) { e.preventDefault(); this.stream.stop(); } return; }
     if (e.key !== "Tab") this.tabs = 0;
+    if (e.ctrlKey && e.shiftKey && (e.key === "C" || e.key === "c")) { e.preventDefault(); const sel = getSelection().toString(); if (sel && navigator.clipboard) navigator.clipboard.writeText(sel).catch(() => {}); return; }
+    if (e.ctrlKey && e.shiftKey && (e.key === "V" || e.key === "v")) { e.preventDefault(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { t = t.replace(/\r?\n/g, " "); this.setInput(inp.value.slice(0, at) + t + inp.value.slice(at), at + t.length); }).catch(() => {}); return; }
+    if (e.ctrlKey && !e.altKey && (e.key === "=" || e.key === "+")) { e.preventDefault(); this.zoom(1); return; }
+    if (e.ctrlKey && !e.altKey && (e.key === "-" || e.key === "_")) { e.preventDefault(); this.zoom(-1); return; }
+    if (e.ctrlKey && !e.altKey && e.key === "0") { e.preventDefault(); this.zoom(0); return; }
+    if (e.key === "Escape" && !this.rs && this.win() === "max") { e.preventDefault(); this.setWin("normal"); return; }
     // reverse-i-search (Ctrl+R)
     if (this.rs) {
       const find = (q, from) => { for (let k = from; k >= 0; k--) if (q && hist[k].includes(q)) return k; return -1; };
@@ -598,3 +642,5 @@ AcViews.cluster = A => {
     h("p", { class: "ac-legend" }, "Green: Ready · yellow: starting or not Ready · red: crashing or can't pull its image. ↻ = restarts."));
 };
 { const prevNodes = AcViews.extraNodes; AcViews.extraNodes = A => { const out = prevNodes ? prevNodes(A) : []; const k = A.w.k8s; if (k) for (const c of Object.values(k.clusters)) { const pods = Object.values(c.objs).filter(o => o.kind === "Pod" && o.metadata.namespace === "default"); out.push({ id: "k8s:" + c.name, kind: "svc", label: `${c.type === "eks" ? "EKS" : "kind"}: ${c.name}`, sub: `${c.nodes.length} nodes · ${pods.filter(Sim.k8s.ready).length}/${pods.length} pods ready`, icon: "☸️" }); } if (A.w.aws) for (const lb of Object.values(A.w.aws.lbs)) out.push({ id: "lb:" + lb.name, kind: "svc", label: "ALB " + lb.name, sub: lb.dns_name, icon: "⚖️" }); return out; }; }
+// a maximised terminal locks page scrolling; never leave that behind on another screen
+window.addEventListener("hashchange", () => { if (!/^#academy\/./.test(location.hash)) document.body.classList.remove("ac-noscroll"); });
