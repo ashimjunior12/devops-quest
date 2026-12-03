@@ -1533,21 +1533,24 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-now span{color:var(--a-accent);font-weight:700;cursor:pointer}
 .ac-now:empty{display:none}
 /* terminal: looks and behaves like GNOME Terminal / Terminal.app running bash on Ubuntu */
-.ac-term{background:#16181d;border-radius:10px;overflow:hidden;cursor:text;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 12px 32px -12px rgba(15,18,30,.55)}
+.ac-term{background:#16181d;border-radius:12px 12px 8px 8px;overflow:hidden;cursor:text;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 12px 32px -12px rgba(15,18,30,.55)}
 .ac-term.bell{animation:termbell .18s}
 @keyframes termbell{50%{box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 3px rgba(255,255,255,.18),0 12px 32px -12px rgba(15,18,30,.55)}}
-.ac-term-bar{position:relative;display:flex;align-items:center;justify-content:center;height:34px;background:linear-gradient(#2e3138,#26292f);border-bottom:1px solid #0d0e11;color:#c8cbd2;font:600 12.5px var(--a-sans);user-select:none}
-.ac-dots{position:absolute;left:12px;display:flex;gap:8px}
-.ac-dots button{width:13px;height:13px;padding:0;border:0;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.3);cursor:pointer;position:relative;color:rgba(0,0,0,.6);font:700 9px/13px var(--a-sans)}
-.ac-dots .d-min{background:#febc2e} .ac-dots .d-max{background:#28c840}
-.ac-dots:hover .d-close::after{content:"×"} .ac-dots:hover .d-min::after{content:"–"} .ac-dots:hover .d-max::after{content:"+"}
-.ac-term.max .ac-dots:hover .d-max::after{content:"−"}
-.ac-dots button::after{position:absolute;inset:0;text-align:center}
-.ac-dots button:focus-visible{outline:2px solid #fff;outline-offset:1px}
-.ac-term-title{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ac-term-tools{position:absolute;right:8px;display:flex;gap:2px}
-.ac-tbtn{background:transparent;border:0;color:#8b909b;font:600 12px var(--a-sans);line-height:1;padding:5px 7px;border-radius:5px;cursor:pointer}
-.ac-tbtn:hover,.ac-tbtn:focus-visible{background:#3a3e46;color:#fff;outline:0}
+/* GNOME header bar (Adwaita dark / Ubuntu Yaru): tools left, bold centred title, window buttons right */
+.ac-term-bar{position:relative;display:flex;align-items:center;justify-content:center;height:38px;background:#303030;border-bottom:1px solid #1e1e1e;color:#ffffff;font:700 13px "Ubuntu","Cantarell",var(--a-sans);user-select:none}
+.ac-term-title{max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-term-tools{position:absolute;left:6px;display:flex;gap:2px}
+.ac-tbtn{background:transparent;border:0;color:#deddda;font:600 12px "Ubuntu","Cantarell",var(--a-sans);line-height:1;padding:6px 8px;border-radius:6px;cursor:pointer}
+.ac-tbtn:hover,.ac-tbtn:focus-visible{background:#454545;color:#fff;outline:0}
+.ac-wbtns{position:absolute;right:8px;display:flex;gap:10px}
+.ac-wbtns button{width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#454545 center/12px 12px no-repeat;cursor:pointer}
+.ac-wbtns button:hover{background-color:#555}
+.ac-wbtns button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.ac-wbtns .w-min{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 9h7' stroke='%23fff' stroke-width='1.4'/%3E%3C/svg%3E")}
+.ac-wbtns .w-max{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='2.5' y='2.5' width='7' height='7' fill='none' stroke='%23fff' stroke-width='1.4'/%3E%3C/svg%3E")}
+.ac-term.max .ac-wbtns .w-max{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 2.5h5.5V8' fill='none' stroke='%23fff' stroke-width='1.3'/%3E%3Crect x='2.5' y='4' width='5.5' height='5.5' fill='none' stroke='%23fff' stroke-width='1.3'/%3E%3C/svg%3E")}
+.ac-wbtns .w-close{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3l-6 6' stroke='%23fff' stroke-width='1.4'/%3E%3C/svg%3E")}
+.ac-wbtns .w-close:hover{background-color:#e95420}
 .ac-term{position:relative}
 .ac-now-mini{display:none;gap:10px;align-items:baseline;padding:7px 14px;background:#1f2229;border-bottom:1px solid #0d0e11;color:#c8cbd2;font:13.5px/1.45 var(--a-sans)}
 .ac-now-mini b{color:#9ab4ff;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
@@ -1565,19 +1568,19 @@ body.ac-noscroll{overflow:hidden}
 .ac-restore{display:none;background:#1f2229;border:0;color:#a9aeb8;font:13px var(--a-sans);padding:10px 14px;text-align:left;cursor:pointer}
 .ac-restore u{color:#fff}
 .ac-term.min .ac-restore{display:block}
-.ac-term.min .ac-term-tools .ac-tbtn:not(:last-child){display:none}
+.ac-term.min .ac-term-tools{display:none}
 /* resize grip on the bottom edge */
 .ac-grip{height:9px;cursor:ns-resize;background:#16181d;display:flex;justify-content:center;align-items:center;touch-action:none}
 .ac-grip::after{content:"";width:36px;height:3px;border-radius:2px;background:#3a3e46}
 .ac-grip:hover::after{background:#6b7180}
 /* shortcuts card */
-.ac-keys{position:absolute;right:10px;top:40px;z-index:5;width:min(360px,calc(100% - 20px));background:#23262d;border:1px solid #3a3e46;border-radius:8px;padding:12px 14px;color:#c8cbd2;font:12.5px/1.5 var(--a-sans);box-shadow:0 12px 28px rgba(0,0,0,.45);cursor:default}
+.ac-keys{position:absolute;left:10px;top:44px;z-index:5;width:min(360px,calc(100% - 20px));background:#23262d;border:1px solid #3a3e46;border-radius:8px;padding:12px 14px;color:#c8cbd2;font:12.5px/1.5 var(--a-sans);box-shadow:0 12px 28px rgba(0,0,0,.45);cursor:default}
 .ac-keys[hidden]{display:none}
 .ac-keys b{display:block;color:#fff;margin-bottom:6px}
 .ac-keys dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
 .ac-keys dt{font-family:"JetBrains Mono",monospace;color:#e6e8ec;white-space:nowrap}
 .ac-keys dd{margin:0;color:#a9aeb8}
-.ac-out{height:min(54vh,560px);overflow-y:auto;padding:8px 12px 12px;font:14px/1.45 "JetBrains Mono","Ubuntu Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;color:#d3d7de;white-space:pre-wrap;word-break:break-word;scrollbar-color:#3a3e46 transparent}
+.ac-out{height:min(54vh,560px);overflow-y:auto;padding:8px 12px 12px;font:14px/1.45 "Ubuntu Mono","JetBrains Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;color:#d3d7de;white-space:pre-wrap;word-break:break-word;scrollbar-color:#3a3e46 transparent}
 .ac-scroll .ac-l{min-height:1.45em}
 .ac-line{display:flex;margin:0;padding:0}
 .ac-line[hidden]{display:none}

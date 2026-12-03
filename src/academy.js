@@ -11,7 +11,7 @@ const Academy = {
     this.w = d && d.w && d.w.v === 1 ? d.w : Sim.newWorld(1000 + this.prog.resets);
     this.lastFx = this.w.seq;
   },
-  save() { clearTimeout(this._st); this._st = setTimeout(() => { try { localStorage.setItem(this.key, JSON.stringify({ w: this.w, prog: this.prog })); } catch (e) { /* storage full or blocked: keep playing */ } }, 300); },
+  save() { clearTimeout(this._st); this._st = setTimeout(() => { this._st = null; try { localStorage.setItem(this.key, JSON.stringify({ w: this.w, prog: this.prog })); } catch (e) { /* storage full or blocked: keep playing */ } }, 300); },
   resetSandbox() {
     this.prog.resets++; this.w = Sim.newWorld(1000 + this.prog.resets); this.lastFx = this.w.seq; this.prog.lines = [];
     if (this.cur) this.note(Sim.startMission(this.w, this.cur));
@@ -128,15 +128,16 @@ const Academy = {
     this.grip.addEventListener("pointerdown", e => this.dragResize(e));
     const term = this.termEl = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
       h("div", { class: "ac-term-bar", ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
-        h("span", { class: "ac-dots" },
-          h("button", { type: "button", class: "d-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.setWin("min")) }),
-          h("button", { type: "button", class: "d-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
-          h("button", { type: "button", class: "d-max", title: "Maximise / restore (or double-click the title)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) })),
-        this.termTitle,
         h("span", { class: "ac-term-tools" },
           tb("A−", "Smaller text (Ctrl+−)", () => this.zoom(-1)), tb("A+", "Bigger text (Ctrl+=)", () => this.zoom(1)),
           tb("⌫", "Clear the screen (Ctrl+L or type clear)", () => this.clearScreen()),
-          tb("?", "Keyboard shortcuts", () => { this.helpEl.hidden = !this.helpEl.hidden; }))),
+          tb("?", "Keyboard shortcuts", () => { this.helpEl.hidden = !this.helpEl.hidden; })),
+        this.termTitle,
+        // GNOME / Ubuntu window buttons: minimise, maximise, close on the right
+        h("span", { class: "ac-wbtns" },
+          h("button", { type: "button", class: "w-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
+          h("button", { type: "button", class: "w-max", title: "Maximise / restore (or double-click the title bar)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) }),
+          h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.setWin("min")) }))),
       this.nowMini, this.out, this.helpEl, this.grip,
       h("button", { type: "button", class: "ac-restore", onclick: stop(() => this.setWin("normal")) }, "Terminal minimised. Your session is still running. ", h("u", {}, "Open it")));
     this.viewsEl = h("section", { class: "ac-card ac-views" });
@@ -644,3 +645,5 @@ AcViews.cluster = A => {
 { const prevNodes = AcViews.extraNodes; AcViews.extraNodes = A => { const out = prevNodes ? prevNodes(A) : []; const k = A.w.k8s; if (k) for (const c of Object.values(k.clusters)) { const pods = Object.values(c.objs).filter(o => o.kind === "Pod" && o.metadata.namespace === "default"); out.push({ id: "k8s:" + c.name, kind: "svc", label: `${c.type === "eks" ? "EKS" : "kind"}: ${c.name}`, sub: `${c.nodes.length} nodes · ${pods.filter(Sim.k8s.ready).length}/${pods.length} pods ready`, icon: "☸️" }); } if (A.w.aws) for (const lb of Object.values(A.w.aws.lbs)) out.push({ id: "lb:" + lb.name, kind: "svc", label: "ALB " + lb.name, sub: lb.dns_name, icon: "⚖️" }); return out; }; }
 // a maximised terminal locks page scrolling; never leave that behind on another screen
 window.addEventListener("hashchange", () => { if (!/^#academy\/./.test(location.hash)) document.body.classList.remove("ac-noscroll"); });
+// a save is debounced; write it out right away if the tab is closed or reloaded first
+window.addEventListener("pagehide", () => { if (Academy._st) { clearTimeout(Academy._st); Academy._st = null; try { if (Academy.w) localStorage.setItem(Academy.key, JSON.stringify({ w: Academy.w, prog: Academy.prog })); } catch (e) { /* ignore */ } } });
