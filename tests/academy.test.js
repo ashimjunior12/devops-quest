@@ -103,3 +103,11 @@ test("network errors look real", () => {
   Sim.startMission(w, "s1-keys");
   assert.match(out("curl -m 2 http://203.0.113.10:8080"), /Couldn't connect|Timeout/);
 });
+
+test("every mission has plain-English notes", () => {
+  for (const m of Sim.missions) {
+    const n = Sim.notes[m.id];
+    assert.ok(n, `notes for ${m.id}`);
+    assert.ok(n.tldr && n.points.length >= 3 && n.words.length >= 2, `notes for ${m.id} are complete`);
+  }
+});

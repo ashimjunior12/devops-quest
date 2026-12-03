@@ -78,7 +78,10 @@ const Academy = {
         h("div", { class: "ac-stat" }, h("b", {}, `${done}`), h("span", {}, `of ${total} missions done`)),
         h("div", { class: "ac-bar", role: "progressbar", "aria-valuenow": String(done), "aria-valuemax": String(total) }, h("i", { style: `width:${done / total * 100}%` })),
         next ? h("button", { class: "ac-btn primary", type: "button", onclick: () => this.open(next.id) }, done ? `Continue: ${next.title}` : "Start the first mission") : h("p", { class: "ac-muted" }, "Every mission done. Nice work."),
-        h("label", { class: "ac-check", for: "ac-learnfirst" }, toggle, "Show the lesson before each mission")));
+        h("label", { class: "ac-check", for: "ac-learnfirst" }, toggle, "Show the lesson before each mission"),
+        h("div", { class: "ac-hero-notes" }, "📒 Plain-English notes for every mission: ",
+          h("button", { class: "ac-link", type: "button", onclick: () => this.downloadNotes(Sim.missions, "devops-quest-notes.md") }, "download"), " · ",
+          h("button", { class: "ac-link", type: "button", onclick: () => this.printNotes(Sim.missions) }, "print / PDF"))));
     const stages = h("div", { class: "ac-stages" }, Sim.stages.map(st => {
       const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
       return h("section", { class: "ac-card ac-stage", style: `--hue:${(st.n * 29 + 230) % 360}` },
@@ -170,46 +173,95 @@ const Academy = {
   renderPanel() {
     const m = Sim.mission(this.cur); if (!m || !this.panel) return;
     const p = this.panel; p.innerHTML = "";
+    p.style.setProperty("--hue", String((m.stage * 29 + 230) % 360));
     const done = this.prog.done[m.id], st = this.prog.tasks[m.id] || {};
     const nDone = m.tasks.filter(t => st[t.id]).length;
-    const L = Sim.lessons[m.id];
+    const L = Sim.lessons[m.id], N = Sim.notes && Sim.notes[m.id];
     const tabs = h("div", { class: "ac-tabs2", role: "tablist" },
-      [["learn", "Learn"], ["practice", `Practice · ${nDone}/${m.tasks.length}`]].map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
+      [["learn", "📖 Learn"], ["practice", `🛠️ Practice · ${nDone}/${m.tasks.length}`], N ? ["notes", "📒 Notes"] : null].filter(Boolean).map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
+    const stage = Sim.stages.find(s => s.n === m.stage);
     p.append(h("header", { class: "ac-ph" },
-      h("div", { class: "ac-ph-top" }, h("span", { class: "ac-kicker" }, `Stage ${m.stage} · Mission`), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "Completed" : `${this.missionXp(m)} XP`)),
-      h("h1", {}, m.title)), tabs,
+      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, m.icon || "•"),
+      h("div", { class: "ac-ph-main" },
+        h("span", { class: "ac-kicker" }, `Stage ${m.stage} · ${stage ? stage.title : ""}`),
+        h("h1", {}, m.title),
+        h("div", { class: "ac-ph-meta" }, L ? h("span", {}, `⏱ ${L.min} min`) : null, h("span", {}, `${m.tasks.length} tasks`), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "✓ Completed" : `${this.missionXp(m)} XP`)))), tabs,
       this.pbarEl = h("div", { class: "ac-pbar", role: "progressbar", "aria-label": "Mission progress" }, h("i")));
     const body = h("div", { class: "ac-pbody" }); p.append(body);
+    if (this.tab === "notes" && N) { this.renderNotes(body, m); this.renderNow(); this.renderTasks(false); return; }
     if (this.tab === "learn" && L) {
-      body.append(h("p", { class: "ac-goal" }, h("span", {}, "Goal"), L.goal), h("p", { class: "ac-muted ac-small" }, `About ${L.min} minutes`));
+      body.append(h("p", { class: "ac-goal" }, h("span", {}, "Goal"), L.goal));
       L.sections.forEach(([t, text]) => body.append(h("section", { class: "ac-lesson" }, h("h2", {}, t), h("div", { html: this.prose(text) }))));
       body.append(h("section", { class: "ac-lesson" }, h("h2", {}, "Commands you'll use"),
         h("dl", { class: "ac-cmds" }, L.cmds.map(([c, d]) => [h("dt", {}, h("code", {}, c)), h("dd", {}, d)]))));
-      body.append(h("div", { class: "ac-pfoot" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising")));
-      this.renderNow(); return;
+      body.append(h("div", { class: "ac-pfoot" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising →"),
+        N ? h("button", { class: "ac-link", type: "button", onclick: () => this.setTab("notes") }, "Quick notes for revision") : null));
+      this.renderNow(); this.renderTasks(false); return;
     }
     if (done && !this.finishedNow(m)) body.append(h("p", { class: "ac-replay" }, "Practising again. You've completed this mission before, so no extra XP this time."));
-    if (done && this.finishedNow(m)) { const nx = this.nextMission(m.id); body.append(h("div", { class: "ac-done" }, h("div", {}, h("b", {}, "Mission complete."), nx ? h("span", {}, ` Up next: ${nx.title}`) : h("span", {}, " That was the last one. Well done!")),
+    if (done && this.finishedNow(m)) { const nx = this.nextMission(m.id); body.append(h("div", { class: "ac-done" }, h("div", {}, h("b", {}, "🎉 Mission complete."), nx ? h("span", {}, ` Up next: ${nx.title}`) : h("span", {}, " That was the last one. Well done!")),
       h("div", { class: "ac-done-btns" }, nx ? h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.open(nx.id) }, "Next mission →") : h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.leave() }, "All missions"),
-        h("button", { class: "ac-btn small", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again")))); }
-    body.append(h("p", { class: "ac-story" }, m.story),
-      h("details", { class: "ac-why" }, h("summary", {}, "Why this matters"), h("p", {}, m.why)),
-      h("h2", { class: "ac-h2" }, "Tasks", h("span", {}, `${nDone} of ${m.tasks.length}`)),
+        h("button", { class: "ac-btn small", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again"),
+        N ? h("button", { class: "ac-btn small", type: "button", onclick: () => this.setTab("notes") }, "📒 Notes") : null))); }
+    body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "📋 Mission brief"), h("p", {}, m.story),
+        h("details", { class: "ac-why" }, h("summary", {}, "💡 Why this matters"), h("p", {}, m.why))),
+      h("h2", { class: "ac-h2" }, "Your tasks", h("span", {}, `${nDone} of ${m.tasks.length} done`)),
       this.tasksEl = h("ol", { class: "ac-tasks" }));
     if (m.quiz) {
-      const answered = st.quiz;
-      const inp = h("input", { class: "ac-input", type: "text", placeholder: "Your answer", "aria-label": "Your answer", spellcheck: "false" });
-      body.append(h("section", { class: "ac-q" + (answered ? " ok" : "") }, h("h2", { class: "ac-h2" }, "Question"), h("p", { html: this.md(m.quiz.q) }),
-        answered ? h("p", { class: "ac-ok" }, "Answered correctly") : h("form", { class: "ac-q-form", onsubmit: e => { e.preventDefault(); if (inp.value.trim()) { this.run("submit " + inp.value.trim()); inp.value = ""; } } }, inp, h("button", { class: "ac-btn", type: "submit" }, "Submit"))));
+      const answered = st.quiz, allTasks = nDone === m.tasks.length;
+      const inp = h("input", { class: "ac-input", type: "text", placeholder: "Type your answer", "aria-label": "Your answer", spellcheck: "false" });
+      body.append(h("section", { class: "ac-q" + (answered ? " ok" : "") }, h("h2", { class: "ac-h2" }, answered ? "✅ Final question" : "🎯 Final question"), h("p", { html: this.md(m.quiz.q) }),
+        answered ? h("p", { class: "ac-ok" }, "Answered correctly") : h("form", { class: "ac-q-form", onsubmit: e => { e.preventDefault(); if (inp.value.trim()) { this.run("submit " + inp.value.trim()); inp.value = ""; } } }, inp, h("button", { class: "ac-btn primary", type: "submit" }, "Check")),
+        !answered && !allTasks ? h("p", { class: "ac-q-tip" }, "Tip: do the tasks first. The answer is in what you find.") : null));
     }
     const hintsShown = this.prog.hints[m.id] || 0;
-    body.append(h("div", { class: "ac-help" },
-      h("button", { class: "ac-btn small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); } }, hintsShown >= m.hints.length ? "No more hints" : `Hint ${hintsShown + 1} of ${m.hints.length}`),
-      this.solBtn = h("button", { class: "ac-btn small", type: "button", onclick: () => this.toggleSolution() }, "Show solution"),
-      L ? h("button", { class: "ac-link", type: "button", onclick: () => this.setTab("learn") }, "Re-read the lesson") : null));
+    body.append(h("section", { class: "ac-help" }, h("span", { class: "ac-help-k" }, "Need a hand?"),
+      h("div", { class: "ac-help-btns" },
+        h("button", { class: "ac-btn small", type: "button", disabled: hintsShown >= m.hints.length, onclick: () => { this.prog.hints[m.id] = hintsShown + 1; this.save(); this.renderPanel(); } }, hintsShown >= m.hints.length ? "No more hints" : `💡 Hint ${hintsShown + 1} of ${m.hints.length}`),
+        this.solBtn = h("button", { class: "ac-btn small", type: "button", onclick: () => this.toggleSolution() }, "Show solution"),
+        L ? h("button", { class: "ac-btn small ghost", type: "button", onclick: () => this.setTab("learn") }, "📖 Lesson") : null,
+        N ? h("button", { class: "ac-btn small ghost", type: "button", onclick: () => this.setTab("notes") }, "📒 Notes") : null)));
     if (hintsShown) body.append(h("ol", { class: "ac-hints" }, m.hints.slice(0, hintsShown).map(t => h("li", { html: this.md(t) }))));
     body.append(this.askEl = h("div", { class: "pg-ask", hidden: true }), this.solEl = h("div", { class: "ac-sol", hidden: true }));
     this.renderTasks(false);
+  },
+  /* ---------- notes: plain-English revision notes, downloadable ---------- */
+  renderNotes(body, m) {
+    const N = Sim.notes[m.id], L = Sim.lessons[m.id];
+    body.append(
+      h("div", { class: "ac-notes-bar" },
+        h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.downloadNotes([m], `${m.id}-notes.md`) }, "⬇ Download"),
+        h("button", { class: "ac-btn small", type: "button", onclick: () => this.printNotes([m]) }, "🖨 Print / PDF"),
+        h("button", { class: "ac-link", type: "button", onclick: () => this.downloadNotes(Sim.missions, "devops-quest-notes.md") }, "⬇ Notes for every mission")),
+      h("section", { class: "ac-note-tldr" }, h("span", {}, "In one line"), h("p", { html: this.md(N.tldr) })),
+      N.like ? h("section", { class: "ac-note-like" }, h("span", {}, "🧠 Think of it like this"), h("p", { html: this.md(N.like) })) : null,
+      h("section", { class: "ac-note-sec" }, h("h2", {}, "Key points"), h("ul", { class: "ac-note-points" }, N.points.map(t => h("li", { html: this.md(t) })))),
+      h("section", { class: "ac-note-sec" }, h("h2", {}, "Words to know"), h("dl", { class: "ac-note-words" }, N.words.map(([w, d]) => [h("dt", {}, w), h("dd", { html: this.md(d) })]))),
+      L ? h("section", { class: "ac-note-sec" }, h("h2", {}, "Cheat sheet"), h("table", { class: "ac-note-cmds" }, h("tbody", {}, L.cmds.map(([c, d]) => h("tr", {}, h("td", {}, h("code", {}, c)), h("td", {}, d)))))) : null,
+      N.watch && N.watch.length ? h("section", { class: "ac-note-watch" }, h("h2", {}, "⚠️ Watch out"), h("ul", {}, N.watch.map(t => h("li", { html: this.md(t) })))) : null);
+  },
+  notesMd(ms) {
+    const plain = t => String(t);
+    return ms.filter(m => Sim.notes[m.id]).map(m => {
+      const N = Sim.notes[m.id], L = Sim.lessons[m.id], st = Sim.stages.find(s => s.n === m.stage);
+      return [`# ${m.title}`, `_Stage ${m.stage}: ${st ? st.title : ""}_`, "", `**In one line:** ${plain(N.tldr)}`, "", N.like ? `**Think of it like this:** ${plain(N.like)}\n` : null,
+        "## Key points", ...N.points.map(t => `- ${plain(t)}`), "", "## Words to know", ...N.words.map(([w, d]) => `- **${w}**: ${plain(d)}`), "",
+        L ? ["## Cheat sheet", "| Command | What it does |", "|---|---|", ...L.cmds.map(([c, d]) => `| \`${c.replace(/\|/g, "\\|")}\` | ${d} |`), ""].join("\n") : null,
+        N.watch && N.watch.length ? ["## Watch out", ...N.watch.map(t => `- ${plain(t)}`)].join("\n") : null].filter(x => x !== null).join("\n");
+    }).join("\n\n---\n\n") + "\n";
+  },
+  downloadNotes(ms, name) {
+    const head = ms.length > 1 ? "# DevOps Quest: Academy notes\n\nPlain-English revision notes for every mission.\n\n---\n\n" : "";
+    const url = URL.createObjectURL(new Blob([head + this.notesMd(ms)], { type: "text/markdown" }));
+    const a = h("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(ms.length > 1 ? "Downloaded notes for every mission" : "Notes downloaded");
+  },
+  printNotes(ms) {
+    const md = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+    const html = ms.map(m => { const N = Sim.notes[m.id], L = Sim.lessons[m.id]; return `<article><h1>${esc(m.title)}</h1><p class="k">Stage ${m.stage}</p><p class="t"><b>In one line:</b> ${md(N.tldr)}</p>${N.like ? `<p class="l"><b>Think of it like this:</b> ${md(N.like)}</p>` : ""}<h2>Key points</h2><ul>${N.points.map(t => `<li>${md(t)}</li>`).join("")}</ul><h2>Words to know</h2><dl>${N.words.map(([w, d]) => `<dt>${esc(w)}</dt><dd>${md(d)}</dd>`).join("")}</dl>${L ? `<h2>Cheat sheet</h2><table>${L.cmds.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td></tr>`).join("")}</table>` : ""}${N.watch ? `<h2>Watch out</h2><ul>${N.watch.map(t => `<li>${md(t)}</li>`).join("")}</ul>` : ""}</article>`; }).join("");
+    const win = window.open("", "_blank"); if (!win) { toast("Allow pop-ups to print the notes"); return; }
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(ms.length > 1 ? "DevOps Quest notes" : ms[0].title + " notes")}</title><style>body{font:15px/1.55 system-ui,sans-serif;color:#1f2430;max-width:720px;margin:32px auto;padding:0 20px}h1{font-size:1.5rem;margin:0}h2{font-size:1.05rem;margin:18px 0 6px}.k{color:#667;margin:2px 0 12px}.t{font-size:1.05rem}.l{background:#f3f0ff;border-radius:8px;padding:8px 12px}code{font:13px ui-monospace,monospace;background:#f1f3f7;padding:1px 4px;border-radius:4px}dt{font-weight:700;margin-top:6px}dd{margin:0 0 0 0;color:#444}table{border-collapse:collapse;width:100%}td{border-top:1px solid #e3e6ee;padding:5px 8px 5px 0;vertical-align:top}article{page-break-after:always}</style></head><body>${html}<script>window.onload=()=>window.print()<\/script></body></html>`);
+    win.document.close();
   },
   renderNow() {
     const m = Sim.mission(this.cur); if (!m || !this.nowEl) return;
