@@ -1858,7 +1858,7 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-03 23:59</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-04 00:08</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -8731,6 +8731,275 @@ Sim.man.ipcalc = "ipcalc - calculate IP network settings\n\n  ipcalc 10.0.1.0/24
   };
 }
 
+/* ===================== Academy simulator: Kubernetes, deeper =====================
+   Resource requests (the scheduler refuses pods that don't fit: Insufficient cpu/memory) and memory limits
+   (OOMKilled, exit code 137), kubectl top with real numbers, kubectl run, load-generator pods, the
+   HorizontalPodAutoscaler (with metrics-server and the "missing request for cpu" trap), StatefulSets with
+   stable names and volumeClaimTemplates, PersistentVolumeClaims bound by kind's local-path provisioner,
+   and Redis pods whose data lives on the volume. */
+Object.assign(K.api, { HorizontalPodAutoscaler: "autoscaling/v2", StatefulSet: "apps/v1", PersistentVolumeClaim: "v1", PersistentVolume: "v1", StorageClass: "storage.k8s.io/v1" });
+Object.assign(K.kinds, { hpa: "HorizontalPodAutoscaler", horizontalpodautoscaler: "HorizontalPodAutoscaler", horizontalpodautoscalers: "HorizontalPodAutoscaler", sts: "StatefulSet", statefulset: "StatefulSet", statefulsets: "StatefulSet", pvc: "PersistentVolumeClaim", persistentvolumeclaim: "PersistentVolumeClaim", persistentvolumeclaims: "PersistentVolumeClaim", pv: "PersistentVolume", persistentvolume: "PersistentVolume", persistentvolumes: "PersistentVolume", sc: "StorageClass", storageclass: "StorageClass", storageclasses: "StorageClass" });
+
+/* ---------- quantities ---------- */
+K.cpu = v => v == null || v === "" ? 0 : /m$/.test(String(v)) ? parseFloat(v) / 1000 : parseFloat(v) || 0;
+K.memMi = v => { if (v == null || v === "") return 0; const m = String(v).match(/^([\d.]+)\s*(Ki|Mi|Gi|Ti|k|K|M|G|T)?$/); if (!m) return 0; return Number(m[1]) * ({ undefined: 1 / 1048576, Ki: 1 / 1024, k: 1 / 1024 * 1.024, K: 1 / 1024 * 1.024, Mi: 1, M: 0.9537, Gi: 1024, G: 953.7, Ti: 1048576, T: 953674 }[m[2]]); };
+K.res = p => { const r = ((p.spec.containers || [])[0] || {}).resources || {}; const rq = r.requests || {}, lm = r.limits || {}; return { cpu: K.cpu(rq.cpu ?? lm.cpu), mem: K.memMi(rq.memory ?? lm.memory), limCpu: K.cpu(lm.cpu), limMem: K.memMi(lm.memory) }; };
+K.cap = n => n.cap || { cpu: 4, mem: 7820 };
+K.fmtCpu = c => c >= 1 && Number.isInteger(c) ? String(c) : Math.round(c * 1000) + "m";
+
+/* ---------- validation for the new kinds ---------- */
+{
+  const v0 = K.validate;
+  K.validate = (o, file) => {
+    if (o && o.kind === "HorizontalPodAutoscaler" && /^autoscaling\//.test(o.apiVersion || "")) o = { ...o, apiVersion: "autoscaling/v2" };
+    const e = v0(o, file); if (e) return e;
+    if (o.kind === "StatefulSet") {
+      const s = o.spec || {}; const ml = s.selector && s.selector.matchLabels, tl = s.template && s.template.metadata && s.template.metadata.labels;
+      if (!s.template || !(s.template.spec || {}).containers) return `error: error validating "${file}": error validating data: ValidationError(StatefulSet.spec.template.spec): missing required field "containers" in io.k8s.api.core.v1.PodSpec`;
+      if (!ml) return `The StatefulSet "${o.metadata.name}" is invalid: spec.selector: Required value`;
+      if (!K.match(ml, tl)) return `The StatefulSet "${o.metadata.name}" is invalid: spec.template.metadata.labels: Invalid value: ${JSON.stringify(tl || {})}: \`selector\` does not match template \`labels\``;
+      for (const v of s.volumeClaimTemplates || []) if (!(((v.spec || {}).resources || {}).requests || {}).storage) return `The StatefulSet "${o.metadata.name}" is invalid: spec.volumeClaimTemplates[0].spec.resources[storage]: Required value`;
+      const vols = new Set([...(s.template.spec.volumes || []).map(v => v.name), ...(s.volumeClaimTemplates || []).map(v => v.metadata.name)]);
+      for (const m of (s.template.spec.containers[0].volumeMounts || [])) if (!vols.has(m.name)) return `The StatefulSet "${o.metadata.name}" is invalid: spec.template.spec.containers[0].volumeMounts[0].name: Not found: "${m.name}"`;
+    }
+    if (o.kind === "PersistentVolumeClaim" && !((((o.spec || {}).resources || {}).requests || {}).storage)) return `The PersistentVolumeClaim "${o.metadata.name}" is invalid: spec.resources[storage]: Required value`;
+    if (o.kind === "HorizontalPodAutoscaler") { const s = o.spec || {}; if (!s.scaleTargetRef || !s.maxReplicas) return `The HorizontalPodAutoscaler "${o.metadata.name}" is invalid: spec.maxReplicas: Required value`; }
+    return null;
+  };
+  const a0 = K.applyObj;
+  K.applyObj = (w, c, o, nsDefault, opts = {}) => {
+    if (o && o.kind === "HorizontalPodAutoscaler") o = { ...o, apiVersion: "autoscaling/v2" };
+    const r = a0(w, c, o, nsDefault, opts);
+    const res = { StatefulSet: "statefulset.apps", HorizontalPodAutoscaler: "horizontalpodautoscaler.autoscaling", PersistentVolumeClaim: "persistentvolumeclaim" }[o.kind];
+    if (res && r.out) r.out = r.out.replace(/^[\w.]+\//, res + "/");
+    const cur = o.metadata && K.get(c, o.kind, o.kind === "Namespace" ? "" : (o.metadata.namespace || nsDefault || "default"), o.metadata.name);
+    if (cur && o.kind === "PersistentVolumeClaim" && !cur.status) cur.status = { phase: "Pending" };
+    if (cur && o.kind === "StatefulSet") { cur.spec.replicas = cur.spec.replicas ?? 1; cur.status = cur.status || { replicas: 0, readyReplicas: 0 }; }
+    if (cur && o.kind === "HorizontalPodAutoscaler") cur.status = cur.status || { currentReplicas: 0, desiredReplicas: 0 };
+    return r;
+  };
+}
+
+/* ---------- volumes: PVCs bound by kind's local-path provisioner ---------- */
+K.vol = (c, ns, claim) => { c.vols = c.vols || {}; const k = ns + "/" + claim; return (c.vols[k] = c.vols[k] || { redis: {} }); };
+K.bindClaims = (w, c, p) => {
+  for (const v of p.spec.volumes || []) {
+    const cl = v.persistentVolumeClaim && v.persistentVolumeClaim.claimName; if (!cl) continue;
+    const pvc = K.get(c, "PersistentVolumeClaim", p.metadata.namespace, cl);
+    if (!pvc) { if (!(p.status.lastPvcErr > w.tick - 15)) { p.status.lastPvcErr = w.tick; K.event(w, c, p, "Warning", "FailedScheduling", `0/${c.nodes.length} nodes are available: persistentvolumeclaim "${cl}" not found. preemption: 0/${c.nodes.length} nodes are available: ${c.nodes.length} Preemption is not helpful for scheduling.`); } return false; }
+    if (!pvc.status || pvc.status.phase !== "Bound") {
+      const size = pvc.spec.resources.requests.storage; const pvName = `pvc-${Sim.hex(w, 8)}-${Sim.hex(w, 4)}-${Sim.hex(w, 4)}`;
+      K.put(c, { apiVersion: "v1", kind: "PersistentVolume", metadata: { name: pvName, creationTimestamp: w.tick, annotations: { "pv.kubernetes.io/provisioned-by": "rancher.io/local-path" } }, spec: { capacity: { storage: size }, accessModes: pvc.spec.accessModes || ["ReadWriteOnce"], persistentVolumeReclaimPolicy: "Delete", storageClassName: pvc.spec.storageClassName || "standard", claimRef: { namespace: pvc.metadata.namespace, name: pvc.metadata.name }, hostPath: { path: `/var/local-path-provisioner/${pvName}_${pvc.metadata.namespace}_${pvc.metadata.name}` } }, status: { phase: "Bound" } });
+      pvc.spec.volumeName = pvName; pvc.spec.storageClassName = pvc.spec.storageClassName || "standard"; pvc.status = { phase: "Bound", capacity: { storage: size }, accessModes: pvc.spec.accessModes || ["ReadWriteOnce"] };
+      K.event(w, c, pvc, "Normal", "ProvisioningSucceeded", `Successfully provisioned volume ${pvName}`);
+    }
+  }
+  return true;
+};
+K.mountedVol = (c, p, path) => { const ct = (p.spec.containers || [])[0] || {}; const m = (ct.volumeMounts || []).find(x => x.mountPath === path); if (!m) return null; const v = (p.spec.volumes || []).find(x => x.name === m.name); return v && v.persistentVolumeClaim ? K.vol(c, p.metadata.namespace, v.persistentVolumeClaim.claimName) : null; };
+
+/* ---------- the scheduler with requests, special pods, and memory limits ---------- */
+K.loadTarget = p => { const ct = (p.spec.containers || [])[0] || {}; const s = [...(ct.command || []), ...(ct.args || [])].join(" "); if (!/\bwhile\b/.test(s) || !/\b(wget|curl)\b/.test(s)) return null; const m = s.match(/https?:\/\/([\w-]+)(?:\.([\w-]+))?/); return m ? { svc: m[1], ns: m[2] && m[2] !== "svc" ? m[2] : p.metadata.namespace } : null; };
+{
+  const kl0 = K.kubelet;
+  const assign = (w, c, p, n) => { p.spec.nodeName = n.name; p.status.podIP = `10.244.${c.nodes.indexOf(n)}.${c.ipNext++ % 250 + 2}`; p.status.reason = "ContainerCreating"; p.status.since = w.tick; K.event(w, c, p, "Normal", "Scheduled", `Successfully assigned ${p.metadata.namespace}/${p.metadata.name} to ${n.name}`); };
+  const start = (w, c, p, proc, msg) => { const st = p.status, ct = p.spec.containers[0]; st.proc = proc; st.phase = "Running"; st.reason = "Running"; st.started = w.tick; st.ready = true; st.image = ct.image; if (msg) st.logs.push(...[].concat(msg)); K.event(w, c, p, "Normal", "Pulled", `Container image "${ct.image}" already present on machine`); K.event(w, c, p, "Normal", "Started", `Started container ${ct.name}`); };
+  K.kubelet = (w, c, p) => {
+    const st = p.status, ct = (p.spec.containers || [])[0]; if (!ct || p.deleting) return;
+    // scheduling: pods with requests must fit a node; pods with PVCs need them bound
+    if (!p.spec.nodeName) {
+      if ((p.spec.volumes || []).some(v => v.persistentVolumeClaim) && !K.bindClaims(w, c, p)) { st.phase = "Pending"; st.reason = "Pending"; return; }
+      const rq = K.res(p);
+      if (rq.cpu || rq.mem) {
+        const nodes = c.nodes.filter(n => n.ready && (n.role !== "control-plane" || c.nodes.length === 1));
+        const used = n => K.list(c, "Pod", "*").filter(q => q.spec.nodeName === n.name && !q.deleting).reduce((t, q) => { const r = K.res(q); return { cpu: t.cpu + r.cpu, mem: t.mem + r.mem }; }, { cpu: 0, mem: 0 });
+        const fit = nodes.map(n => ({ n, u: used(n) })).filter(({ n, u }) => u.cpu + rq.cpu <= K.cap(n).cpu + 1e-9 && u.mem + rq.mem <= K.cap(n).mem + 1e-9).sort((a, b) => a.u.cpu - b.u.cpu)[0];
+        if (!fit) {
+          st.phase = "Pending"; st.reason = "Pending";
+          if (!(st.lastSched > w.tick - 15)) { st.lastSched = w.tick; const N = c.nodes.length; const cpuShort = nodes.filter(n => used(n).cpu + rq.cpu > K.cap(n).cpu).length, memShort = nodes.filter(n => used(n).mem + rq.mem > K.cap(n).mem).length; const cp = c.nodes.filter(n => n.role === "control-plane").length && N > 1 ? 1 : 0; const why = [cp ? `${cp} node(s) had untolerated taint {node-role.kubernetes.io/control-plane: }` : null, cpuShort ? `${cpuShort} Insufficient cpu` : null, memShort ? `${memShort} Insufficient memory` : null].filter(Boolean).join(", "); K.event(w, c, p, "Warning", "FailedScheduling", `0/${N} nodes are available: ${why}. preemption: 0/${N} nodes are available: ${N} No preemption victims found for incoming pod.`); }
+          return;
+        }
+        assign(w, c, p, fit.n); return;
+      }
+    }
+    // load generators (the classic busybox wget loop) and Redis run without an app image
+    if (p.spec.nodeName && st.phase !== "Running" && !(st.wait && w.tick < st.wait)) {
+      const lt = K.loadTarget(p);
+      if (lt) { start(w, c, p, { kind: "loadgen", listen: [], target: lt }, ["OK!OK!OK!OK!OK!OK!OK!OK!OK!OK!OK!OK!OK!OK!"]); return; }
+      const im = K.image(w, c, ct.image, [true]);
+      if (im.img && im.img.kind === "redis") { const vol = K.mountedVol(c, p, "/data"); start(w, c, p, { kind: "redis", listen: [{ port: 6379, addr: "0.0.0.0" }], store: vol ? vol.redis : {}, persisted: !!vol }, ["1:C * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo", vol ? "1:M * DB loaded from disk: 0.000 seconds" : "1:M * Server initialized", "1:M * Ready to accept connections tcp"]); return; }
+    }
+    if (st.proc && (st.proc.kind === "loadgen" || st.proc.kind === "redis")) return;
+    kl0(w, c, p);
+    // memory limits: a container that needs more than its limit is OOMKilled (exit code 137)
+    if (st.phase === "Running" && st.proc && st.proc.kind === "app") {
+      const im = K.image(w, c, ct.image, [true]).img || {}; const need = (im.app && im.app.memMb) || 0; st.memMi = need || st.memMi;
+      const lim = K.res(p).limMem;
+      if (need && lim && need > lim && w.tick - st.started >= 4) {
+        st.lastTerm = { reason: "OOMKilled", exitCode: 137, t: w.tick };
+        K.event(w, c, p, "Warning", "BackOff", `Back-off restarting failed container ${ct.name} in pod ${p.metadata.name}_${p.metadata.namespace}(${p.metadata.uid})`);
+        K.crash(w, c, p, [...st.logs.slice(-3), Sim.apps.logLine("info", "resizing 2400x1800 product photo", { worker: 1 })]);
+        st.reason = st.restarts > 1 ? "CrashLoopBackOff" : "OOMKilled";
+      }
+    }
+  };
+  // a fresh container start clears the "last state" only on the next crash; describe shows it meanwhile
+}
+
+/* ---------- StatefulSets: stable names, ordered start, a PVC per pod ---------- */
+K.stsTick = (w, c) => {
+  for (const s of K.list(c, "StatefulSet", "*")) {
+    const ns = s.metadata.namespace, n = s.spec.replicas ?? 1, name = s.metadata.name;
+    const pods = K.list(c, "Pod", ns).filter(p => p.metadata.ownerReferences && p.metadata.ownerReferences[0].kind === "StatefulSet" && p.metadata.ownerReferences[0].name === name);
+    for (let i = 0; i < n; i++) {
+      const pn = `${name}-${i}`; if (pods.some(p => p.metadata.name === pn && !p.deleting)) continue;
+      if (K.get(c, "Pod", ns, pn)) continue;
+      const prevReady = Array.from({ length: i }, (_, j) => K.get(c, "Pod", ns, `${name}-${j}`)).every(p => p && K.ready(p));
+      if (!prevReady && (s.spec.podManagementPolicy || "OrderedReady") === "OrderedReady") break;
+      const tpl = JSON.parse(JSON.stringify(s.spec.template)); tpl.metadata.labels = { ...(tpl.metadata.labels || {}), "statefulset.kubernetes.io/pod-name": pn, "apps.kubernetes.io/pod-index": String(i) };
+      tpl.spec.volumes = tpl.spec.volumes || [];
+      for (const v of s.spec.volumeClaimTemplates || []) {
+        const claim = `${v.metadata.name}-${pn}`;
+        if (!K.get(c, "PersistentVolumeClaim", ns, claim)) { K.put(c, { apiVersion: "v1", kind: "PersistentVolumeClaim", metadata: { name: claim, namespace: ns, labels: { ...(s.spec.selector.matchLabels || {}) }, creationTimestamp: w.tick, uid: Sim.hex(w, 8) }, spec: JSON.parse(JSON.stringify(v.spec)), status: { phase: "Pending" } }); K.event(w, c, s, "Normal", "SuccessfulCreate", `create Claim ${claim} Pod ${pn} in StatefulSet ${name} success`); }
+        tpl.spec.volumes = tpl.spec.volumes.filter(x => x.name !== v.metadata.name).concat([{ name: v.metadata.name, persistentVolumeClaim: { claimName: claim } }]);
+      }
+      tpl.spec.hostname = pn; if (s.spec.serviceName) tpl.spec.subdomain = s.spec.serviceName;
+      K.newPod(w, c, tpl, ns, pn, { kind: "StatefulSet", name }); K.event(w, c, s, "Normal", "SuccessfulCreate", `create Pod ${pn} in StatefulSet ${name} successful`);
+      break;
+    }
+    for (const p of pods) { const idx = Number(p.metadata.name.slice(name.length + 1)); if (idx >= n) { K.del(c, p); K.event(w, c, s, "Normal", "SuccessfulDelete", `delete Pod ${p.metadata.name} in StatefulSet ${name} successful`); } }
+    const now = K.list(c, "Pod", ns).filter(p => p.metadata.ownerReferences && p.metadata.ownerReferences[0].kind === "StatefulSet" && p.metadata.ownerReferences[0].name === name);
+    s.status = { replicas: now.length, readyReplicas: now.filter(K.ready).length, currentReplicas: now.length };
+  }
+};
+
+/* ---------- metrics: CPU per pod from the load hitting its Service ---------- */
+K.ownerDeploy = (c, p) => { const o = p.metadata.ownerReferences && p.metadata.ownerReferences[0]; if (!o || o.kind !== "ReplicaSet") return null; const rs = K.get(c, "ReplicaSet", p.metadata.namespace, o.name); const d = rs && rs.metadata.ownerReferences && rs.metadata.ownerReferences[0]; return d ? K.get(c, "Deployment", p.metadata.namespace, d.name) : null; };
+K.loadOn = (c, d) => K.list(c, "Pod", "*").filter(p => K.ready(p) && p.status.proc && p.status.proc.kind === "loadgen").filter(p => { const t = p.status.proc.target; const s = K.get(c, "Service", t.ns, t.svc); return s && s.metadata.namespace === d.metadata.namespace && s.spec.selector && K.match(s.spec.selector, d.spec.template.metadata.labels); }).length;
+K.podCpu = (c, p) => {
+  if (!K.ready(p)) return 0; const pr = p.status.proc || {};
+  if (pr.kind === "loadgen") return 0.012; if (pr.kind === "redis") return 0.004;
+  const d = K.ownerDeploy(c, p); if (!d) return 0.003;
+  const pods = K.list(c, "Pod", d.metadata.namespace).filter(q => K.match(d.spec.selector.matchLabels, q.metadata.labels) && K.ready(q)).length || 1;
+  return 0.004 + K.loadOn(c, d) * 0.48 / pods;
+};
+K.podMem = (c, p) => { const pr = p.status.proc || {}; if (p.status.memMi) return p.status.memMi; return pr.kind === "loadgen" ? 1 : pr.kind === "redis" ? 3 : 38 + (parseInt(Sim.hash(p.metadata.name).slice(0, 2), 16) % 9); };
+
+/* ---------- the HorizontalPodAutoscaler ---------- */
+K.hpaTarget = hpa => { const m = ((hpa.spec.metrics || [])[0] || {}).resource; return m ? (m.target || {}).averageUtilization : hpa.spec.targetCPUUtilizationPercentage || 80; };
+K.hpaTick = (w, c, hpa) => {
+  const st = hpa.status = hpa.status || {}; if (st.last != null && w.tick - st.last < 8) return; st.last = w.tick;
+  const ns = hpa.metadata.namespace, ref = hpa.spec.scaleTargetRef || {}; const d = K.get(c, ref.kind || "Deployment", ns, ref.name);
+  const warn = (reason, msg) => { st.util = null; if (st.lastWarn !== msg || w.tick - (st.lastWarnT || -999) > 60) { st.lastWarn = msg; st.lastWarnT = w.tick; K.event(w, c, hpa, "Warning", reason, msg); } };
+  if (!d) return warn("FailedGetScale", `deployments/scale.apps "${ref.name}" not found`);
+  const pods = K.list(c, "Pod", ns).filter(p => K.match(d.spec.selector.matchLabels, p.metadata.labels) && K.ready(p));
+  st.currentReplicas = pods.length;
+  if (!c.metrics) return warn("FailedGetResourceMetric", "failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server could not find the requested resource (get pods.metrics.k8s.io)");
+  const req = K.cpu((((d.spec.template.spec.containers[0] || {}).resources || {}).requests || {}).cpu);
+  if (!req) return warn("FailedGetResourceMetric", `failed to get cpu utilization: missing request for cpu in container ${(d.spec.template.spec.containers[0] || {}).name} of Pod ${(pods[0] || { metadata: { name: d.metadata.name } }).metadata.name}`);
+  if (!pods.length) return;
+  const util = Math.round(pods.reduce((t, p) => t + K.podCpu(c, p), 0) / pods.length / req * 100); st.util = util;
+  const target = K.hpaTarget(hpa), cur = d.spec.replicas ?? 1, min = hpa.spec.minReplicas ?? 1, max = hpa.spec.maxReplicas;
+  let desired = Math.abs(util / target - 1) <= 0.1 ? cur : Math.ceil(pods.length * util / target);
+  desired = Math.max(min, Math.min(max, desired, Math.max(cur * 2, cur + 4)));
+  st.recs = (st.recs || []).filter(r => w.tick - r.t <= 150); st.recs.push({ t: w.tick, n: desired });
+  let next = desired; if (desired < cur) next = Math.max(...st.recs.map(r => r.n)); // scale down only after a 5-minute stabilisation window
+  st.peak = Math.max(st.peak || 0, next);
+  if (next !== cur) { d.spec.replicas = next; st.lastScale = w.tick; K.event(w, c, hpa, "Normal", "SuccessfulRescale", `New size: ${next}; reason: ${next > cur ? "cpu resource utilization (percentage of request) above target" : "All metrics below target"}`); }
+  st.desiredReplicas = next;
+};
+K.gcSts = c => { for (const p of K.list(c, "Pod", "*")) { const o = p.metadata.ownerReferences && p.metadata.ownerReferences[0]; if (o && o.kind === "StatefulSet" && !K.get(c, "StatefulSet", p.metadata.namespace, o.name)) K.del(c, p); } };
+Sim.tickers.push({ name: "k8s-extra", run(w) { if (!w.k8s) return; for (const c of Object.values(w.k8s.clusters)) { K.gcSts(c); K.stsTick(w, c); for (const hpa of K.list(c, "HorizontalPodAutoscaler", "*")) K.hpaTick(w, c, hpa); } } });
+
+/* ---------- printing ---------- */
+{
+  const pg0 = K.printGet;
+  K.printGet = (x, c, kind, list, f) => {
+    const w = x.w, mine = ["HorizontalPodAutoscaler", "StatefulSet", "PersistentVolumeClaim", "PersistentVolume", "StorageClass"];
+    if (kind === "Pod" && f["show-labels"] && !f.o && list.length) { x.print(Sim.table([[...(f.A ? ["NAMESPACE"] : []), "NAME", "READY", "STATUS", "RESTARTS", "AGE", "LABELS"], ...list.map(p => [...(f.A ? [p.metadata.namespace] : []), p.metadata.name, `${K.ready(p) ? 1 : 0}/1`, K.podStatus(p), p.status.restarts || 0, K.age(w, p.metadata.creationTimestamp), Object.entries(p.metadata.labels || {}).map(([k, v]) => `${k}=${v}`).join(",")])])); return; }
+    if (!mine.includes(kind) || (f.o && f.o !== "wide")) return pg0(x, c, kind, list, f);
+    if (kind === "StorageClass") { x.print(Sim.table([["NAME", "PROVISIONER", "RECLAIMPOLICY", "VOLUMEBINDINGMODE", "ALLOWVOLUMEEXPANSION", "AGE"], ["standard (default)", "rancher.io/local-path", "Delete", "WaitForFirstConsumer", "false", K.age(w, 0)]])); return; }
+    if (!list.length) { x.print(`No resources found${f.A ? "" : ` in ${f.n || "default"} namespace`}.`); return; }
+    const pre = o => (f.A ? [o.metadata.namespace || ""] : []), hdr = n => (f.A ? ["NAMESPACE"] : []).concat(n);
+    const rows = {
+      HorizontalPodAutoscaler: () => [hdr(["NAME", "REFERENCE", "TARGETS", "MINPODS", "MAXPODS", "REPLICAS", "AGE"]), ...list.map(o => { const d = K.get(c, o.spec.scaleTargetRef.kind || "Deployment", o.metadata.namespace, o.spec.scaleTargetRef.name); return [...pre(o), o.metadata.name, `${o.spec.scaleTargetRef.kind || "Deployment"}/${o.spec.scaleTargetRef.name}`, `cpu: ${o.status && o.status.util != null ? o.status.util + "%" : "<unknown>"}/${K.hpaTarget(o)}%`, o.spec.minReplicas ?? 1, o.spec.maxReplicas, d ? d.spec.replicas : 0, K.age(w, o.metadata.creationTimestamp)]; })],
+      StatefulSet: () => [hdr(["NAME", "READY", "AGE"]), ...list.map(o => [...pre(o), o.metadata.name, `${(o.status || {}).readyReplicas || 0}/${o.spec.replicas ?? 1}`, K.age(w, o.metadata.creationTimestamp)])],
+      PersistentVolumeClaim: () => [hdr(["NAME", "STATUS", "VOLUME", "CAPACITY", "ACCESS MODES", "STORAGECLASS", "VOLUMEATTRIBUTESCLASS", "AGE"]), ...list.map(o => [...pre(o), o.metadata.name, (o.status || {}).phase || "Pending", o.spec.volumeName || "", ((o.status || {}).capacity || {}).storage || "", (o.status || {}).phase === "Bound" ? "RWO" : "", o.spec.storageClassName || "standard", "<unset>", K.age(w, o.metadata.creationTimestamp)])],
+      PersistentVolume: () => [["NAME", "CAPACITY", "ACCESS MODES", "RECLAIM POLICY", "STATUS", "CLAIM", "STORAGECLASS", "AGE"], ...list.map(o => [o.metadata.name, o.spec.capacity.storage, "RWO", o.spec.persistentVolumeReclaimPolicy, "Bound", `${o.spec.claimRef.namespace}/${o.spec.claimRef.name}`, o.spec.storageClassName, K.age(w, o.metadata.creationTimestamp)])]
+    };
+    x.print(Sim.table(rows[kind]()));
+  };
+  const d0 = K.describe;
+  K.describe = (x, c, o) => {
+    const n = x.outBuf.length; d0(x, c, o);
+    if (o.kind !== "Pod" || x.outBuf.length === n) return;
+    const st = o.status, r = ((o.spec.containers[0] || {}).resources) || {}; const add = [];
+    if (st.lastTerm) add.push("    Last State:     Terminated", `      Reason:       ${C.red(st.lastTerm.reason)}`, `      Exit Code:    ${st.lastTerm.exitCode}`);
+    if (r.limits) add.push("    Limits:", ...Object.entries(r.limits).map(([k, v]) => `      ${(k + ":").padEnd(8)} ${v}`));
+    if (r.requests) add.push("    Requests:", ...Object.entries(r.requests).map(([k, v]) => `      ${(k + ":").padEnd(8)} ${v}`));
+    const vols = (o.spec.volumes || []).filter(v => v.persistentVolumeClaim);
+    let text = x.outBuf[n];
+    if (add.length) text = text.replace(/(    Restart Count:[^\n]*\n)/, `$1${add.join("\n")}\n`);
+    if (vols.length) text = text.replace(/(\nEvents:|\n\s*$|$)/, `\nVolumes:\n${vols.map(v => `  ${v.name}:\n    Type:       PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)\n    ClaimName:  ${v.persistentVolumeClaim.claimName}\n    ReadOnly:   false`).join("\n")}$1`);
+    const qos = r.limits && r.requests && JSON.stringify(r.limits) === JSON.stringify(r.requests) ? "Guaranteed" : r.limits || r.requests ? "Burstable" : "BestEffort";
+    text = text.replace(/(\nEvents:)/, `\nQoS Class:        ${qos}$1`);
+    x.outBuf[n] = text;
+  };
+}
+
+/* ---------- kubectl: top (real numbers), run, autoscale ---------- */
+{
+  const kc0 = Sim.cmds.kubectl;
+  Sim.cmds.kubectl = (x, a) => {
+    const verb = a.find(s => !s.startsWith("-")); const c = K.cur(x.w);
+    const nsOf = () => { const i = a.findIndex(s => s === "-n" || s === "--namespace"); if (i >= 0) return a[i + 1]; const e = a.find(s => s.startsWith("--namespace=")); return e ? e.split("=")[1] : "default"; };
+    if (c && verb === "set" && a.includes("resources")) {
+      const i = a.indexOf("resources"); let ref = a[i + 1], name = a[i + 2]; if (ref && ref.includes("/")) [ref, name] = ref.split("/");
+      const kind = K.kinds[(ref || "").toLowerCase()]; const d = kind && K.get(c, kind, nsOf(), name);
+      if (!d) { x.error(`Error from server (NotFound): deployments.apps "${name}" not found`); return 1; }
+      const pick = k => { const e = a.find(s => s.startsWith(`--${k}=`)); return e ? e.slice(k.length + 3) : a.includes(`--${k}`) ? a[a.indexOf(`--${k}`) + 1] : null; };
+      const parse = v => Object.fromEntries(String(v).split(",").map(kv => kv.split("=")).filter(kv => kv.length === 2));
+      const ct = d.spec.template.spec.containers[0]; ct.resources = ct.resources || {};
+      if (pick("requests")) ct.resources.requests = { ...(ct.resources.requests || {}), ...parse(pick("requests")) };
+      if (pick("limits")) ct.resources.limits = { ...(ct.resources.limits || {}), ...parse(pick("limits")) };
+      d.metadata.generation = (d.metadata.generation || 1) + 1;
+      x.print(`${kind === "Deployment" ? "deployment.apps" : kind.toLowerCase()}/${name} resource requirements updated`); return 0;
+    }
+    if (!c || !["top", "run", "autoscale"].includes(verb)) return kc0(x, a);
+    const ns = nsOf();
+    if (verb === "top") {
+      if (!c.metrics) { x.error("error: Metrics API not available"); return 1; }
+      const what = a[a.indexOf("top") + 1];
+      if (/^nodes?$|^no$/.test(what)) { x.print(Sim.table([["NAME", "CPU(cores)", "CPU(%)", "MEMORY(bytes)", "MEMORY(%)"], ...c.nodes.map(n => { const ps = K.list(c, "Pod", "*").filter(p => p.spec.nodeName === n.name); const cpu = 0.09 + ps.reduce((t, p) => t + K.podCpu(c, p), 0), mem = 520 + ps.reduce((t, p) => t + K.podMem(c, p), 0); return [n.name, Math.round(cpu * 1000) + "m", Math.round(cpu / K.cap(n).cpu * 100) + "%", Math.round(mem) + "Mi", Math.round(mem / K.cap(n).mem * 100) + "%"]; })])); return 0; }
+      const all = a.includes("-A") || a.includes("--all-namespaces"); const pods = K.list(c, "Pod", all ? "*" : ns).filter(p => p.status.phase === "Running");
+      if (!pods.length) { x.print(`No resources found in ${ns} namespace.`); return 0; }
+      x.print(Sim.table([[...(all ? ["NAMESPACE"] : []), "NAME", "CPU(cores)", "MEMORY(bytes)"], ...pods.map(p => [...(all ? [p.metadata.namespace] : []), p.metadata.name, Math.max(1, Math.round(K.podCpu(c, p) * 1000)) + "m", Math.round(K.podMem(c, p)) + "Mi"])]));
+      return 0;
+    }
+    if (verb === "run") {
+      const i = a.indexOf("run"); const name = a[i + 1]; const dd = a.indexOf("--"); const rest = dd >= 0 ? a.slice(dd + 1) : [];
+      const img = (a.find(s => s.startsWith("--image=")) || "").slice(8) || (a.includes("--image") ? a[a.indexOf("--image") + 1] : "");
+      if (!name || !img) { x.error("error: NAME is required for run\nSee 'kubectl run -h' for help and examples"); return 1; }
+      if (K.get(c, "Pod", ns, name)) { x.error(`Error from server (AlreadyExists): pods "${name}" already exists`); return 1; }
+      const isCmd = a.includes("--command");
+      const ctr = { name, image: img, ...(rest.length ? (isCmd ? { command: rest } : { args: rest }) : {}) };
+      const r = K.applyObj(x.w, c, { apiVersion: "v1", kind: "Pod", metadata: { name, namespace: ns, labels: { run: name } }, spec: { containers: [ctr], restartPolicy: (a.find(s => s.startsWith("--restart=")) || "--restart=Always").slice(10) } }, ns);
+      if (r.err) { x.error(r.err); return 1; }
+      x.print(`pod/${name} created`); return 0;
+    }
+    if (verb === "autoscale") {
+      const i = a.indexOf("autoscale"); let ref = a[i + 1], name = a[i + 2]; if (ref && ref.includes("/")) { [ref, name] = ref.split("/"); }
+      const kind = K.kinds[(ref || "").toLowerCase()]; const d = kind && K.get(c, kind, ns, name);
+      if (!d) { x.error(`Error from server (NotFound): deployments.apps "${name}" not found`); return 1; }
+      const val = k => { const e = a.find(s => s.startsWith(`--${k}=`)); if (e) return Number(e.split("=")[1]); const j = a.indexOf(`--${k}`); return j >= 0 ? Number(a[j + 1]) : null; };
+      const max = val("max"); if (!max) { x.error("error: --max=MAXPODS is required and must be at least 1, max: 0"); return 1; }
+      K.applyObj(x.w, c, { apiVersion: "autoscaling/v2", kind: "HorizontalPodAutoscaler", metadata: { name, namespace: ns }, spec: { scaleTargetRef: { apiVersion: "apps/v1", kind: "Deployment", name }, minReplicas: val("min") || 1, maxReplicas: max, metrics: [{ type: "Resource", resource: { name: "cpu", target: { type: "Utilization", averageUtilization: val("cpu-percent") || 80 } } }] } }, ns);
+      x.print(`horizontalpodautoscaler.autoscaling/${name} autoscaled`); return 0;
+    }
+    return kc0(x, a);
+  };
+}
+
 /* ===================== Academy missions: stages 0–3 =====================
    Linux, servers & SSH, networking, containers. Every task is checked against the world's state
    (or, for "look around" tasks, against the commands you ran). */
@@ -10188,6 +10457,116 @@ M({
     quiz: { q: "How many usable host addresses are in a /26 subnet?", a: /^62$/, why: "A /26 leaves 32 - 26 = 6 bits for hosts: 2^6 = 64 addresses. The first is the network address and the last the broadcast address, so 62 are usable." },
     hints: ["`ipcalc 10.20.1.0/24` shows HostMin, HostMax and Hosts/Net. A /24 keeps the first 24 bits fixed, so it's 10.20.1.0 to 10.20.1.255.", "On db-ams1: `ufw status numbered` shows the rules in order (the first match wins). Add `ufw allow from 10.20.1.0/24 to any port 5432 proto tcp`, then remove the open one with `ufw delete allow 5432/tcp` (or `ufw delete <number>`). Leave the OpenSSH rule alone.", "Test from each side: `ssh root@app-ams1` then `nc -zv db-ams1 5432` (should succeed); `ssh root@report-ams1` then the same (should time out)."],
     solution: ["ipcalc 10.20.1.0/24", "ipcalc 10.20.1.0/26", "ssh root@db-ams1", "ufw status numbered", "ufw allow from 10.20.1.0/24 to any port 5432 proto tcp", "ufw delete allow 5432/tcp", "ufw status numbered", "exit", "ssh root@app-ams1", "nc -zv db-ams1 5432", "exit", "ssh root@report-ams1", "nc -zv db-ams1 5432", "exit", { answer: "62" }]
+  });
+}
+
+/* ===================== Academy missions: Phase 3, Kubernetes in depth =====================
+   Requests/limits and OOMKilled, a Service with no endpoints, autoscaling under load, and StatefulSets with
+   persistent volumes. All in the laptop's kind cluster. */
+{
+  const E = Sim.ensure;
+  const after = (afterId, m) => { const i = Sim.missions.findIndex(q => q.id === afterId); let j = i + 1; while (Sim.missions[j] && Sim.missions[j].phase3) j++; Sim.missions.splice(i >= 0 ? j : Sim.missions.length, 0, m); m.phase3 = true; return m; };
+  const KDIR = "/home/dev/catshop/k8s";
+  const cl = w => w.k8s && w.k8s.clusters.catshop;
+  const apply = (w, yaml, ns) => { const c = cl(w); for (const d of Parse.yaml(yaml).docs) { if (!d) continue; if (d.kind === "Namespace" && K.get(c, "Namespace", "", d.metadata.name)) continue; K.applyObj(w, c, d, ns || d.metadata.namespace || "default"); } };
+  const podsOf = (c, ns, sel) => c ? K.list(c, "Pod", ns).filter(p => K.match(sel, p.metadata.labels) && !p.deleting) : [];
+  const write = (w, path, text) => FS.write(w.hosts.laptop, path, text, { o: "dev" });
+
+  /* ================= Requests, limits and OOMKilled ================= */
+  const THUMB = "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: thumbnailer\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: thumbnailer\n  template:\n    metadata:\n      labels:\n        app: thumbnailer\n    spec:\n      containers:\n        - name: thumbnailer\n          image: catshop/thumbnailer:2.0\n          ports:\n            - containerPort: 3000\n          resources:\n            requests:\n              cpu: 100m\n              memory: 64Mi\n            limits:\n              memory: 64Mi\n";
+  const REPORTS = "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: reports\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: reports\n  template:\n    metadata:\n      labels:\n        app: reports\n    spec:\n      containers:\n        - name: reports\n          image: catshop:1.1\n          ports:\n            - containerPort: 3000\n          resources:\n            requests:\n              cpu: \"6\"\n              memory: 512Mi\n";
+  after("s8-debug", {
+    id: "s8-resources", stage: 8, icon: "📏", title: "Requests, limits and OOMKilled", xp: 140,
+    story: "Two new workloads landed in the cluster. The photo **thumbnailer** keeps restarting, and the nightly **reports** job hasn't started at all: its pod has been Pending for an hour. Read what Kubernetes is telling you, size both properly, and get real usage numbers so you can size things from data next time.",
+    why: "Requests are what the scheduler reserves; limits are the ceiling. Get them wrong and pods never schedule (requests too big) or get killed (memory limit too small). Every production cluster runs on these two numbers, and `kubectl top` is how you pick them.",
+    setup(w) {
+      const c = E.kind(w);
+      c.images[Sim.docker.normRef("catshop/thumbnailer:2.0")] = { base: "node:22-alpine", kind: null, app: { name: "thumbnailer", version: "2.0", memMb: 180 }, files: {}, env: {}, user: "node", tools: ["sh", "wget"], cmd: ["node", "server.js"], expose: [3000] };
+      if (!K.get(c, "Deployment", "default", "thumbnailer")) { write(w, KDIR + "/thumbnailer.yaml", THUMB); write(w, KDIR + "/reports.yaml", REPORTS); apply(w, THUMB); apply(w, REPORTS); }
+      return "Look around with `kubectl get pods`. The manifests are in `~/catshop/k8s/thumbnailer.yaml` and `reports.yaml`.";
+    },
+    tasks: [
+      { id: "oom", text: "Find out why the thumbnailer pods keep restarting", check: (w, H) => H.out(/kubectl\s+(describe|get)\b.*thumbnailer|kubectl\s+describe\s+pods?\b/, /OOMKilled/) },
+      { id: "mem", text: "Give the thumbnailer enough memory (it needs about 180Mi) so it stops being killed", check: w => { const c = cl(w), d = c && K.get(c, "Deployment", "default", "thumbnailer"); if (!d) return false; const r = (d.spec.template.spec.containers[0].resources || {}); const lim = K.memMi((r.limits || {}).memory), req = K.memMi((r.requests || {}).memory); const ps = podsOf(c, "default", { app: "thumbnailer" }); return lim >= 200 && req >= 128 && ps.length >= 2 && ps.every(p => K.ready(p) && K.res(p).limMem >= 200 && w.tick - p.status.started >= 6); } },
+      { id: "pending", text: "Find out why the reports pod is stuck in Pending", check: (w, H) => H.out(/kubectl\s+(describe|get\s+events|events)/, /Insufficient cpu/) },
+      { id: "fit", text: "Ask for a CPU request that fits a node, and get the reports pod running", check: w => { const c = cl(w), d = c && K.get(c, "Deployment", "default", "reports"); if (!d) return false; const cpu = K.cpu((((d.spec.template.spec.containers[0].resources || {}).requests) || {}).cpu); return cpu > 0 && cpu <= 2 && podsOf(c, "default", { app: "reports" }).some(K.ready); } },
+      { id: "top", text: "Install metrics-server and look at real CPU and memory use with kubectl top", check: (w, H) => !!(cl(w) || {}).metrics && H.ran(/kubectl\s+top\s+(pods?|po|nodes?)\b/) }
+    ],
+    quiz: { q: "A container exited with code 137. Which signal killed it?", a: /sigkill|kill|^9$/i, why: "Exit codes above 128 mean \"killed by signal (code - 128)\": 137 - 128 = 9, SIGKILL. With Reason: OOMKilled it was the kernel enforcing the memory limit." },
+    hints: ["`kubectl get pods` shows restarts; `kubectl describe pod <thumbnailer pod>` shows Last State: Terminated, Reason: OOMKilled, Exit Code: 137, and the Limits. For the Pending pod, the Events at the bottom of `kubectl describe pod <reports pod>` say why.", "Edit `~/catshop/k8s/thumbnailer.yaml`: set `limits.memory: 256Mi` and `requests.memory: 192Mi`, then `kubectl apply -f`. In `reports.yaml`, a node has 4 CPUs (some already used): ask for `cpu: 500m`.", "`kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml`, wait a little, then `kubectl top pods` and `kubectl top nodes`."],
+    solution: ["kubectl get pods", { run: w => `kubectl describe pod ${(podsOf(cl(w), "default", { app: "thumbnailer" })[0] || { metadata: { name: "thumbnailer" } }).metadata.name}` }, { run: w => `kubectl describe pod ${(podsOf(cl(w), "default", { app: "reports" })[0] || { metadata: { name: "reports" } }).metadata.name}` }, "nano ~/catshop/k8s/thumbnailer.yaml", { edit: KDIR + "/thumbnailer.yaml", text: THUMB.replace("memory: 64Mi\n            limits:\n              memory: 64Mi", "memory: 192Mi\n            limits:\n              memory: 256Mi") }, "kubectl apply -f ~/catshop/k8s/thumbnailer.yaml", "nano ~/catshop/k8s/reports.yaml", { edit: KDIR + "/reports.yaml", text: REPORTS.replace('cpu: "6"', "cpu: 500m") }, "kubectl apply -f ~/catshop/k8s/reports.yaml", "sleep 30", "kubectl get pods", "kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml", "sleep 10", "kubectl top pods", "kubectl top nodes", { answer: "SIGKILL" }]
+  });
+
+  /* ================= A Service with no endpoints ================= */
+  const API = "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: backend\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api\n  namespace: backend\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: catshop-api\n  template:\n    metadata:\n      labels:\n        app: catshop-api\n        tier: backend\n    spec:\n      containers:\n        - name: api\n          image: catshop:1.1\n          ports:\n            - containerPort: 3000\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: api\n  namespace: backend\nspec:\n  selector:\n    app: api\n  ports:\n    - port: 80\n      targetPort: 8080\n";
+  const FRONT = "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: web\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: frontend\n  namespace: web\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: frontend\n  template:\n    metadata:\n      labels:\n        app: frontend\n    spec:\n      containers:\n        - name: frontend\n          image: catshop:1.1\n          env:\n            - name: API_URL\n              value: http://api.backend.svc.cluster.local\n";
+  const API_SVC_FIXED = API.slice(API.lastIndexOf("---\n") + 4).replace("app: api\n", "app: catshop-api\n").replace("targetPort: 8080", "targetPort: 3000");
+  after("s8-resources", {
+    id: "s8-svcdebug", stage: 8, icon: "🔍", title: "A Service with no endpoints", xp: 130,
+    story: "The team split CatShop into namespaces: the `frontend` lives in `web`, the `api` in `backend`. The frontend can't reach the API: every call fails. The pods are all Running and Ready, so the problem is in between. Follow the path a request takes and fix every broken link.",
+    why: "\"Pods are fine but the Service doesn't work\" is the most common Kubernetes networking ticket. Services find pods by labels, not names; they forward to a targetPort that must match the container; and names resolve across namespaces with `service.namespace`.",
+    setup(w) {
+      const c = E.kind(w);
+      if (!K.get(c, "Namespace", "", "backend")) { write(w, KDIR + "/api.yaml", API); write(w, KDIR + "/frontend.yaml", FRONT); apply(w, API); apply(w, FRONT); }
+      return "The manifests are in `~/catshop/k8s/api.yaml` and `frontend.yaml`. Remember `-n backend` / `-n web`.";
+    },
+    tasks: [
+      { id: "noep", text: "Show that the `api` Service has no endpoints", check: (w, H) => H.out(/kubectl\s+(get\s+(endpoints|ep|endpointslices)|describe\s+(svc|service))\b.*backend|kubectl\s+-n\s+backend\s+(get\s+(endpoints|ep)|describe\s+svc)/, /<none>|Endpoints:\s*$/m) },
+      { id: "selector", text: "Fix the Service's selector so it picks the api pods", check: w => { const c = cl(w), s = c && K.get(c, "Service", "backend", "api"); if (!s) return false; const ps = podsOf(c, "backend", s.spec.selector || { none: "x" }); const ep = K.get(c, "Endpoints", "backend", "api"); return ps.length > 0 && ps.every(p => (p.metadata.labels || {}).tier === "backend") && !!(ep && ep.subsets && ep.subsets[0] && ep.subsets[0].addresses.length); } },
+      { id: "port", text: "Fix the port: send traffic to the port the app actually listens on", check: w => { const c = cl(w), s = c && K.get(c, "Service", "backend", "api"); return !!s && s.spec.ports.some(p => Number(p.targetPort) === 3000); } },
+      { id: "dns", text: "From the frontend pod in `web`, reach the API by its DNS name", check: (w, H) => H.logs().some(l => /kubectl\s+exec\b/.test(l.cmd) && /\bweb\b/.test(l.cmd) && /api\.backend/.test(l.cmd) && /"status":"ok"|<!doctype|CatShop/i.test(l.out)) }
+    ],
+    quiz: { q: "What is the full DNS name of the Service `api` in the namespace `backend`?", a: /^api\.backend\.svc\.cluster\.local\.?$/i, why: "service.namespace.svc.cluster.local. Inside the same namespace `api` is enough; from another namespace use `api.backend` (or the full name)." },
+    hints: ["`kubectl get endpoints api -n backend` shows `<none>`: no pod matches the selector. Compare `kubectl get svc api -n backend -o yaml` (selector) with `kubectl get pods -n backend --show-labels`.", "In `~/catshop/k8s/api.yaml`, set the Service's selector to `app: catshop-api` and its `targetPort` to `3000` (the containerPort), then `kubectl apply -f ~/catshop/k8s/api.yaml`.", "Test like the frontend would: `kubectl exec -n web deploy/frontend -- wget -qO- http://api.backend/health`."],
+    solution: ["kubectl get pods -n backend --show-labels", "kubectl get svc api -n backend -o yaml", "kubectl get endpoints api -n backend", "kubectl exec -n web deploy/frontend -- wget -qO- http://api.backend/health", "nano ~/catshop/k8s/api.yaml", { edit: KDIR + "/api.yaml", text: API.slice(0, API.lastIndexOf("---\n") + 4) + API_SVC_FIXED }, "kubectl apply -f ~/catshop/k8s/api.yaml", "sleep 4", "kubectl get endpoints api -n backend", "kubectl exec -n web deploy/frontend -- wget -qO- http://api.backend/health", { answer: "api.backend.svc.cluster.local" }]
+  });
+
+  /* ================= Autoscaling under load ================= */
+  const LOADGEN = "kubectl run load-generator --image=busybox:1.36 --restart=Never -- /bin/sh -c \"while sleep 0.01; do wget -q -O- http://catshop; done\"";
+  const hpaOf = w => { const c = cl(w); return c && K.get(c, "HorizontalPodAutoscaler", "default", "catshop"); };
+  after("s8-svcdebug", {
+    id: "s8-hpa", stage: 8, icon: "📈", title: "Autoscaling under load", xp: 150,
+    story: "A TV advert for CatShop airs tonight. Instead of guessing how many pods you need, let Kubernetes add pods when CPU gets busy and remove them when it calms down. Set up a HorizontalPodAutoscaler, prove it scales out under load, and prove it scales back in afterwards.",
+    why: "Traffic is never flat. The HPA watches average CPU (as a percentage of each pod's **request**) and changes the replica count to hit a target. It needs metrics-server and CPU requests to work, two things people forget all the time.",
+    setup(w) {
+      const c = E.kind(w); const d = K.get(c, "Deployment", "default", "catshop");
+      if (d && !w.flags.hpaSetup) { d.spec.replicas = 2; const ct = d.spec.template.spec.containers[0]; if (ct.resources && ct.resources.requests) delete ct.resources.requests.cpu; w.flags.hpaSetup = true; }
+      return "The `catshop` Deployment and Service are running. `kubectl get deploy,svc catshop` to start.";
+    },
+    tasks: [
+      { id: "metrics", text: "Install metrics-server so the cluster can measure CPU", check: w => !!(cl(w) || {}).metrics },
+      { id: "hpa", text: "Create an autoscaler for the catshop Deployment: target 50% CPU, between 2 and 8 replicas", check: w => { const h = hpaOf(w); return !!h && h.spec.scaleTargetRef.name === "catshop" && (h.spec.minReplicas ?? 1) === 2 && h.spec.maxReplicas === 8 && K.hpaTarget(h) === 50; } },
+      { id: "request", text: "Make the HPA able to measure: it shows `<unknown>` until the pods have a CPU request", check: w => { const h = hpaOf(w), c = cl(w), d = c && K.get(c, "Deployment", "default", "catshop"); return !!h && !!d && K.cpu((((d.spec.template.spec.containers[0].resources || {}).requests) || {}).cpu) > 0 && h.status && h.status.util != null; } },
+      { id: "out", text: "Generate load against the Service and watch the HPA scale out", check: w => { const h = hpaOf(w); return !!h && (h.status.peak || 0) >= 4; } },
+      { id: "in", text: "Stop the load and watch it scale back in (it waits 5 minutes first)", check: w => { const h = hpaOf(w), c = cl(w), d = c && K.get(c, "Deployment", "default", "catshop"); return !!h && (h.status.peak || 0) >= 4 && !!d && d.spec.replicas === 2 && !K.list(c, "Pod", "*").some(p => p.status.proc && p.status.proc.kind === "loadgen"); } }
+    ],
+    quiz: { q: "Why does the HPA wait about 5 minutes before removing pods?", a: /flap|stabili|spike|bounce|thrash|oscillat|back up|again/i, why: "Load is bursty. Scaling in at the first quiet moment would remove pods just before the next spike and add them back seconds later (flapping). The 5-minute stabilisation window keeps the highest recent recommendation." },
+    hints: ["`kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml`, then `kubectl autoscale deployment catshop --cpu-percent=50 --min=2 --max=8`. `kubectl get hpa` shows TARGETS.", "`<unknown>` plus `kubectl describe hpa catshop` saying \"missing request for cpu\": utilisation is measured against the request. `kubectl set resources deployment catshop --requests=cpu=200m` (or edit the YAML).", "The classic load generator: `kubectl run load-generator --image=busybox:1.36 --restart=Never -- /bin/sh -c \"while sleep 0.01; do wget -q -O- http://catshop; done\"`. Watch `kubectl get hpa` (sleep 60 between looks). Then `kubectl delete pod load-generator` and `timewarp +6m`."],
+    solution: ["kubectl get deploy,svc catshop", "kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml", "kubectl autoscale deployment catshop --cpu-percent=50 --min=2 --max=8", "sleep 20", "kubectl get hpa", "kubectl describe hpa catshop", "kubectl set resources deployment catshop --requests=cpu=200m,memory=64Mi", "sleep 40", "kubectl get hpa", LOADGEN, "sleep 60", "kubectl get hpa", "sleep 60", "kubectl get hpa", "kubectl get pods", "kubectl delete pod load-generator", "timewarp +7m", "kubectl get hpa", "kubectl get deploy catshop", { answer: "to avoid flapping when load spikes again" }]
+  });
+
+  /* ================= Data that survives (StatefulSet + PVC) ================= */
+  const CARTS = "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: carts\nspec:\n  replicas: 1\n  selector:\n    matchLabels:\n      app: carts\n  template:\n    metadata:\n      labels:\n        app: carts\n    spec:\n      containers:\n        - name: redis\n          image: redis:7-alpine\n          ports:\n            - containerPort: 6379\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: carts\nspec:\n  selector:\n    app: carts\n  ports:\n    - port: 6379\n";
+  const STS = "apiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: carts\nspec:\n  serviceName: carts\n  replicas: 1\n  selector:\n    matchLabels:\n      app: carts\n  template:\n    metadata:\n      labels:\n        app: carts\n    spec:\n      containers:\n        - name: redis\n          image: redis:7-alpine\n          ports:\n            - containerPort: 6379\n          volumeMounts:\n            - name: data\n              mountPath: /data\n  volumeClaimTemplates:\n    - metadata:\n        name: data\n      spec:\n        accessModes: [\"ReadWriteOnce\"]\n        resources:\n          requests:\n            storage: 1Gi\n";
+  const cartPod = w => (podsOf(cl(w), "default", { app: "carts" }).find(p => !/^carts-\d+$/.test(p.metadata.name)) || { metadata: { name: "carts" } }).metadata.name;
+  after("s8-hpa", {
+    id: "s8-storage", stage: 8, icon: "💾", title: "Data that survives", xp: 140,
+    story: "Customers complain that their shopping carts empty themselves. Carts live in Redis, running as a Deployment, and every time its pod is replaced (a deploy, a node drain, a crash) the carts are gone. Prove it, then move Redis to a StatefulSet with its own persistent volume, and prove the carts now survive.",
+    why: "A pod's filesystem disappears with the pod. Anything that must survive (databases, queues, uploads) needs a PersistentVolume. StatefulSets add stable pod names (carts-0) and a volume per pod that follows that name around.",
+    setup(w) {
+      const c = E.kind(w);
+      if (!K.get(c, "Deployment", "default", "carts") && !K.get(c, "StatefulSet", "default", "carts")) { write(w, KDIR + "/carts.yaml", CARTS); write(w, KDIR + "/carts-sts.yaml", "# Write a StatefulSet named carts here: same labels and image as the Deployment,\n# plus a volumeClaimTemplate (1Gi) mounted at /data (where Redis keeps its data).\n"); apply(w, CARTS); }
+      return "Carts are stored in Redis: `kubectl exec deploy/carts -- redis-cli keys '*'`.";
+    },
+    tasks: [
+      { id: "lost", text: "Prove the problem: save a cart, delete the carts pod, and see the cart is gone", check: (w, H) => { const L = H.logs(); const del = L.find(l => /kubectl\s+delete\s+(pod|po)\b/.test(l.cmd) && /carts-/.test(l.cmd) && !/carts-\d+\b/.test(l.cmd)); return !!del && L.some(l => l.seq > del.seq && /kubectl\s+exec\b.*redis-cli/.test(l.cmd) && /\(nil\)|\(empty array\)|\(integer\) 0/.test(l.out)); } },
+      { id: "sts", text: "Create a StatefulSet `carts` with its own 1Gi volume mounted at `/data`", check: w => { const c = cl(w), s = c && K.get(c, "StatefulSet", "default", "carts"); if (!s) return false; const vct = (s.spec.volumeClaimTemplates || [])[0]; const m = (s.spec.template.spec.containers[0].volumeMounts || []).find(v => v.mountPath === "/data"); const pvc = vct && K.get(c, "PersistentVolumeClaim", "default", `${vct.metadata.name}-carts-0`); return !!vct && !!m && m.name === vct.metadata.name && !!pvc && pvc.status.phase === "Bound"; } },
+      { id: "kept", text: "Prove it now: save a cart, delete pod `carts-0`, and read the cart back from the new pod", check: (w, H) => { const L = H.logs(); const del = L.filter(l => /kubectl\s+delete\s+(pod|po)\s+carts-0\b/.test(l.cmd)).pop(); return !!del && L.some(l => l.seq > del.seq && /kubectl\s+exec\b.*carts-0.*redis-cli\s+get\b/.test(l.cmd) && /^"/m.test(l.out)); } },
+      { id: "cleanup", text: "Remove the old Deployment so only the StatefulSet serves carts", check: w => { const c = cl(w); return !!c && !K.get(c, "Deployment", "default", "carts") && !!K.get(c, "StatefulSet", "default", "carts"); } }
+    ],
+    quiz: { q: "When pod carts-0 of a StatefulSet is deleted, what is its replacement called?", a: /^carts-0$/i, why: "StatefulSet pods have stable identities: the replacement is carts-0 again, and it reattaches the same PersistentVolumeClaim (data-carts-0), so the data is still there." },
+    hints: ["`kubectl exec deploy/carts -- redis-cli set cart:9 '1x feather-wand'`, then `kubectl get pods` and `kubectl delete pod <the carts pod>`. Ask again with `redis-cli get cart:9`: (nil).", "Write the StatefulSet in `~/catshop/k8s/carts-sts.yaml`: like the Deployment, plus `serviceName: carts`, a `volumeMounts` entry (`name: data`, `mountPath: /data`) and `volumeClaimTemplates` asking for `storage: 1Gi`. Apply it, then `kubectl get sts,pvc`.", "`kubectl exec carts-0 -- redis-cli set cart:1042 '2x yarn-ball'`, `kubectl delete pod carts-0`, wait for it to come back (`kubectl get pods`), then `kubectl exec carts-0 -- redis-cli get cart:1042`. Finally `kubectl delete deployment carts`."],
+    solution: ["kubectl get pods -l app=carts", "kubectl exec deploy/carts -- redis-cli set cart:9 '1x feather-wand'", "kubectl exec deploy/carts -- redis-cli get cart:9", { run: w => `kubectl delete pod ${cartPod(w)}` }, "sleep 10", "kubectl exec deploy/carts -- redis-cli get cart:9", "nano ~/catshop/k8s/carts-sts.yaml", { edit: KDIR + "/carts-sts.yaml", text: STS }, "kubectl apply -f ~/catshop/k8s/carts-sts.yaml", "sleep 10", "kubectl get sts,pvc", "kubectl delete deployment carts", "kubectl exec carts-0 -- redis-cli set cart:1042 '2x yarn-ball'", "kubectl delete pod carts-0", "sleep 10", "kubectl get pods", "kubectl exec carts-0 -- redis-cli get cart:1042", { answer: "carts-0" }]
   });
 }
 
