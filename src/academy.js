@@ -203,7 +203,7 @@ const Academy = {
       h("div", { class: "ac-done-btns" }, nx ? h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.open(nx.id) }, "Next mission →") : h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.leave() }, "All missions"),
         h("button", { class: "ac-btn small", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again"),
         N ? h("button", { class: "ac-btn small", type: "button", onclick: () => this.setTab("notes") }, "📒 Notes") : null))); }
-    body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "📋 Mission brief"), h("p", {}, m.story),
+    body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "📋 Mission brief"), h("p", { html: this.md(m.story) }),
         h("details", { class: "ac-why" }, h("summary", {}, "💡 Why this matters"), h("p", {}, m.why))),
       h("h2", { class: "ac-h2" }, "Your tasks", h("span", {}, `${nDone} of ${m.tasks.length} done`)),
       this.tasksEl = h("ol", { class: "ac-tasks" }));
@@ -327,7 +327,7 @@ const Academy = {
       this.askEl.hidden = true; this.solEl.hidden = false; this.solBtn.textContent = "Hide solution"; this.solEl.innerHTML = "";
       this.solEl.append(h("p", { class: "ac-sol-tip" }, "Click a step to type it into the terminal. Editor steps open the editor with the file filled in."),
         h("ol", { class: "ac-steps" }, m.solution.map((s, i) => {
-          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
+          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.run ? s.run(this.w) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
           return h("li", {}, h("button", { class: "ac-step mono", type: "button", onclick: () => this.useStep(s) }, label));
         })),
         h("div", { class: "ac-sol-actions" }, h("button", { class: "ac-btn small", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
@@ -340,6 +340,7 @@ const Academy = {
   renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-xp"); if (t && !this.prog.done[m.id]) t.textContent = `${this.missionXp(m)} XP`; },
   useStep(s) {
     if (typeof s === "string") { this.setInput(s); this.input.focus(); return; }
+    if (s.run) { this.setInput(s.run(this.w)); this.input.focus(); return; }
     if (s.edit) {
       // if the step before was "sudo nano <file>", edit as root, like the real flow
       const sol = Sim.mission(this.cur).solution, prev = sol[sol.indexOf(s) - 1];
@@ -512,6 +513,7 @@ const Academy = {
       if (!r.ok) { status.textContent = r.err; status.className = "ac-ed-status bad"; Sfx.play("bad"); return; }
       status.textContent = `Saved ${new Date().toLocaleTimeString()}`; status.className = "ac-ed-status ok"; Sfx.play("pop");
       this.print([`\x1b[2m[editor] saved ${path}\x1b[0m`]);
+      if (w.say && w.say.length) { this.print(w.say.splice(0)); }
       if (andClose) close(); else this.after();
     };
     const close = () => { w.editor = null; closeOverlay(); this.after(); };

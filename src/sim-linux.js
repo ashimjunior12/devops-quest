@@ -47,7 +47,9 @@ Object.assign(Sim.cmds, {
         if (!FS.can(x.h, x.user, p, 4)) { x.error(`ls: cannot open directory '${t}': Permission denied`); return 2; }
         let names = FS.ls(x.h, p); if (!f.a && !f.A) names = names.filter(s => !s.startsWith("."));
         if (f.a) names = [".", "..", ...names];
-        if (f.t) names.reverse();
+        if (f.t) { const mt = nm => { const q = x.h.fs[Sim.norm(p + "/" + nm)]; return (q && q.mt) || 0; }; names.sort((u, v) => mt(v) - mt(u) || u.localeCompare(v)); if (f.r) names.reverse(); }
+        else if (f.S) { names.sort((u, v) => FS.size(x.h, Sim.norm(p + "/" + v)) - FS.size(x.h, Sim.norm(p + "/" + u))); if (f.r) names.reverse(); }
+        else if (f.r) names.reverse();
         if (multi) x.print(t + ":");
         if (f.l) { x.print(`total ${Math.max(4, names.length * 4)}`); names.forEach(nm => x.print(lsLong(x, nm === "." ? p : nm === ".." ? Sim.dirname(p) : p + "/" + nm, nm, f.h))); }
         else if (names.length) x.print(f[1] ? names.map(nm => colorName(x.h, Sim.norm(p + "/" + nm), nm)).join("\n") : names.map(nm => colorName(x.h, Sim.norm(p + "/" + nm), nm)).join("  "));
@@ -331,7 +333,7 @@ Sim.applyMode = (m, mode) => {
 function lsLong(x, p, name, human) {
   const n = FS.get(x.h, p, false) || { t: "d", m: 0o755, o: "root", g: "root" };
   const sz = n.t === "d" ? 4096 : n.t === "l" ? n.to.length : n.sz ?? (n.c || "").length;
-  return `${Sim.modeStr(n)} 1 ${pad(n.o, 6)}${pad(n.g, 6)}${String(human ? Sim.human(sz) : sz).padStart(6)} Dec  2 09:00 ${colorName(x.h, p, name)}${n.t === "l" ? " -> " + n.to : ""}`;
+  return `${Sim.modeStr(n)} 1 ${pad(n.o, 6)}${pad(n.g, 6)}${String(human ? Sim.human(sz) : sz).padStart(6)} ${Sim.lsDate ? Sim.lsDate(n.mt || 1796202000000) : "Dec  2 09:00"} ${colorName(x.h, p, name)}${n.t === "l" ? " -> " + n.to : ""}`;
 }
 // /etc/passwd and /etc/group are generated from host.users
 Sim.vfiles["/etc/passwd"] = (w, h) => Object.entries(h.users).map(([n, u]) => `${n}:x:${u.uid}:${u.uid}::${u.home}:${u.shell}`).join("\n") + "\n";

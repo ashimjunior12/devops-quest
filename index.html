@@ -1858,7 +1858,7 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-03 23:15</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-03 23:51</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -2193,7 +2193,7 @@ Sim.fx = (w, e) => { w.fx.push({ ...e, t: w.tick, id: ++w.seq }); if (w.fx.lengt
 
 /* ---------- missions ---------- */
 // A mission: { id, stage, title, story, why, setup(w), tasks:[{ id, text, check(w, H) }], hints, solution:[steps], quiz:{ q, a:RegExp } }
-// Solution steps: "a shell command" | { edit: path, text, host? } | { answer } | { tick: n } | { approve: true }
+// Solution steps: "a shell command" | { run: w => "a command worked out now" } | { edit: path, text, host? } | { answer } | { tick: n } | { approve: true }
 Sim.quizOk = (w, m, ans) => { ans = String(ans).trim(); return m.quiz.check ? !!m.quiz.check(w, ans) : m.quiz.a.test(ans); };
 Sim.mission = id => Sim.missions.find(m => m.id === id);
 Sim.startMission = (w, id) => {
@@ -2235,6 +2235,7 @@ Sim.evaluate = (w, m) => {
 // Run a mission's solution steps (used by tests and by "show solution → run it for me" in the UI).
 Sim.runStep = (w, s) => {
   if (typeof s === "string") return Sim.exec(w, s);
+  if (s.run) return Sim.exec(w, s.run(w));
   if (s.edit) { const r = Sim.writeFileAs(w, s.host, s.edit, s.text); w.editor = null; return { out: r.ok ? [] : [r.err], err: !r.ok }; }
   if (s.answer != null) return Sim.exec(w, "submit " + (typeof s.answer === "function" ? s.answer(w) : s.answer));
   if (s.tick) { Sim.tick(w, s.tick); return { out: [] }; }
@@ -2647,10 +2648,12 @@ Sim.tokenize = line => {
     if (c === "'" || c === '"') { const j = Sim.closeQuote(line, i); cur = (cur || "") + line.slice(i, j + 1); i = j + 1; continue; }
     if (c === "\\" && i + 1 < line.length) { cur = (cur || "") + line.slice(i, i + 2); i += 2; continue; }
     if (c === "$" && line[i + 1] === "(") { let d = 0, j = i + 1; for (; j < line.length; j++) { if (line[j] === "(") d++; else if (line[j] === ")" && --d === 0) break; else if (line[j] === "'" || line[j] === '"') j = Sim.closeQuote(line, j); } cur = (cur || "") + line.slice(i, j + 1); i = j + 1; continue; }
-    if (c === "#" && cur === null) break;
+    if (c === "#" && cur === null) { while (i < line.length && line[i] !== "\n") i++; continue; }
+    if (c === "\n") { push(); toks.push({ op: ";", nl: true }); i++; continue; }
     if (/\s/.test(c)) { push(); i++; continue; }
     const two = line.slice(i, i + 2), four = line.slice(i, i + 4);
     if (four === "2>&1") { push(); toks.push({ op: "2>&1" }); i += 4; continue; }
+    if (four === "1>&2" || line.slice(i, i + 3) === ">&2") { push(); toks.push({ op: ">&2" }); i += four === "1>&2" ? 4 : 3; continue; }
     if (two === "&&" || two === "||" || two === ">>" || two === "&>" || (two === "2>" && cur === null)) {
       push(); if (two === "2>" && line[i + 2] === ">") { toks.push({ op: "2>>" }); i += 3; } else { toks.push({ op: two }); i += 2; } continue;
     }
@@ -2678,17 +2681,45 @@ Sim.parseLine = line => {
       if (t.op === ";" || t.op === "&") { p++; op = ";"; continue; }
       if (t.op === "&&" || t.op === "||") { if (!items.length) err(`bash: syntax error near unexpected token \`${t.op}'`); p++; op = t.op; continue; }
       if (isW(t, "for")) { items.push({ op: op || ";", loop: forLoop() }); op = null; continue; }
-      if (isW(t, "while") || isW(t, "until")) err("bash: while/until loops would run forever in the simulator. Use: for i in $(seq 1 10); do ...; done");
-      if (isW(t, "if")) err("bash: if-statements aren't supported in this simulator's shell. Use && and || instead.");
-      items.push({ op: op || ";", pipeline: pipeline(stops) }); op = null;
+      if (isW(t, "while") || isW(t, "until")) { items.push({ op: op || ";", wloop: whileLoop() }); op = null; continue; }
+      if (isW(t, "if")) { items.push({ op: op || ";", cond: ifStmt() }); op = null; continue; }
+      if (t.w && /^[A-Za-z_][\w-]*\(\)$/.test(t.w) || isW(t, "function")) { items.push({ op: op || ";", fn: funcDef() }); op = null; continue; }
+      let neg = false; if (isW(t, "!")) { neg = true; p++; }
+      items.push({ op: op || ";", pipeline: pipeline(stops), neg }); op = null;
     }
     return items;
+  };
+  const skipSemis = () => { while (toks[p] && toks[p].op === ";") p++; };
+  const expect = (word, msg) => { skipSemis(); if (!isW(toks[p], word)) err(msg || `bash: syntax error: expected \`${word}'`); p++; };
+  const ifStmt = () => {
+    p++; const clauses = []; let otherwise = null;
+    for (;;) {
+      const cond = list(["then"]); expect("then", "bash: syntax error: expected `then'");
+      const body = list(["elif", "else", "fi"]); clauses.push({ cond, body });
+      if (isW(toks[p], "elif")) { p++; continue; }
+      if (isW(toks[p], "else")) { p++; otherwise = list(["fi"]); }
+      expect("fi", "bash: syntax error: unexpected end of file (missing `fi')"); break;
+    }
+    return { clauses, otherwise };
+  };
+  const whileLoop = () => {
+    const until = toks[p].w === "until"; p++;
+    const cond = list(["do"]); expect("do", "bash: syntax error: expected `do'");
+    const body = list(["done"]); expect("done", "bash: syntax error: unexpected end of file (missing `done')");
+    let from = null; if (toks[p] && toks[p].op === "<" && toks[p + 1] && toks[p + 1].w !== undefined) { from = toks[p + 1].w; p += 2; }
+    return { cond, body, until, from };
+  };
+  const funcDef = () => {
+    let name; if (isW(toks[p], "function")) { p++; name = toks[p++].w.replace(/\(\)$/, ""); if (isW(toks[p], "()")) p++; } else name = toks[p++].w.replace(/\(\)$/, "");
+    skipSemis(); if (!isW(toks[p], "{")) err("bash: syntax error near unexpected token: expected `{' after the function name"); p++;
+    const body = list(["}"]); expect("}", "bash: syntax error: unexpected end of file (missing `}')");
+    return { name, body };
   };
   const forLoop = () => {
     p++; const v = toks[p++]?.w; if (!v || !/^\w+$/.test(v)) err("bash: syntax error near `for'");
     const items = [];
     if (isW(toks[p], "in")) { p++; while (p < toks.length && toks[p].op !== ";" && !isW(toks[p], "do")) items.push(toks[p++].w); }
-    if (toks[p]?.op === ";") p++;
+    skipSemis();
     if (!isW(toks[p], "do")) err("bash: syntax error: expected `do'");
     p++;
     const body = list(["done"]);
@@ -2704,7 +2735,7 @@ Sim.parseLine = line => {
         const t = toks[p];
         if (t.w !== undefined) { if (stops.includes(t.w) && !words.length) break; words.push(t.w); p++; continue; }
         if ([">", ">>", "<", "2>", "2>>", "&>"].includes(t.op)) { const tgt = toks[p + 1]; if (!tgt || tgt.w === undefined) err(`bash: syntax error near unexpected token \`${tgt ? tgt.op : "newline"}'`); redirs.push({ op: t.op, to: tgt.w }); p += 2; continue; }
-        if (t.op === "2>&1") { redirs.push({ op: "2>&1" }); p++; continue; }
+        if (t.op === "2>&1" || t.op === ">&2") { redirs.push({ op: t.op }); p++; continue; }
         break;
       }
       if (!words.length && !redirs.length) err(`bash: syntax error near unexpected token \`${toks[p]?.op || toks[p]?.w || "newline"}'`);
@@ -2721,12 +2752,18 @@ Sim.expandWord = (x, raw, split = true) => {
   // returns an array of words (unquoted $VAR and $(...) results are split on whitespace; globs expand)
   const out = []; let cur = "", had = false, glob = false;
   const env = x.f.env;
-  const getVar = n => n === "?" ? String(x.f.last ?? 0) : n === "HOSTNAME" ? x.h.name : n === "PWD" ? x.f.cwd : n === "RANDOM" ? String(Sim.int(x.w, 0, 32767)) : env[n] ?? "";
+  const getVar = n => {
+    if (n === "?") return String(x.f.last ?? 0); if (n === "HOSTNAME") return x.h.name; if (n === "PWD") return x.f.cwd; if (n === "RANDOM") return String(Sim.int(x.w, 0, 32767)); if (n === "$") return String(4000 + (x.h.pid % 1000));
+    if (n === "#") return env["#"] ?? "0"; if (n === "@" || n === "*") return env["@"] ?? "";
+    if (!(n in env) && x.f.opts && x.f.opts.u && !/^\d+$/.test(n) || (x.f.opts && x.f.opts.u && /^[1-9]$/.test(n) && !(n in env))) throw new Error(`bash: ${n}: unbound variable`);
+    return env[n] ?? "";
+  };
   const subst = cmd => { const r = Sim.runCapture(x, cmd); return r.replace(/\n+$/, ""); };
   const dollar = (s, i, quoted) => {
+    if (s[i + 1] === "(" && s[i + 2] === "(") { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === "(") d++; else if (s[j] === ")" && --d === 0) break; } return [String(Sim.arith(x, s.slice(i + 3, j - 1))), j + 1]; }
     if (s[i + 1] === "(") { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === "(") d++; else if (s[j] === ")" && --d === 0) break; } return [subst(s.slice(i + 2, j)), j + 1]; }
     if (s[i + 1] === "{") { const j = s.indexOf("}", i); const inner = s.slice(i + 2, j); const m = inner.match(/^(\w+)(:-(.*))?$/); const v = m ? getVar(m[1]) || (m[3] ?? "") : ""; return [v, j + 1]; }
-    const m = s.slice(i + 1).match(/^(\w+|\?)/); if (!m) return ["$", i + 1];
+    const m = s.slice(i + 1).match(/^(\d|\w+|[?#@*$])/); if (!m) return ["$", i + 1];
     return [getVar(m[1]), i + 1 + m[1].length];
   };
   let i = 0; const s = raw;
@@ -2782,44 +2819,79 @@ Sim.runCapture = (x, line) => {
   try { Sim.runList(sub, Sim.parseLine(line)); } catch (e) { return ""; }
   return Sim.joinOut(sub.outBuf);
 };
+// a bash arithmetic expression: variables and numbers with + - * / % and comparisons
+Sim.arith = (x, expr) => {
+  const env = x.f.env;
+  const e = expr.replace(/\$?\{?([A-Za-z_]\w*)\}?/g, (m, n) => String(parseInt(env[n], 10) || 0)).replace(/\$(\d)/g, (m, n) => String(parseInt(env[n], 10) || 0));
+  if (!/^[\d\s+\-*/%()<>=!&|]*$/.test(e)) throw new Error(`bash: ${expr}: syntax error in expression`);
+  try { const v = Function(`"use strict"; return (${e.replace(/\//g, "/") || 0});`)(); return typeof v === "boolean" ? (v ? 1 : 0) : Math.trunc(v); } catch (er) { throw new Error(`bash: ${expr}: syntax error in expression`); }
+};
+Sim.LOOP_CAP = 500;
 Sim.runList = (x, list) => {
   let code = x.f.last ?? 0;
-  for (const it of list) {
+  for (let k = 0; k < list.length; k++) {
+    const it = list[k];
     if (x.w.pending) break;
     if (it.op === "&&" && code !== 0) continue;
     if (it.op === "||" && code === 0) continue;
+    const guarded = x.inCond || it.op === "&&" || it.op === "||" || (list[k + 1] && (list[k + 1].op === "&&" || list[k + 1].op === "||")) || it.neg;
     if (it.loop) {
       const items = it.loop.items.flatMap(raw => Sim.expandWord(x, raw));
-      for (const v of items.slice(0, 50)) { x.f.env[it.loop.v] = v; code = Sim.runList(x, it.loop.body); }
-      continue;
+      code = 0;
+      try { for (const v of items.slice(0, Sim.LOOP_CAP)) { x.f.env[it.loop.v] = v; try { code = Sim.runList(x, it.loop.body); } catch (e) { if (e && e.loopCont) continue; throw e; } } } catch (e) { if (!(e && e.loopBreak)) throw e; }
+    } else if (it.wloop) {
+      const L = it.wloop; code = 0; let n = 0; const saved = x.f.rd;
+      if (L.from) { const pth = Sim.resolvePath(x.f, Sim.expandWord(x, L.from)[0] || ""); const c = FS.read(x.h, pth); if (c == null) { x.error(`bash: ${L.from}: No such file or directory`); code = 1; x.f.last = code; continue; } x.f.rd = { s: c }; }
+      try {
+        for (;;) {
+          if (++n > Sim.LOOP_CAP) { x.error(C.yellow(`[sim] stopped this loop after ${Sim.LOOP_CAP} rounds so it can't run forever`)); break; }
+          const c0 = x.inCond; x.inCond = true; const cc = Sim.runList(x, L.cond); x.inCond = c0;
+          if (L.until ? cc === 0 : cc !== 0) break;
+          try { code = Sim.runList(x, L.body); } catch (e) { if (e && e.loopCont) continue; throw e; }
+          if (x.w.pending) break;
+        }
+      } catch (e) { if (!(e && e.loopBreak)) throw e; }
+      x.f.rd = saved;
+    } else if (it.cond) {
+      code = 0; let ran = false;
+      for (const cl of it.cond.clauses) { const c0 = x.inCond; x.inCond = true; const cc = Sim.runList(x, cl.cond); x.inCond = c0; if (cc === 0) { code = Sim.runList(x, cl.body); ran = true; break; } }
+      if (!ran && it.cond.otherwise) code = Sim.runList(x, it.cond.otherwise);
+    } else if (it.fn) {
+      x.f.funcs = { ...(x.f.funcs || {}), [it.fn.name]: it.fn.body }; code = 0;
+    } else {
+      if (x.f.opts && x.f.opts.x && x.f.script) x.error("+ " + it.pipeline.map(c => c.words.join(" ")).join(" | "));
+      code = Sim.runPipeline(x, it.pipeline);
+      if (it.neg) code = code === 0 ? 1 : 0;
     }
-    code = Sim.runPipeline(x, it.pipeline);
     x.f.last = code;
+    if (code !== 0 && x.f.script && x.f.opts && x.f.opts.e && !guarded) { const e = new Error("set -e"); e.scriptExit = code; throw e; }
   }
   return code;
 };
 Sim.runPipeline = (x, cmds) => {
-  let stdin = x.stdin, code = 0;
+  let stdin = x.stdin, code = 0, failed = 0;
   for (let k = 0; k < cmds.length; k++) {
     const last = k === cmds.length - 1;
     const sub = Sim.ctx(x.w, x.f, { user: x.user, stdin });
-    code = Sim.runSimple(sub, cmds[k]);
+    try { code = Sim.runSimple(sub, cmds[k]); }
+    catch (e) { if (last && sub.outBuf.length) x.outBuf.push(sub.outBuf.join("\n")); x.errBuf.push(...sub.errBuf); throw e; }
     if (sub.slowLines) x.slowLines = true; if (sub.clear) x.clear = true;
+    if (code !== 0) failed = code;
     const raw = sub.outBuf.join("\n"), out = Sim.joinOut(sub.outBuf); const err = sub.errBuf.join("\n");
     if (last) { if (raw) x.outBuf.push(raw); if (err) x.errBuf.push(err); }
     else { if (err) x.errBuf.push(err); stdin = out ? out + "\n" : ""; }
   }
-  return code;
+  return x.f.opts && x.f.opts.pipefail && cmds.length > 1 && failed ? failed : code;
 };
 Sim.runSimple = (x, cmd) => {
   // expand words; handle VAR=value prefixes; apply redirects around the command
   let words = [];
-  try { for (const raw of cmd.words) words.push(...Sim.expandWord(x, raw)); } catch (e) { x.error("bash: bad substitution"); return 1; }
+  try { for (const raw of cmd.words) words.push(...Sim.expandWord(x, raw)); } catch (e) { if (e && (e.scriptExit != null || e.loopBreak || e.loopCont || e.fnReturn)) throw e; x.error(/^bash: /.test(e.message) ? e.message : "bash: bad substitution"); if (x.f.script && /unbound variable/.test(e.message)) { const er = new Error("unbound"); er.scriptExit = 1; throw er; } return 1; }
   const assigns = {};
   while (words.length && /^[A-Za-z_]\w*=/.test(words[0])) { const i = words[0].indexOf("="); assigns[words[0].slice(0, i)] = words[0].slice(i + 1); words.shift(); }
   if (!words.length) { Object.assign(x.f.env, assigns); return 0; }
   const f0 = x.f; if (Object.keys(assigns).length) x.f = { ...x.f, env: { ...x.f.env, ...assigns } };
-  let outTo = null, errTo = null, merge = false;
+  let outTo = null, errTo = null, merge = false, toErr = false;
   for (const r of cmd.redirs) {
     const tgt = Sim.expandWord(x, r.to || "")[0];
     if (r.op === "<") { const p = Sim.resolvePath(x.f, tgt); const c = FS.read(x.h, p); if (c == null) { x.error(`bash: ${tgt}: No such file or directory`); return 1; } if (!FS.can(x.h, x.user, p, 4)) { x.error(`bash: ${tgt}: Permission denied`); return 1; } x.stdin = c; }
@@ -2827,9 +2899,10 @@ Sim.runSimple = (x, cmd) => {
     else if (r.op === "&>") { outTo = { p: tgt, app: false }; merge = true; }
     else if (r.op === "2>" || r.op === "2>>") errTo = { p: tgt, app: r.op === "2>>" };
     else if (r.op === "2>&1") merge = true;
+    else if (r.op === ">&2") toErr = true;
   }
-  const code = Sim.runCommand(x, words);
-  x.f = f0;
+  let code;
+  try { code = Sim.runCommand(x, words); } finally { x.f = f0; if (toErr) { x.errBuf.push(...x.outBuf); x.outBuf = []; } }
   if (merge) { x.outBuf.push(...x.errBuf); x.errBuf = []; }
   const write = (t, lines) => {
     if (t.p === "/dev/null") return true;
@@ -2850,6 +2923,12 @@ Sim.cmdAlias = { vi: "vim", nano: "vim", code: "vim", netstat: "ss", "apt-get": 
 Sim.needPkg = { nginx: "nginx", caddy: "caddy", docker: "docker", node: "nodejs", npm: "nodejs", psql: "postgresql-client", pg_dump: "postgresql-client", terraform: "terraform", kubectl: "kubectl", kind: "kind", helm: "helm", "ansible-playbook": "ansible", ansible: "ansible", aws: "awscli", gh: "gh", trivy: "trivy", jq: "jq", dig: "dnsutils", host: "dnsutils", tree: "tree", htop: "htop", argocd: "argocd", logcli: "logcli", amtool: "amtool", promtool: "promtool", git: "git", fail2ban: "fail2ban" };
 Sim.runCommand = (x, words) => {
   let [name, ...args] = words;
+  if (x.f.funcs && x.f.funcs[name]) {
+    const saved = {}; const keys = ["#", "@", ...args.map((_, i) => String(i + 1))]; keys.forEach(k => (saved[k] = x.f.env[k]));
+    args.forEach((v, i) => (x.f.env[i + 1] = v)); x.f.env["#"] = String(args.length); x.f.env["@"] = args.join(" ");
+    let code = 0; try { code = Sim.runList(x, x.f.funcs[name]); } catch (e) { if (e && e.fnReturn) code = e.code; else throw e; }
+    keys.forEach(k => { if (saved[k] === undefined) delete x.f.env[k]; else x.f.env[k] = saved[k]; }); return code;
+  }
   // scripts: ./deploy.sh, /opt/x.sh, bash file.sh
   if (name.includes("/")) return Sim.runScript(x, name, args, true);
   if ((name === "bash" || name === "sh") && args[0] && !args[0].startsWith("-")) return Sim.runScript(x, args[0], args.slice(1), false);
@@ -2874,14 +2953,16 @@ Sim.runScript = (x, path, args, needExec) => {
   if (n.t === "d") { x.error(`bash: ${path}: Is a directory`); return 126; }
   if (needExec && !FS.can(x.h, x.user, p, 1)) { x.error(`bash: ${path}: Permission denied`); return 126; }
   if (!FS.can(x.h, x.user, p, 4)) { x.error(`bash: ${path}: Permission denied`); return 126; }
-  const f = { ...x.f, env: { ...x.f.env } }; args.forEach((a, i) => (f.env[i + 1] = a));
-  const sub = Sim.ctx(x.w, f, { user: x.user }); let code = 0;
-  for (const line of n.c.split("\n")) {
-    if (!line.trim() || /^\s*#/.test(line) || /^set -/.test(line.trim())) continue;
-    try { code = Sim.runList(sub, Sim.parseLine(line)); } catch (e) { sub.error(String(e.message)); code = 2; }
-    if (code !== 0 && /set -e/.test(n.c)) break;
-  }
+  if (/\r\n/.test(n.c)) { x.error(`bash: ${path}: /bin/bash^M: bad interpreter: No such file or directory`); return 126; }
+  const f = { ...x.f, env: { ...x.f.env }, opts: {}, script: path, funcs: {} };
+  for (let i = 1; i <= 9; i++) delete f.env[i];
+  args.forEach((a, i) => (f.env[i + 1] = a)); f.env["#"] = String(args.length); f.env["@"] = args.join(" "); f.env["0"] = path;
+  const sub = Sim.ctx(x.w, f, { user: x.user, stdin: x.stdin }); let code = 0;
+  let list; try { list = Sim.parseLine(n.c); } catch (e) { x.error(`${path}: ${String(e.message).replace(/^bash: /, "")}`); return 2; }
+  try { code = Sim.runList(sub, list); }
+  catch (e) { if (e && e.scriptExit != null) code = e.scriptExit; else if (e && (e.loopBreak || e.loopCont)) code = 0; else if (e && e.fnReturn) code = e.code; else throw e; }
   x.outBuf.push(...sub.outBuf); x.errBuf.push(...sub.errBuf); if (sub.slowLines) x.slowLines = true;
+  if (sub.w.pending) { /* prompts inside scripts are not supported: drop them */ }
   return code;
 };
 
@@ -3110,7 +3191,9 @@ Object.assign(Sim.cmds, {
         if (!FS.can(x.h, x.user, p, 4)) { x.error(`ls: cannot open directory '${t}': Permission denied`); return 2; }
         let names = FS.ls(x.h, p); if (!f.a && !f.A) names = names.filter(s => !s.startsWith("."));
         if (f.a) names = [".", "..", ...names];
-        if (f.t) names.reverse();
+        if (f.t) { const mt = nm => { const q = x.h.fs[Sim.norm(p + "/" + nm)]; return (q && q.mt) || 0; }; names.sort((u, v) => mt(v) - mt(u) || u.localeCompare(v)); if (f.r) names.reverse(); }
+        else if (f.S) { names.sort((u, v) => FS.size(x.h, Sim.norm(p + "/" + v)) - FS.size(x.h, Sim.norm(p + "/" + u))); if (f.r) names.reverse(); }
+        else if (f.r) names.reverse();
         if (multi) x.print(t + ":");
         if (f.l) { x.print(`total ${Math.max(4, names.length * 4)}`); names.forEach(nm => x.print(lsLong(x, nm === "." ? p : nm === ".." ? Sim.dirname(p) : p + "/" + nm, nm, f.h))); }
         else if (names.length) x.print(f[1] ? names.map(nm => colorName(x.h, Sim.norm(p + "/" + nm), nm)).join("\n") : names.map(nm => colorName(x.h, Sim.norm(p + "/" + nm), nm)).join("  "));
@@ -3394,7 +3477,7 @@ Sim.applyMode = (m, mode) => {
 function lsLong(x, p, name, human) {
   const n = FS.get(x.h, p, false) || { t: "d", m: 0o755, o: "root", g: "root" };
   const sz = n.t === "d" ? 4096 : n.t === "l" ? n.to.length : n.sz ?? (n.c || "").length;
-  return `${Sim.modeStr(n)} 1 ${pad(n.o, 6)}${pad(n.g, 6)}${String(human ? Sim.human(sz) : sz).padStart(6)} Dec  2 09:00 ${colorName(x.h, p, name)}${n.t === "l" ? " -> " + n.to : ""}`;
+  return `${Sim.modeStr(n)} 1 ${pad(n.o, 6)}${pad(n.g, 6)}${String(human ? Sim.human(sz) : sz).padStart(6)} ${Sim.lsDate ? Sim.lsDate(n.mt || 1796202000000) : "Dec  2 09:00"} ${colorName(x.h, p, name)}${n.t === "l" ? " -> " + n.to : ""}`;
 }
 // /etc/passwd and /etc/group are generated from host.users
 Sim.vfiles["/etc/passwd"] = (w, h) => Object.entries(h.users).map(([n, u]) => `${n}:x:${u.uid}:${u.uid}::${u.home}:${u.shell}`).join("\n") + "\n";
@@ -7611,6 +7694,904 @@ Sim.cmds.certbot = (x, a) => {
   x.print("certbot [SUBCOMMAND] [options] [-d DOMAIN]\n\n  renew          Renew all previously obtained certificates that are near expiry\n  certificates   Display information about certificates you have"); return 0;
 };
 
+/* ===================== Academy simulator: everyday ops tools =====================
+   Shell builtins for real scripts (set -euo pipefail, test/[ ], read, exit, functions), cron and crontab,
+   tar/gzip, logrotate, the kernel log (dmesg, the OOM killer), process priority (nice/renice), vmstat,
+   xargs, logger, date +FORMAT, and a [sim] clock you can fast-forward (timewarp). */
+
+/* ---------- file times: every write stamps the simulated clock (find -mtime, ls -l, logrotate) ---------- */
+Sim._now = SIM_BASE;
+{
+  const write0 = FS.write;
+  FS.write = (h, p, c, o = {}) => { const n = write0(h, p, c, o); n.mt = o.mt ?? Sim._now; return n; };
+  const tick0 = Sim.tick;
+  Sim.tick = (w, n = 1) => { tick0(w, n); Sim._now = Sim.now(w); };
+  const exec0 = Sim.exec;
+  Sim.exec = (w, line) => { Sim._now = Sim.now(w); return exec0(w, line); };
+  const nw0 = Sim.newWorld;
+  Sim.newWorld = (...args) => { Sim._now = SIM_BASE; const w = nw0(...args); Sim._now = Sim.now(w); return w; };
+  const start0 = Sim.startMission;
+  Sim.startMission = (w, id) => { Sim._now = Sim.now(w); return start0(w, id); };
+}
+Sim.fileAgeDays = (w, n) => (Sim.now(w) - (n.mt ?? SIM_BASE)) / 86400000;
+Sim.lsDate = ms => { const d = new Date(ms); return `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };
+
+/* ---------- shell builtins ---------- */
+Sim.testExpr = (x, t, dbl) => {
+  const fileT = (op, f) => {
+    const p = Sim.resolvePath(x.f, f), n = FS.get(x.h, p);
+    switch (op) {
+      case "-e": case "-a": return !!n; case "-f": return !!n && n.t === "f"; case "-d": return !!n && n.t === "d";
+      case "-s": return !!n && n.t === "f" && FS.size(x.h, FS.resolve(x.h, p)) > 0; case "-L": case "-h": return !!FS.get(x.h, p, false) && FS.get(x.h, p, false).t === "l";
+      case "-x": return !!n && !!FS.can(x.h, x.user, p, 1); case "-r": return !!n && FS.can(x.h, x.user, p, 4); case "-w": return !!n && FS.can(x.h, x.user, p, 2);
+      default: return undefined;
+    }
+  };
+  const glob = (s, pat) => new RegExp("^" + pat.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$").test(s);
+  const isInt = v => /^-?\d+$/.test(String(v).trim());
+  const bad = m => { const e = new Error(m); e.testErr = true; throw e; };
+  const name = dbl ? "[[" : "[";
+  const ev = a => {
+    if (!a.length) return false;
+    if (a[0] === "!") return !ev(a.slice(1));
+    if (a[0] === "(" && a[a.length - 1] === ")") return ev(a.slice(1, -1));
+    const oi = a.indexOf("-o"); if (oi > 0 && a.length > 3) return ev(a.slice(0, oi)) || ev(a.slice(oi + 1));
+    const ai = a.indexOf("-a"); if (ai > 0 && a.length > 3) return ev(a.slice(0, ai)) && ev(a.slice(ai + 1));
+    if (a.length === 1) return a[0] !== "";
+    if (a.length === 2) {
+      if (a[0] === "-z") return a[1] === ""; if (a[0] === "-n") return a[1] !== "";
+      const r = fileT(a[0], a[1]); if (r === undefined) bad(`${name}: ${a[0]}: unary operator expected`); return r;
+    }
+    if (a.length === 3) {
+      const [l, op, r] = a;
+      switch (op) {
+        case "=": case "==": return dbl ? glob(l, r) : l === r;
+        case "!=": return dbl ? !glob(l, r) : l !== r;
+        case "=~": try { return new RegExp(r).test(l); } catch (e) { return false; }
+        case "-eq": case "-ne": case "-lt": case "-le": case "-gt": case "-ge": {
+          if (!isInt(l)) bad(`${name}: ${l}: integer expression expected`); if (!isInt(r)) bad(`${name}: ${r}: integer expression expected`);
+          const L = Number(l), R = Number(r); return { "-eq": L === R, "-ne": L !== R, "-lt": L < R, "-le": L <= R, "-gt": L > R, "-ge": L >= R }[op];
+        }
+        case "-nt": case "-ot": { const A = FS.get(x.h, Sim.resolvePath(x.f, l)), B = FS.get(x.h, Sim.resolvePath(x.f, r)); if (!A || !B) return false; return op === "-nt" ? (A.mt || 0) > (B.mt || 0) : (A.mt || 0) < (B.mt || 0); }
+      }
+      if (a[0] === "!") return !ev(a.slice(1));
+      bad(`${name}: ${op}: binary operator expected`);
+    }
+    bad(`${name}: too many arguments`);
+  };
+  return ev(t);
+};
+const testCmd = dbl => (x, a) => {
+  let t = a;
+  if (x.cmdName === "[" || dbl) { const close = dbl ? "]]" : "]"; if (t[t.length - 1] !== close) { x.error(`bash: ${dbl ? "[[" : "["}: missing \`${close}'`); return 2; } t = t.slice(0, -1); }
+  try { return Sim.testExpr(x, t, dbl) ? 0 : 1; } catch (e) { if (e.testErr) { x.error("bash: " + e.message); return 2; } throw e; }
+};
+const exit0 = Sim.cmds.exit;
+const DATE_FMT = (ms, fmt) => { const d = new Date(ms); const Y = d.getUTCFullYear(), m = p2(d.getUTCMonth() + 1), D = p2(d.getUTCDate()), H = p2(d.getUTCHours()), M = p2(d.getUTCMinutes()), S = p2(d.getUTCSeconds());
+  return fmt.replace(/%([YmdHMSFTsaAbBejuyZz%])/g, (_, c) => ({ Y, m, d: D, H, M, S, F: `${Y}-${m}-${D}`, T: `${H}:${M}:${S}`, s: String(Math.floor(ms / 1000)), a: DAYS[d.getUTCDay()], A: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()], b: MON[d.getUTCMonth()], B: MON[d.getUTCMonth()], e: String(d.getUTCDate()).padStart(2), j: String(Math.floor((ms - Date.UTC(Y, 0, 1)) / 86400000) + 1).padStart(3, "0"), u: String(d.getUTCDay() || 7), y: String(Y).slice(2), Z: "UTC", z: "+0000", "%": "%" }[c])); };
+Object.assign(Sim.cmds, {
+  test: testCmd(false), "[": testCmd(false), "[[": testCmd(true),
+  set(x, a) {
+    if (!a.length) { Object.keys(x.f.env).filter(k => !/^[\d#@]$/.test(k)).sort().forEach(k => x.print(`${k}=${x.f.env[k]}`)); return 0; }
+    const o = x.f.opts = { ...(x.f.opts || {}) };
+    for (let i = 0; i < a.length; i++) {
+      const s = a[i]; if (!/^[-+]/.test(s)) continue; const on = s[0] === "-";
+      for (const c of s.slice(1)) { if (c === "o") { const v = a[++i]; if (v === "pipefail") o.pipefail = on; else if (v === "errexit") o.e = on; else if (v === "nounset") o.u = on; else if (v === "xtrace") o.x = on; else { x.error(`bash: set: ${v}: invalid option name`); return 2; } } else if ("euxv".includes(c)) o[c] = on; else { x.error(`bash: set: -${c}: invalid option`); return 2; } }
+    }
+    return 0;
+  },
+  break() { const e = new Error("break"); e.loopBreak = true; throw e; },
+  continue() { const e = new Error("continue"); e.loopCont = true; throw e; },
+  return(x, a) { const e = new Error("return"); e.fnReturn = true; e.code = a[0] != null ? Number(a[0]) & 255 : x.f.last ?? 0; throw e; },
+  local(x, a) { for (const s of a) { const i = s.indexOf("="); if (i > 0) x.f.env[s.slice(0, i)] = s.slice(i + 1); else if (!(s in x.f.env)) x.f.env[s] = ""; } return 0; },
+  read(x, a) {
+    const [f, vars] = flags(a, "p:t:n:"); const names = vars.length ? vars : ["REPLY"];
+    const src = x.f.rd || (x.stdin ? (x._rd = x._rd || { s: x.stdin }) : null);
+    if (!src) {
+      if (x.f.script) { x.error(C.dim("[sim] read: no input (scripts can't ask questions in the simulator; pass values as arguments instead)")); return 1; }
+      x.ask(f.p || "", "readVar", { names }); return 0;
+    }
+    if (!src.s) return 1;
+    const i = src.s.indexOf("\n"); const line = i < 0 ? src.s : src.s.slice(0, i); src.s = i < 0 ? "" : src.s.slice(i + 1);
+    const parts = (f.r ? line : line.replace(/\\(.)/g, "$1")).trim().split(/\s+/);
+    names.forEach((n, k) => (x.f.env[n] = k === names.length - 1 ? parts.slice(k).join(" ") : parts[k] || ""));
+    return 0;
+  },
+  exit(x, a) {
+    if (x.f.script) { const e = new Error("exit"); e.scriptExit = a[0] != null ? (parseInt(a[0], 10) & 255) : x.f.last ?? 0; throw e; }
+    return exit0(x, a);
+  },
+  basename(x, a) { if (!a[0]) { x.error("basename: missing operand"); return 1; } let b = a[0].replace(/\/+$/, "").split("/").pop() || "/"; if (a[1] && b.endsWith(a[1])) b = b.slice(0, -a[1].length); x.print(b); },
+  dirname(x, a) { if (!a[0]) { x.error("dirname: missing operand"); return 1; } x.print(a[0].includes("/") ? (a[0].replace(/\/+$/, "").replace(/\/[^/]*$/, "") || "/") : "."); },
+  date(x, a) {
+    const [f, ops] = flags(a, "d:"); let ms = Sim.now(x.w);
+    if (f.d) { const m = String(f.d).match(/^(\d+)\s*(day|hour|minute)s?\s*ago$|^yesterday$|^tomorrow$/); if (m) ms -= m[0] === "yesterday" ? 86400000 : m[0] === "tomorrow" ? -86400000 : Number(m[1]) * { day: 86400000, hour: 3600000, minute: 60000 }[m[2]]; }
+    const fmt = ops.find(s => s.startsWith("+")); x.print(fmt ? DATE_FMT(ms, fmt.slice(1)) : Sim.fmtDate(ms));
+  },
+  nproc(x) { x.print(String(x.h.cpus || 1)); },
+  nice(x, a) { let i = 0, n = 10; if (a[0] === "-n") { n = Number(a[1]); i = 2; } else if (/^-\d+$/.test(a[0] || "")) { n = Number(a[0].slice(1)); i = 1; } if (!a[i]) { x.print("0"); return 0; } if (n < 0 && !x.root) { x.error("nice: cannot set niceness: Permission denied"); } x.niceNext = n; return Sim.runCommand(x, a.slice(i)); },
+  renice(x, a) {
+    let n = null; const pids = [];
+    for (let i = 0; i < a.length; i++) { const s = a[i]; if (s === "-n") n = Number(a[++i]); else if (s === "-p") continue; else if (/^[+-]?\d+$/.test(s) && n === null) n = Number(s); else if (/^\d+$/.test(s)) pids.push(Number(s)); }
+    if (n === null || !pids.length) { x.error("Usage:\n renice [-n] <priority> [-p|--pid] <pid>..."); return 1; }
+    let code = 0;
+    for (const pid of pids) {
+      const p = x.h.procs.find(q => q.pid === pid); if (!p) { x.error(`renice: failed to get priority for ${pid} (process ID): No such process`); code = 1; continue; }
+      if (!x.root && (p.user !== x.user || n < (p.nice || 0))) { x.error(`renice: failed to set priority for ${pid} (process ID): Permission denied`); code = 1; continue; }
+      const old = p.nice || 0; p.nice = Math.max(-20, Math.min(19, n)); x.print(`${pid} (process ID) old priority ${old}, new priority ${p.nice}`);
+    }
+    return code;
+  },
+  xargs(x, a) {
+    let i = 0; const opts = {}; while (i < a.length && a[i].startsWith("-")) { const s = a[i]; if (s === "-n" || s === "-I" || s === "-P" || s === "-d") { opts[s[1]] = a[i + 1]; i += 2; } else if (/^-n\d+$/.test(s)) { opts.n = s.slice(2); i++; } else { opts[s.slice(1)] = true; i++; } }
+    const base = a.slice(i).length ? a.slice(i) : ["echo"];
+    const raw = x.stdin.replace(/\n$/, "");
+    const items = opts.I || opts["0"] === true ? raw.split(opts["0"] === true ? "\0" : "\n").filter(Boolean) : raw.split(/\s+/).filter(Boolean);
+    if (!items.length && !opts.r) { if (opts.I) return 0; }
+    const runs = opts.I ? items.map(it => base.map(wd => wd.split(opts.I).join(it))) : (() => { const n = Number(opts.n) || items.length || 1; const out = []; for (let k = 0; k < Math.max(items.length, 1); k += n) out.push([...base, ...items.slice(k, k + n)]); return items.length ? out : [base]; })();
+    let code = 0;
+    for (const words of runs.slice(0, 500)) { const sub = Sim.ctx(x.w, x.f, { user: x.user }); const c = Sim.runCommand(sub, words); x.outBuf.push(...sub.outBuf); x.errBuf.push(...sub.errBuf); if (c !== 0) code = 123; }
+    return code;
+  },
+  logger(x, a) { const [f, ops] = flags(a, "t:p:"); const prio = /err/.test(f.p || "") ? 3 : /warn/.test(f.p || "") ? 4 : 5; Sim.jlog(x.w, x.h, f.t || x.user, ops.join(" "), prio); return 0; },
+  sha256sum(x, a) { for (const t of a) { const c = FS.read(x.h, Sim.resolvePath(x.f, t)); if (c == null) { x.error(`sha256sum: ${t}: No such file or directory`); return 1; } x.print(`${[0, 1, 2, 3, 4, 5, 6, 7].map(i => Sim.hash(i + c)).join("")}  ${t}`); } },
+  // [sim] fast-forward the simulated clock: timewarp +2h | +30m | 02:00
+  timewarp(x, a) {
+    const s = a[0] || ""; const now = Sim.now(x.w); let ms;
+    let m = s.match(/^\+?(\d+)(m|h|d)$/); if (m) ms = Number(m[1]) * { m: 60000, h: 3600000, d: 86400000 }[m[2]];
+    m = s.match(/^(\d{1,2}):(\d{2})$/); if (m) { const d = new Date(now); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Number(m[1]), Number(m[2])); if (t <= now) t += 86400000; ms = t - now; }
+    if (!ms) { x.print("usage: timewarp +30m | +2h | +1d | HH:MM   [sim] fast-forwards the simulated clock (cron jobs and timers run on the way)"); return 1; }
+    if (ms > 2 * 86400000) { x.error("timewarp: [sim] at most 2 days at a time"); return 1; }
+    Sim.warp(x.w, ms); x.print(C.dim(`[sim] the clock moved forward to ${Sim.fmtDate(Sim.now(x.w))}`)); return 0;
+  }
+});
+Sim.cont.readVar = (x, ans, d) => { const f = Sim.frame(x.w); const parts = String(ans).trim().split(/\s+/); d.names.forEach((n, k) => (f.env[n] = k === d.names.length - 1 ? parts.slice(k).join(" ") : parts[k] || "")); return 0; };
+Sim.man.timewarp = "timewarp - [sim] fast-forward the simulated clock\n\n  timewarp +30m     30 minutes later\n  timewarp +2h      2 hours later\n  timewarp 02:00    the next 02:00\n\nCron jobs, timers and health checks run on the way, as if the time really passed.";
+// fast-forward: run every tick, but skip the busy tickers' work in big jumps by running cron at minute boundaries
+Sim.warp = (w, ms) => { const ticks = Math.round(ms / SIM_TICK_MS); for (let i = 0; i < ticks; i++) Sim.tick(w, 1); };
+
+/* ---------- /var/log/syslog: rsyslog writes the journal here on Ubuntu ---------- */
+Sim.journalLine = (h, e) => `${Sim.fmtSyslog(SIM_BASE + e.t * SIM_TICK_MS)} ${h.name} ${e.unit === "systemd" ? "systemd[1]" : e.unit === "kernel" ? "kernel:" : e.unit + "[" + (1000 + parseInt(Sim.hash(e.unit).slice(0, 3), 16) % 9000) + "]"}${e.unit === "kernel" ? "" : ":"} ${e.msg}`;
+Sim.vfiles["/var/log/syslog"] = (w, h) => h.journal.slice(-400).map(e => Sim.journalLine(h, e)).join("\n") + "\n";
+
+/* ---------- the kernel log ---------- */
+Sim.kmsg = (w, h, msg) => { (h.kmsg = h.kmsg || []).push({ t: w.tick, msg }); if (h.kmsg.length > 300) h.kmsg.splice(0, h.kmsg.length - 300); Sim.jlog(w, h, "kernel", msg, msg.includes("Out of memory") || msg.includes("oom-kill") ? 3 : 6); };
+Sim.cmds.dmesg = (x, a) => {
+  const [f] = flags(a, "l:");
+  if (!x.root) { x.error("dmesg: read kernel buffer failed: Operation not permitted"); return 1; }
+  const up = SIM_BASE - 3 * 86400000 - 7860000;
+  const es = [{ t: -1, msg: "Linux version 6.8.0-49-generic (buildd@lcy02-amd64-103) #49-Ubuntu SMP" }, ...(x.h.kmsg || [])].filter(e => !f.l || (/err/.test(f.l) ? /Out of memory|oom|error/i.test(e.msg) : true));
+  x.print(es.map(e => { const ms = e.t < 0 ? up : SIM_BASE + e.t * SIM_TICK_MS; const line = f.T ? `[${Sim.fmtDate(ms).replace(" UTC", "")}]` : `[${((ms - up) / 1000).toFixed(6).padStart(12)}]`; return `${line} ${/Out of memory|Killed process|oom-kill/.test(e.msg) ? C.red(e.msg) : e.msg}`; }).join("\n"));
+};
+{
+  const jc0 = Sim.cmds.journalctl;
+  Sim.cmds.journalctl = (x, a) => {
+    const ti = a.findIndex(s => s === "-t" || s === "--identifier"); if (ti >= 0) { const id = a[ti + 1]; const h = x.h, saved = h.journal; h.journal = saved.filter(e => e.unit === id); try { return Sim.cmds.journalctl(x, a.filter((_, i) => i !== ti && i !== ti + 1)); } finally { h.journal = saved; } }
+    if (a.includes("-k") || a.includes("--dmesg")) { const h = x.h; const es = h.journal.filter(e => e.unit === "kernel"); if (!es.length) { x.print("-- No entries --"); return 0; } x.print(es.map(e => Sim.journalLine(h, e)).join("\n")); return 0; }
+    // --since "1 hour ago" / "10 min ago" / today / HH:MM
+    const si = a.findIndex(s => s === "--since" || s.startsWith("--since=") || s === "-S");
+    if (si >= 0) {
+      const v = a[si].includes("=") ? a[si].split("=")[1] : a[si + 1] || ""; const rest = a.filter((_, i) => i !== si && !(i === si + 1 && !a[si].includes("=")));
+      const now = Sim.now(x.w); let t0 = 0; const m = v.match(/^(\d+)\s*(min|minute|hour|day|h|m|d)s?\s+ago$/);
+      if (m) t0 = now - Number(m[1]) * ({ min: 60000, minute: 60000, m: 60000, hour: 3600000, h: 3600000, day: 86400000, d: 86400000 }[m[2]]); else if (v === "today") { const d = new Date(now); t0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); } else if (/^\d{1,2}:\d{2}$/.test(v)) { const d = new Date(now); const [hh, mm] = v.split(":").map(Number); t0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hh, mm); } else if (v === "yesterday") t0 = now - 86400000;
+      const h = x.h, saved = h.journal; h.journal = saved.filter(e => SIM_BASE + e.t * SIM_TICK_MS >= t0);
+      try { return jc0(x, rest); } finally { h.journal = saved; }
+    }
+    return jc0(x, a);
+  };
+}
+
+/* ---------- vmstat ---------- */
+Sim.cmds.vmstat = (x, a) => {
+  const h = x.h, n = Math.min(10, Number(a[1]) || 1), cpu = h.procs.reduce((t, p) => t + p.cpu, 0) / (h.cpus || 1), run = h.procs.filter(p => p.cpu > 5).length;
+  const free = Math.max(0, h.mem.total - Sim.memUsed(h)) / 1024;
+  x.print("procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----\n r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st");
+  for (let i = 0; i < n; i++) { const us = Math.min(99, Math.round(cpu * 0.92)), sy = Math.min(100 - us, Math.round(cpu * 0.08)); x.print(` ${String(run).padStart(1)}  0      0 ${String(Math.round(free)).padStart(6)}  ${String(Math.round(h.mem.total / 1024 * 0.03)).padStart(5)} ${String(Math.round(h.mem.total / 1024 * 0.09)).padStart(6)}    0    0     3    12  ${150 + Sim.int(x.w, 0, 40)}  ${300 + Sim.int(x.w, 0, 90)} ${String(us).padStart(2)} ${String(sy).padStart(2)} ${String(Math.max(0, 100 - us - sy)).padStart(2)}  0  0`); }
+};
+
+/* ---------- ps: --sort and -o ---------- */
+{
+  const ps0 = Sim.cmds.ps;
+  const val = (h, p, k) => ({ pid: p.pid, user: p.user, ni: p.nice || 0, nice: p.nice || 0, "%cpu": p.cpu, pcpu: p.cpu, "%mem": p.rss ? p.rss / h.mem.total * 100 : p.mem, pmem: p.rss ? p.rss / h.mem.total * 100 : p.mem, rss: Math.round((p.rss || p.mem * h.mem.total / 100) / 1024), cmd: p.cmd, args: p.cmd, comm: p.cmd.split(/\s+/)[0].split("/").pop(), stat: p.cpu > 5 ? "R" : "S" }[k]);
+  Sim.cmds.ps = (x, a) => {
+    const so = a.find(s => s.startsWith("--sort")); const sortKey = so ? (so.includes("=") ? so.split("=")[1] : a[a.indexOf(so) + 1]) : null;
+    const oi = a.findIndex(s => s === "-o" || s === "-eo" || /^-\w*o$/.test(s) || s.startsWith("-o"));
+    const h = x.h;
+    if (!sortKey && oi < 0) return ps0(x, a);
+    let procs = h.procs.slice();
+    if (sortKey) { const desc = sortKey.startsWith("-"), k = sortKey.replace(/^[-+]/, "").toLowerCase(); procs.sort((p, q) => { const A = val(h, p, k), B = val(h, q, k); return (typeof A === "number" ? A - B : String(A).localeCompare(String(B))) * (desc ? -1 : 1); }); }
+    if (oi < 0) { const saved = h.procs; h.procs = procs; try { /* keep the order we sorted */ const r = psOrdered(x, a.filter(s => s !== so && s !== sortKey), procs); return r; } finally { h.procs = saved; } }
+    const cols = (a[oi] === "-o" || a[oi] === "-eo" || /^-\w*o$/.test(a[oi]) ? a[oi + 1] : a[oi].slice(2)) || "pid,cmd";
+    const ks = cols.split(",").map(s => s.trim().toLowerCase());
+    const head = ks.map(k => ({ pid: "PID", user: "USER", ni: "NI", nice: "NI", "%cpu": "%CPU", pcpu: "%CPU", "%mem": "%MEM", pmem: "%MEM", rss: "RSS", cmd: "CMD", args: "COMMAND", comm: "COMMAND", stat: "STAT" }[k] || k.toUpperCase()));
+    x.print(Sim.table([head, ...procs.map(p => ks.map(k => { const v = val(h, p, k); return typeof v === "number" && /cpu|mem/.test(k) ? v.toFixed(1) : String(v ?? "-"); }))], 1));
+  };
+  // run the original ps but with our order (it sorts by pid, so print it ourselves for aux)
+  const psOrdered = (x, a, procs) => {
+    const h = x.h; const memPct = p => p.rss ? (p.rss / h.mem.total * 100) : p.mem;
+    x.print(Sim.table([["USER", "PID", "%CPU", "%MEM", "VSZ", "RSS", "TTY", "STAT", "START", "TIME", "COMMAND"], ...procs.map(p => [p.user.slice(0, 8), p.pid, p.cpu.toFixed(1), memPct(p).toFixed(1), Math.round(memPct(p) * h.mem.total / 100 / 1024 * 1.6 + 8000), Math.round(memPct(p) * h.mem.total / 100 / 1024), "?", p.cpu > 5 ? "R" + ((p.nice || 0) > 0 ? "N" : "") : "S" + ((p.nice || 0) > 0 ? "N" : ""), "09:00", "0:" + p2(Math.round(p.cpu / 10)), p.cmd])], 1));
+    return 0;
+  };
+}
+
+/* ---------- tar and gzip (archives are stored as a marked JSON payload) ---------- */
+const TAR_MAGIC = "\u001f\u008bTAR\n", GZ_MAGIC = "\u001f\u008bGZ\n";
+Sim.archive = {
+  isTar: c => typeof c === "string" && (c.startsWith(TAR_MAGIC) || (c.startsWith(GZ_MAGIC) && c.slice(GZ_MAGIC.length).startsWith(TAR_MAGIC))),
+  readTar(c) { let s = c; if (s.startsWith(GZ_MAGIC)) s = s.slice(GZ_MAGIC.length); if (!s.startsWith(TAR_MAGIC)) return null; try { return JSON.parse(s.slice(TAR_MAGIC.length)); } catch (e) { return null; } },
+  gz: c => GZ_MAGIC + c, gunzip: c => (c.startsWith(GZ_MAGIC) ? c.slice(GZ_MAGIC.length) : null)
+};
+Sim.cmds.tar = (x, a) => {
+  const args = a.slice(); let modes = "", file = null, dir = null; const ops = [], excl = [];
+  if (args[0] && !args[0].startsWith("-") && /^[ctxzvfjpC]+$/.test(args[0])) args[0] = "-" + args[0];
+  for (let i = 0; i < args.length; i++) {
+    const s = args[i];
+    if (s.startsWith("--exclude=")) { excl.push(s.slice(10)); continue; }
+    if (s === "--exclude") { excl.push(args[++i]); continue; }
+    if (s === "-C" || s === "--directory") { dir = args[++i]; continue; }
+    if (s.startsWith("--file=")) { file = s.slice(7); continue; }
+    if (s === "--create") { modes += "c"; continue; } if (s === "--list") { modes += "t"; continue; } if (s === "--extract") { modes += "x"; continue; } if (s === "--gzip") { modes += "z"; continue; } if (s === "--verbose") { modes += "v"; continue; }
+    if (/^-[a-zA-Z]+$/.test(s)) { for (const c of s.slice(1)) { if (c === "f") file = args[++i]; else if (c === "C") dir = args[++i]; else modes += c; } continue; }
+    ops.push(s);
+  }
+  const op = ["c", "t", "x"].filter(c => modes.includes(c));
+  if (op.length !== 1) { x.error("tar: You must specify one of the '-Acdtrux', '--delete' or '--test-label' options\nTry 'tar --help' or 'tar --usage' for more information."); return 2; }
+  const v = modes.includes("v"), z = modes.includes("z") || modes.includes("j");
+  if (!file) { x.error("tar: Refusing to read archive contents from terminal (missing -f option?)\ntar: Error is not recoverable: exiting now"); return 2; }
+  const fp = Sim.resolvePath(x.f, file);
+  const glob = pat => new RegExp("^" + pat.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$");
+  if (op[0] === "c") {
+    if (!ops.length) { x.error("tar: Cowardly refusing to create an empty archive\nTry 'tar --help' or 'tar --usage' for more information."); return 2; }
+    const base = dir ? Sim.resolvePath(x.f, dir) : x.f.cwd; const files = []; let err = false, stripped = false;
+    for (const o of ops) {
+      const abs = o.startsWith("/") ? Sim.norm(o) : Sim.norm(base + "/" + o); const n = FS.get(x.h, abs);
+      if (!n) { x.error(`tar: ${o}: Cannot stat: No such file or directory`); err = true; continue; }
+      let name = o.replace(/\/+$/, ""); if (name.startsWith("/")) { name = name.replace(/^\/+/, ""); stripped = true; }
+      const keys = Object.keys(x.h.fs).filter(k => k === abs || k.startsWith(abs + "/")).sort();
+      for (const k of keys) {
+        const rel = name + k.slice(abs.length); const node = x.h.fs[k]; if (excl.some(e => glob(e).test(Sim.basename(k)) || glob(e).test(rel))) continue;
+        if (node.t === "f" && !FS.can(x.h, x.user, k, 4)) { x.error(`tar: ${rel}: Cannot open: Permission denied`); err = true; continue; }
+        files.push({ n: rel + (node.t === "d" ? "/" : ""), t: node.t, c: node.t === "f" ? node.c : undefined, m: node.m, o: node.o, g: node.g, sz: node.sz, mt: node.mt });
+        if (v) x.print(rel + (node.t === "d" ? "/" : ""));
+      }
+    }
+    if (stripped) x.errBuf.unshift("tar: Removing leading `/' from member names");
+    const exists = FS.get(x.h, fp);
+    if (!FS.isDir(x.h, Sim.dirname(fp))) { x.error(`tar: ${file}: Cannot open: No such file or directory\ntar: Error is not recoverable: exiting now`); return 2; }
+    if (exists ? !FS.can(x.h, x.user, fp, 2) : !FS.can(x.h, x.user, Sim.dirname(fp), 2)) { x.error(`tar: ${file}: Cannot open: Permission denied\ntar: Error is not recoverable: exiting now`); return 2; }
+    const total = files.reduce((t, f) => t + (f.t === "f" ? (f.sz ?? (f.c || "").length) : 0), 0);
+    const body = TAR_MAGIC + JSON.stringify({ files });
+    FS.write(x.h, fp, z ? GZ_MAGIC + body : body, { o: x.user, g: x.user, sz: Math.max(z ? 120 : 10240, Math.round(z ? total * 0.28 + 120 : total + 10240)) });
+    Sim.onWrite && Sim.onWrite(x.w, x.h, fp);
+    if (err) { x.error("tar: Exiting with failure status due to previous errors"); return 2; }
+    return 0;
+  }
+  const n = FS.get(x.h, fp);
+  if (!n) { x.error(`tar: ${file}: Cannot open: No such file or directory\ntar: Error is not recoverable: exiting now`); return 2; }
+  if (!FS.can(x.h, x.user, fp, 4)) { x.error(`tar: ${file}: Cannot open: Permission denied\ntar: Error is not recoverable: exiting now`); return 2; }
+  const ar = Sim.archive.readTar(n.c || "");
+  if (!ar) { x.error("tar: This does not look like a tar archive\ntar: Exiting with failure status due to previous errors"); return 2; }
+  if (op[0] === "t") {
+    x.print(ar.files.filter(f => !ops.length || ops.some(o => f.n.startsWith(o))).map(f => v ? `${Sim.modeStr(f)} ${f.o}/${f.g} ${String(f.t === "f" ? (f.sz ?? (f.c || "").length) : 0).padStart(8)} ${DATE_FMT(f.mt || SIM_BASE, "%F %H:%M")} ${f.n}` : f.n).join("\n"));
+    return 0;
+  }
+  const dest = dir ? Sim.resolvePath(x.f, dir) : x.f.cwd;
+  if (!FS.isDir(x.h, dest)) { x.error(`tar: ${dir}: Cannot open: No such file or directory`); return 2; }
+  for (const f of ar.files) {
+    if (ops.length && !ops.some(o => f.n.startsWith(o))) continue;
+    const p = Sim.norm(dest + "/" + f.n);
+    const parent = f.t === "d" ? Sim.dirname(p) : Sim.dirname(p);
+    if (!FS.get(x.h, parent) ? !FS.can(x.h, x.user, dest, 2) : !FS.can(x.h, x.user, parent, 2)) { x.error(`tar: ${f.n}: Cannot open: Permission denied`); continue; }
+    if (f.t === "d") FS.mkdir(x.h, p, { o: x.root ? f.o : x.user }); else FS.write(x.h, p, f.c || "", { o: x.root ? f.o : x.user, g: x.root ? f.g : x.user, m: f.m, sz: f.sz, mt: f.mt });
+    if (v) x.print(f.n);
+  }
+  return 0;
+};
+{
+  const gz = (x, a, mode) => {
+    const [f, ops] = flags(a); const dec = mode === "d" || f.d || f.decompress, keep = f.k || f.keep, toOut = mode === "c" || f.c || f.stdout;
+    if (!ops.length) { x.error(`${dec ? "gzip" : "gzip"}: compressed data not written to a terminal. Use -f to force compression.`); return 1; }
+    let code = 0;
+    for (const t of ops) {
+      const p = Sim.resolvePath(x.f, t), n = FS.get(x.h, p);
+      if (!n || n.t !== "f") { x.error(`gzip: ${t}: No such file or directory`); code = 1; continue; }
+      if (!FS.can(x.h, x.user, p, 4)) { x.error(`gzip: ${t}: Permission denied`); code = 1; continue; }
+      if (dec) {
+        const c = Sim.archive.gunzip(n.c || ""); if (c == null) { x.error(`gzip: ${t}: not in gzip format`); code = 1; continue; }
+        if (toOut) { x.print(Sim.archive.isTar(c) ? "[sim] (binary tar data)" : c.replace(/\n$/, "")); continue; }
+        if (!/\.gz$/.test(p)) { x.error(`gzip: ${t}: unknown suffix -- ignored`); code = 1; continue; }
+        if (!FS.can(x.h, x.user, Sim.dirname(p), 2)) { x.error(`gzip: ${t.replace(/\.gz$/, "")}: Permission denied`); code = 1; continue; }
+        FS.write(x.h, p.replace(/\.gz$/, ""), c, { o: n.o, g: n.g, m: n.m, sz: n.sz ? Math.round(n.sz / 0.25) : undefined, mt: n.mt }); if (!keep) FS.rm(x.h, p);
+      } else {
+        if (/\.gz$/.test(p)) { x.error(`gzip: ${t} already has .gz suffix -- unchanged`); code = 1; continue; }
+        if (toOut) { x.print("[sim] (compressed data)"); continue; }
+        if (!FS.can(x.h, x.user, Sim.dirname(p), 2)) { x.error(`gzip: ${t}.gz: Permission denied`); code = 1; continue; }
+        const size = FS.size(x.h, FS.resolve(x.h, p));
+        FS.write(x.h, p + ".gz", GZ_MAGIC + (n.c || ""), { o: n.o, g: n.g, m: n.m, sz: Math.max(30, Math.round(size * 0.25)), mt: n.mt }); if (!keep) FS.rm(x.h, p);
+        Sim.onDelete && !keep && Sim.onDelete(x.w, x.h, p);
+      }
+    }
+    return code;
+  };
+  Object.assign(Sim.cmds, { gzip: (x, a) => gz(x, a), gunzip: (x, a) => gz(x, a, "d"), zcat: (x, a) => gz(x, ["-d", "-c", ...a], "c") });
+  // reading .gz files directly shows binary noise, like the real thing
+  const cat0 = Sim.cmds.cat;
+  Sim.cmds.cat = (x, a) => { const gzf = a.filter(t => !t.startsWith("-")).find(t => { const c = FS.read(x.h, Sim.resolvePath(x.f, t)); return c != null && c.startsWith("\u001f\u008b"); }); if (gzf) { x.print(`\u001f\u008b\b\u0000${C.dim("[sim] binary data: this file is compressed. Read it with zcat, or list a tarball with tar -tzf")}`); return 0; } return cat0(x, a); };
+}
+
+/* ---------- find -mtime and ls -l dates ---------- */
+{
+  const find0 = Sim.cmds.find;
+  Sim.cmds.find = (x, a) => {
+    const i = a.indexOf("-mtime"); if (i < 0) return find0(x, a);
+    const spec = a[i + 1] || "0"; const n = Number(spec.replace(/^[+-]/, "")); const cmp = spec[0] === "+" ? (d => Math.floor(d) > n) : spec[0] === "-" ? (d => d < n) : (d => Math.floor(d) === n);
+    const h = x.h, saved = h.fs; const keep = {}; for (const [k, node] of Object.entries(saved)) if (node.t !== "f" || cmp(Sim.fileAgeDays(x.w, node))) keep[k] = node;
+    const before = Object.keys(keep);
+    h.fs = keep; let r; try { r = find0(x, a.filter((_, j) => j !== i && j !== i + 1)); } finally { const deleted = before.filter(k => !(k in h.fs)); h.fs = saved; deleted.forEach(k => delete h.fs[k]); }
+    return r;
+  };
+}
+
+/* ---------- cron ---------- */
+Sim.cron = {
+  RANGES: [["minute", 0, 59], ["hour", 0, 23], ["day-of-month", 1, 31], ["month", 1, 12], ["day-of-week", 0, 7]],
+  NAMES: { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 },
+  SPECIAL: { "@yearly": "0 0 1 1 *", "@annually": "0 0 1 1 *", "@monthly": "0 0 1 * *", "@weekly": "0 0 * * 0", "@daily": "0 0 * * *", "@midnight": "0 0 * * *", "@hourly": "0 * * * *" },
+  field(spec, lo, hi) {
+    const out = new Set();
+    for (const part of spec.split(",")) {
+      const m = part.toLowerCase().match(/^(\*|(\w+)(?:-(\w+))?)(?:\/(\d+))?$/); if (!m) return null;
+      const num = v => (v in Sim.cron.NAMES ? Sim.cron.NAMES[v] : /^\d+$/.test(v) ? Number(v) : NaN);
+      let a = lo, b = hi; if (m[2] !== undefined) { a = num(m[2]); b = m[3] !== undefined ? num(m[3]) : m[4] ? hi : a; }
+      const step = m[4] ? Number(m[4]) : 1; if ([a, b].some(v => isNaN(v) || v < lo || v > hi) || a > b || step < 1) return null;
+      for (let v = a; v <= b; v += step) out.add(v);
+    }
+    return out;
+  },
+  parse(text, system) {
+    const jobs = [], env = {}; const errors = [];
+    String(text || "").split("\n").forEach((raw, i) => {
+      const line = raw.trim(); if (!line || line.startsWith("#")) return;
+      const em = line.match(/^([A-Za-z_]\w*)\s*=\s*(.*)$/); if (em) { env[em[1]] = em[2].replace(/^["']|["']$/g, ""); return; }
+      let parts = line.split(/\s+/); let when;
+      if (parts[0] === "@reboot") { when = null; parts = parts.slice(1); }
+      else if (Sim.cron.SPECIAL[parts[0]]) { when = Sim.cron.SPECIAL[parts[0]].split(" "); parts = parts.slice(1); }
+      else if (parts[0].startsWith("@")) { errors.push([i + 1, "bad time specifier"]); return; }
+      else { when = parts.slice(0, 5); parts = parts.slice(5); if (when.length < 5) { errors.push([i + 1, ["bad minute", "bad hour", "bad day-of-month", "bad month", "bad day-of-week"][when.length]]); return; } }
+      const sets = [];
+      if (when) for (let k = 0; k < 5; k++) { const [nm, lo, hi] = Sim.cron.RANGES[k]; const s = Sim.cron.field(when[k], lo, hi); if (!s) { errors.push([i + 1, "bad " + nm]); return; } sets.push(s); }
+      let user = null; if (system) { user = parts.shift(); }
+      const cmd = parts.join(" "); if (!cmd) { errors.push([i + 1, "bad command"]); return; }
+      jobs.push({ when, sets, user, cmd, raw: line, line: i + 1, env: { ...env } });
+    });
+    return { jobs, env, errors };
+  },
+  due(job, ms) {
+    if (!job.when) return false; const d = new Date(ms); const [mi, ho, dom, mon, dow] = job.sets;
+    const dowOk = dow.has(d.getUTCDay()) || (d.getUTCDay() === 0 && dow.has(7)); const domOk = dom.has(d.getUTCDate());
+    const domStar = job.when[2] === "*", dowStar = job.when[4] === "*";
+    const dayOk = domStar || dowStar ? domOk && dowOk : domOk || dowOk;
+    return mi.has(d.getUTCMinutes()) && ho.has(d.getUTCHours()) && mon.has(d.getUTCMonth() + 1) && dayOk;
+  },
+  // every crontab on a host: per-user ones (crontab -e) and the system ones (/etc/crontab, /etc/cron.d)
+  all(h) {
+    const out = [];
+    for (const [user, text] of Object.entries(h.crontabs || {})) out.push(...Sim.cron.parse(text, false).jobs.map(j => ({ ...j, user, src: "crontab:" + user })));
+    for (const p of ["/etc/crontab", ...FS.ls(h, "/etc/cron.d").map(n => "/etc/cron.d/" + n)]) { const t = FS.read(h, p); if (t) out.push(...Sim.cron.parse(t, true).jobs.filter(j => j.user && h.users[j.user]).map(j => ({ ...j, src: p }))); }
+    return out;
+  },
+  run(w, h, job) {
+    const u = h.users[job.user]; if (!u) return;
+    const env = { HOME: u.home, LOGNAME: job.user, USER: job.user, PATH: "/usr/bin:/bin", SHELL: "/bin/sh", ...job.env };
+    const frame = { host: h.name, user: job.user, cwd: env.HOME, env, sh: true };
+    const cmd = job.cmd.replace(/(^|[^\\])%.*$/, "$1").replace(/\\%/g, "%");
+    const x = Sim.ctx(w, frame, { user: job.user });
+    const pid = ++h.pid;
+    Sim.jlog(w, h, "CRON", `(${job.user}) CMD (${job.cmd})`);
+    let code = 0;
+    try { code = Sim.runList(x, Sim.parseLine(cmd)); } catch (e) { if (e && e.scriptExit != null) code = e.scriptExit; else { x.error(`/bin/sh: 1: Syntax error: ${e.message}`); code = 2; } }
+    w.pending = null;
+    const out = Sim.strip(Sim.joinOut([...x.outBuf, ...x.errBuf.map(l => l.replace(/^bash: (.+?): command not found$/, "/bin/sh: 1: $1: not found"))]));
+    (w.cronRuns = w.cronRuns || []).push({ t: w.tick, host: h.name, user: job.user, cmd: job.cmd, code, out: out.slice(0, 2000), pid });
+    if (w.cronRuns.length > 80) w.cronRuns.splice(0, w.cronRuns.length - 80);
+    if (out.trim() && job.env.MAILTO !== "") Sim.jlog(w, h, "CRON", `(CRON) info (No MTA installed, discarding output)`);
+  }
+};
+Sim.daemons["/usr/sbin/cron"] = (w, h) => ({ procs: [{ cmd: "/usr/sbin/cron -f -P", kind: "cron" }], log: ["(CRON) INFO (pidfile fd = 3)", "(CRON) INFO (Running @reboot jobs)"] });
+Sim.tickers.push({
+  name: "cron",
+  run(w) {
+    const ms = Sim.now(w), minute = Math.floor(ms / 60000);
+    if (w.cronMin === undefined) { w.cronMin = minute; return; }
+    if (minute === w.cronMin) return; w.cronMin = minute;
+    for (const h of Object.values(w.hosts)) {
+      if (!h.units || !h.units.cron || h.units.cron.active !== "active" || !h.up) continue;
+      for (const job of Sim.cron.all(h)) if (Sim.cron.due(job, minute * 60000)) Sim.cron.run(w, h, job);
+    }
+  }
+});
+Sim.ensure.cron = (w, h) => {
+  if (!FS.get(h, "/lib/systemd/system/cron.service")) Sim.systemd.install(w, h, "cron", "[Unit]\nDescription=Regular background program processing daemon\nAfter=network.target\n\n[Service]\nEnvironmentFile=-/etc/default/cron\nExecStart=/usr/sbin/cron -f -P\nKillMode=process\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n");
+  h.procs = h.procs.filter(p => !(p.cmd === "/usr/sbin/cron -f" && !p.unit)); h.pkgs.cron = true; FS.mkdir(h, "/etc/cron.d"); FS.mkdir(h, "/var/spool/cron/crontabs", { m: 0o730 });
+  if (!FS.get(h, "/etc/crontab")) FS.write(h, "/etc/crontab", "# /etc/crontab: system-wide crontab\n# Unlike any other crontab you don't have to run the `crontab'\n# command to install the new version when you edit this file\n# and files in /etc/cron.d. These files also have username fields.\n\nSHELL=/bin/sh\nPATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin\n\n# Example of job definition:\n# .---------------- minute (0 - 59)\n# |  .------------- hour (0 - 23)\n# |  |  .---------- day of month (1 - 31)\n# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...\n# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat\n# |  |  |  |  |\n# *  *  *  *  * user-name command to be executed\n17 *\t* * *\troot\tcd / && run-parts --report /etc/cron.hourly\n");
+  return h;
+};
+Sim.cron.install = (w, h, user, text) => { (h.crontabs = h.crontabs || {})[user] = text; FS.write(h, `/var/spool/cron/crontabs/${user}`, `# DO NOT EDIT THIS FILE - edit the master and reinstall.\n${text}`, { o: user, g: "crontab", m: 0o600 }); };
+Sim.cron.check = (text, path) => { const r = Sim.cron.parse(text, false); return r.errors.length ? r.errors.map(([n, m]) => `"${path}":${n}: ${m}`).concat(["errors in crontab file, can't install."]) : null; };
+const CRONTAB_HELP = "# Edit this file to introduce tasks to be run by cron.\n#\n# Each task to run has to be defined through a single line\n# indicating with different fields when the task will be run\n# and what command to run for the task\n#\n# To define the time you can provide concrete values for\n# minute (m), hour (h), day of month (dom), month (mon),\n# and day of week (dow) or use '*' in these fields (for 'any').\n#\n# Notice that tasks will be started based on the cron's system\n# daemon's notion of time and timezones.\n#\n# Output of the crontab jobs (including errors) is sent through\n# email to the user the crontab file belongs to (unless redirected).\n#\n# For example, you can run a backup of all your user accounts\n# at 5 a.m every week with:\n# 0 5 * * 1 tar -zcf /var/backups/home.tgz /home/\n#\n# For more information see the manual pages of crontab(5) and cron(8)\n#\n# m h  dom mon dow   command\n";
+Sim.cmds.crontab = (x, a) => {
+  const [f, ops] = flags(a, "u:"); const h = x.h;
+  if (f.u && !x.root && f.u !== x.user) { x.error("must be privileged to use -u"); return 1; }
+  const user = f.u || x.user; const cur = (h.crontabs || {})[user];
+  if (f.l) { if (cur == null) { x.error(`no crontab for ${user}`); return 1; } x.print(cur.replace(/\n$/, "")); return 0; }
+  if (f.r) { if (cur == null) { x.error(`no crontab for ${user}`); return 1; } delete h.crontabs[user]; FS.rm(h, `/var/spool/cron/crontabs/${user}`); return 0; }
+  if (f.e) {
+    const tmp = `/tmp/crontab.${Sim.hex(x.w, 6).toUpperCase()}`; FS.mkdir(h, tmp, { o: user, m: 0o700 }); const path = tmp + "/crontab";
+    FS.write(h, path, cur ?? CRONTAB_HELP, { o: user, g: user, m: 0o600 });
+    x.w.cronEdit = { host: h.name, path, user };
+    if (cur == null) x.print(`no crontab for ${user} - using an empty one`);
+    x.edit(path); return 0;
+  }
+  if (ops[0]) {
+    const p = ops[0] === "-" ? null : Sim.resolvePath(x.f, ops[0]); const text = p ? FS.read(h, p) : x.stdin;
+    if (text == null) { x.error(`${ops[0]}: No such file or directory`); return 1; }
+    const errs = Sim.cron.check(text, ops[0]); if (errs) { x.error(errs.join("\n")); return 1; }
+    Sim.cron.install(x.w, h, user, text); return 0;
+  }
+  x.error(`usage:\tcrontab [-u user] file\n\tcrontab [-u user] [ -e | -l | -r ]\n\t\t-e\t(edit user's crontab)\n\t\t-l\t(list user's crontab)\n\t\t-r\t(delete user's crontab)`); return 1;
+};
+{
+  const prev = Sim.onWrite;
+  Sim.onWrite = (w, h, p) => {
+    if (prev) prev(w, h, p);
+    const e = w.cronEdit; if (!e || e.path !== p || e.host !== h.name) return;
+    const text = FS.read(h, p) || ""; const errs = Sim.cron.check(text, p);
+    (w.say = w.say || []).push(...(errs ? [`\x1b[31m${errs.join("\n")}\x1b[0m`, "\x1b[2m[sim] nothing was installed (your old crontab is still active). Fix the line and save again, or run crontab -e again\x1b[0m"] : ["crontab: installing new crontab"]));
+    if (!errs) Sim.cron.install(w, h, e.user, text);
+  };
+}
+Sim.man.crontab = "crontab - maintain crontab files for individual users\n\n  crontab -e      edit your crontab (it's installed when you save)\n  crontab -l      list it\n  crontab -r      remove it\n  crontab file    install a file as your crontab\n\nLine format:  m h dom mon dow command\n  */5 * * * *   every 5 minutes\n  0 2 * * *     every day at 02:00\n  30 6 * * 1-5  06:30 on weekdays\n\nJobs run with /bin/sh, in your home directory, with PATH=/usr/bin:/bin.\nOutput is mailed; with no mail system it is DISCARDED, so redirect it: >> /var/log/x.log 2>&1";
+Sim.man.cron = Sim.man.crontab;
+
+/* ---------- logrotate ---------- */
+Sim.logrotate = {
+  parse(text, h) {
+    const blocks = []; const toks = String(text).replace(/#.*$/gm, "").split("\n"); let cur = null, script = null, global = {};
+    for (let raw of toks) {
+      const line = raw.trim(); if (!line) continue;
+      if (script) { if (line === "endscript") { cur[script] = (cur[script] || "") ; script = null; } else cur[script] = (cur[script] ? cur[script] + "\n" : "") + line; continue; }
+      if (!cur && /\{\s*$/.test(line)) { cur = { paths: line.replace(/\{\s*$/, "").trim().split(/\s+/).filter(Boolean), ...global }; continue; }
+      if (cur && line === "}") { blocks.push(cur); cur = null; continue; }
+      const [k, ...v] = line.split(/\s+/); const tgt = cur || global;
+      if (k === "include" && !cur) { const d = v[0]; for (const n of FS.isDir(h, d) ? FS.ls(h, d) : [d]) { const t = FS.read(h, FS.isDir(h, d) ? d + "/" + n : n); if (t) blocks.push(...Sim.logrotate.parse(t, h).blocks.map(b => ({ ...global, ...b }))); } continue; }
+      if (["postrotate", "prerotate", "firstaction", "lastaction"].includes(k)) { if (!cur) return { error: `${k} outside a log block` }; script = k; continue; }
+      if (["daily", "weekly", "monthly", "yearly", "hourly"].includes(k)) tgt.freq = k;
+      else if (k === "rotate") tgt.rotate = Number(v[0]);
+      else if (["size", "maxsize", "minsize"].includes(k)) { const m = String(v[0] || "").match(/^(\d+)([kMG]?)$/i); if (!m) return { error: `unknown unit in '${line}'` }; tgt[k] = Number(m[1]) * ({ "": 1, k: 1024, m: MB, g: GB }[m[2].toLowerCase()]); }
+      else if (["compress", "nocompress", "delaycompress", "missingok", "notifempty", "ifempty", "copytruncate", "sharedscripts", "dateext", "nocreate"].includes(k)) tgt[k.replace(/^no(compress|create)$/, "no_$1")] = true;
+      else if (k === "create") tgt.create = v.length ? v : true;
+      else if (k === "su") tgt.su = v;
+      else if (cur) return { error: `unknown option '${k}' -- ignoring line` , line };
+    }
+    if (cur) return { error: "missing '}'" };
+    return { blocks };
+  },
+  stateFile: "/var/lib/logrotate/status",
+  run(x, conf, o) {
+    const h = x.h, w = x.w; const text = FS.read(h, conf);
+    if (text == null) { x.error(`error: cannot stat ${conf}: No such file or directory`); return 1; }
+    const r = Sim.logrotate.parse(text, h); if (r.error) { x.error(`error: ${conf}: ${r.error}`); return 1; }
+    if (!x.root && !o.debug) { x.error(`error: error creating output file ${Sim.logrotate.stateFile}.tmp: Permission denied`); return 1; }
+    const state = h.lrState = h.lrState || {}; const now = Sim.now(w); const say = s => (o.debug || o.verbose) && x.print(s);
+    if (o.debug) x.print("warning: logrotate in debug mode does nothing except printing debug messages!  Consider using verbose mode (-v) instead if this is not what you want.\n");
+    say(`reading config file ${conf}`);
+    let rotatedAny = false;
+    for (const b of r.blocks) {
+      say(`\nrotating pattern: ${b.paths.join(" ")}  ${b.size ? b.size + " bytes" : b.freq || "weekly"} (${b.rotate ?? 0} rotations)\nempty log files are ${b.notifempty ? "not " : ""}rotated, old logs are removed`);
+      const files = b.paths.flatMap(pt => /[*?]/.test(pt) ? Object.keys(h.fs).filter(k => h.fs[k].t === "f" && new RegExp("^" + pt.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*").replace(/\?/g, ".") + "$").test(k)) : [pt]);
+      for (const p of files) {
+        say(`considering log ${p}`);
+        const n = FS.get(h, p); if (!n) { if (b.missingok) { say("  log does not exist -- skipping"); continue; } x.error(`error: stat of ${p} failed: No such file or directory`); continue; }
+        const size = FS.size(h, FS.resolve(h, p));
+        if (b.notifempty && size === 0) { say("  log does not need rotating (log is empty)"); continue; }
+        const last = state[p]; const period = { hourly: 3600000, daily: 86400000, weekly: 7 * 86400000, monthly: 30 * 86400000, yearly: 365 * 86400000 }[b.freq || "weekly"];
+        let need = o.force; let why = "";
+        if (!need && b.size) { need = size > b.size; why = need ? "" : `  log does not need rotating ('size' directive used and log size is smaller than the size)`; }
+        else if (!need) { if (last == null) { if (!o.debug) state[p] = now; why = "  log does not need rotating (log has been already rotated)"; } else { need = now - last >= period; why = need ? "" : "  log does not need rotating (log has been rotated at " + DATE_FMT(last, "%Y-%m-%d %H:%M") + ", which is less than a " + (b.freq || "week").replace(/ly$/, "") + " ago)"; } }
+        if (b.maxsize && size > b.maxsize) need = true;
+        if (!need) { say(why); continue; }
+        say(`  log needs rotating\nrotating log ${p}, log->rotateCount is ${b.rotate ?? 0}`);
+        if (o.debug) { say(`renaming ${p} to ${p}.1${b.copytruncate ? " (copytruncate)" : ""}`); continue; }
+        rotatedAny = true;
+        const N = b.rotate ?? 0; const comp = b.compress && !b.no_compress;
+        const nm = k => `${p}.${k}${comp && !(b.delaycompress && k === 1) ? ".gz" : ""}`;
+        if (FS.get(h, nm(N))) FS.rm(h, nm(N)); if (FS.get(h, `${p}.${N}`)) FS.rm(h, `${p}.${N}`);
+        for (let k = N - 1; k >= 1; k--) { for (const cand of [`${p}.${k}.gz`, `${p}.${k}`]) { const c = h.fs[cand]; if (!c) continue; const to = cand.endsWith(".gz") ? `${p}.${k + 1}.gz` : `${p}.${k + 1}`; h.fs[to] = c; delete h.fs[cand]; Sim.onRename && Sim.onRename(w, h, cand, to); } }
+        if (N === 0) { FS.rm(h, p); } else if (b.copytruncate) { FS.write(h, `${p}.1`, n.c, { o: n.o, g: n.g, m: n.m, sz: n.sz }); n.c = ""; delete n.sz; n.mt = now; }
+        else { h.fs[`${p}.1`] = n; delete h.fs[p]; Sim.onRename && Sim.onRename(w, h, p, `${p}.1`); if (!b.nocreate) { const cr = Array.isArray(b.create) ? b.create : null; FS.write(h, p, "", { o: cr ? cr[1] : n.o, g: cr ? cr[2] : n.g, m: cr ? parseInt(cr[0], 8) : n.m }); } }
+        if (comp) { const target = b.delaycompress ? `${p}.2` : `${p}.1`; const t = h.fs[target]; if (t && t.t === "f") { h.fs[target + ".gz"] = { ...t, c: GZ_MAGIC + (t.c || ""), sz: Math.max(30, Math.round(FS.size(h, target) * 0.25)) }; delete h.fs[target]; Sim.onRename && Sim.onRename(w, h, target, target + ".gz"); } }
+        for (const k of Object.keys(h.fs)) { const m = k.match(new RegExp("^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&") + "\\.(\\d+)(\\.gz)?$")); if (m && Number(m[1]) > N) delete h.fs[k]; }
+        state[p] = now;
+        if (b.postrotate) { say("running postrotate script"); const sub = Sim.ctx(w, { ...x.f, env: { ...x.f.env } }, { user: "root" }); try { Sim.runList(sub, Sim.parseLine(b.postrotate)); } catch (e) { /* ignore */ } x.errBuf.push(...sub.errBuf); }
+      }
+    }
+    FS.write(h, Sim.logrotate.stateFile, "logrotate state -- version 2\n" + Object.entries(state).map(([p, t]) => `"${p}" ${DATE_FMT(t, "%Y-%-m-%-d-%H:%M:%S").replace(/%-?/g, "")}`).join("\n") + "\n");
+    void rotatedAny; return 0;
+  }
+};
+Sim.cmds.logrotate = (x, a) => {
+  const [f, ops] = flags(a, "s:"); if (!ops[0]) { x.error("logrotate 3.21.0 - Copyright (C) 1995-2001 Red Hat, Inc.\nUsage: logrotate [-dfv?] [-d|--debug] [-f|--force] [-v|--verbose] <configfile>"); return 1; }
+  return Sim.logrotate.run(x, Sim.resolvePath(x.f, ops[0]), { debug: f.d || f.debug, force: f.f || f.force, verbose: f.v || f.verbose });
+};
+Sim.man.logrotate = "logrotate - rotates, compresses, and removes old log files\n\n  logrotate -d /etc/logrotate.d/app    dry run: show what would happen\n  logrotate -f /etc/logrotate.d/app    force a rotation now\n  logrotate -v /etc/logrotate.conf     run, explaining each step\n\nA config block:\n  /var/log/app/*.log {\n      daily\n      rotate 7\n      compress\n      delaycompress\n      missingok\n      notifempty\n      copytruncate        # or: postrotate / systemctl reload app / endscript\n  }\nIt normally runs once a day from a systemd timer (logrotate.timer).";
+
+/* ---------- git: local merges (with real conflicts), full log, blame ---------- */
+{
+  const Git = Sim.git;
+  Git.ancestors = (store, sha) => { const out = new Set(), q = [sha]; while (q.length) { const s = q.shift(); if (!s || !store[s] || out.has(s)) continue; out.add(s); q.push(store[s].parent, store[s].parent2); } return out; };
+  const commit0 = Git.commit;
+  Git.commit = (w, r, files, msg, author, parent2) => { r.nseq = (r.nseq || 0) + 1; const sha = commit0(w, r, files, msg, author); r.commits[sha].n = r.nseq; if (parent2) r.commits[sha].parent2 = parent2; return sha; };
+  const mergeBase = (store, a, b) => { const A = Git.ancestors(store, a); const q = [b], seen = new Set(); while (q.length) { const s = q.shift(); if (!s || seen.has(s) || !store[s]) continue; seen.add(s); if (A.has(s)) return s; q.push(store[s].parent, store[s].parent2); } return null; };
+  const lines = t => (t == null ? null : t.replace(/\n$/, "").split("\n"));
+  // three-way merge of one file: returns { text, conflict }
+  // line-level three-way merge (diff3): changes on different lines combine; the same lines changed on both sides conflict
+  const lcsMap = (B, X) => {
+    const n = B.length, m = X.length, d = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) d[i][j] = B[i] === X[j] ? d[i + 1][j + 1] + 1 : Math.max(d[i + 1][j], d[i][j + 1]);
+    const map = new Array(n).fill(-1); let i = 0, j = 0;
+    while (i < n && j < m) { if (B[i] === X[j]) { map[i] = j; i++; j++; } else if (d[i + 1][j] >= d[i][j + 1]) i++; else j++; }
+    return map;
+  };
+  Git.merge3 = (b, o, t, oursName, theirsName) => {
+    if (o === t) return { text: o }; if (o === b) return { text: t }; if (t === b) return { text: o };
+    if (o == null || t == null) return { text: o ?? t, conflict: "modify/delete" };
+    const B = lines(b) || [], O = lines(o), T = lines(t);
+    const mo = lcsMap(B, O), mt = lcsMap(B, T);
+    const out = []; let conflict = false, i = 0, j = 0, k = 0;
+    const same = (p, q) => p.length === q.length && p.every((v, n) => v === q[n]);
+    const chunk = (cb, co, ct) => {
+      if (same(co, ct)) out.push(...co); else if (same(co, cb)) out.push(...ct); else if (same(ct, cb)) out.push(...co);
+      else { conflict = true; out.push(`<<<<<<< ${oursName}`, ...co, "=======", ...ct, `>>>>>>> ${theirsName}`); }
+    };
+    for (let k2 = 0; k2 <= B.length; k2++) {
+      const stable = k2 === B.length || (mo[k2] >= i && mt[k2] >= j);
+      if (!stable) continue;
+      const oi = k2 === B.length ? O.length : mo[k2], tj = k2 === B.length ? T.length : mt[k2];
+      chunk(B.slice(k, k2), O.slice(i, oi), T.slice(j, tj));
+      if (k2 < B.length) out.push(B[k2]);
+      i = oi + 1; j = tj + 1; k = k2 + 1;
+    }
+    return { text: out.join("\n") + "\n", conflict: conflict ? "content" : null };
+  };
+  const git0 = Sim.cmds.git;
+  Sim.cmds.git = (x, a) => {
+    const [cmd, ...r] = a; const found = cmd && Git.repoAt(x.h, x.f.cwd);
+    if (!found || !["merge", "log", "status", "commit", "add", "blame"].includes(cmd)) return git0(x, a);
+    const { dir, r: repo } = found, store = repo.commits, h = x.h, w = x.w, head = () => Git.head(repo);
+    const snap = s => Git.snap(store, s); const relOf = p => Sim.resolvePath(x.f, p).slice(dir.length + 1);
+    const M = repo.merging;
+    switch (cmd) {
+      case "merge": {
+        if (r.includes("--abort")) { if (!M) { x.error("fatal: There is no merge to abort (MERGE_HEAD missing)."); return 128; } Git.checkoutFiles(h, dir, Git.tree(h, dir), snap(head())); repo.staged = {}; repo.merging = null; return 0; }
+        if (r.includes("--continue")) return Sim.cmds.git(x, ["commit"]);
+        if (M) { x.error("error: Merging is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: Exiting because of an unresolved conflict."); return 128; }
+        const [f, ops] = flags(r, "m:"); const name = ops[0]; if (!name) { x.error("fatal: No remote for the current branch."); return 128; }
+        const other = Git.resolve(repo, name) || (repo.up && repo.up[name.replace(/^origin\//, "")]);
+        if (!other || !store[other]) { x.error(`merge: ${name} - not something we can merge`); return 1; }
+        const cur = head(); const wf = Git.tree(h, dir), hf = snap(cur);
+        const dirty = Object.keys({ ...wf, ...hf }).filter(p => wf[p] !== hf[p] && p in hf);
+        if (dirty.length || Object.keys(repo.staged).length) { x.error(`error: Your local changes to the following files would be overwritten by merge:\n\t${(dirty.length ? dirty : Object.keys(repo.staged)).join("\n\t")}\nPlease commit your changes or stash them before you merge.\nAborting`); return 1; }
+        if (Git.ancestors(store, cur).has(other)) { x.print("Already up to date."); return 0; }
+        const of = snap(other);
+        const stat = (A, B) => { const ch = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter(p => A[p] !== B[p]); return ch.map(p => ` ${p} | ${Math.max(1, Math.abs((lines(B[p]) || []).length - (lines(A[p]) || []).length) || 2)} ${"+-"}`).join("\n") + `\n ${ch.length} file${ch.length === 1 ? "" : "s"} changed`; };
+        if (!cur || (Git.ancestors(store, other).has(cur) && !f["no-ff"])) {
+          Git.checkoutFiles(h, dir, hf, of); repo.branches[repo.branch] = other;
+          x.print(`Updating ${(cur || "0000000").slice(0, 7)}..${other.slice(0, 7)}\nFast-forward\n${stat(hf, of)}`); return 0;
+        }
+        const base = mergeBase(store, cur, other), bf = snap(base);
+        const result = {}, conflicts = [];
+        for (const p of new Set([...Object.keys(bf), ...Object.keys(hf), ...Object.keys(of)])) {
+          const m = Git.merge3(bf[p] ?? null, hf[p] ?? null, of[p] ?? null, "HEAD", name);
+          if (m.text != null) result[p] = m.text;
+          if (m.conflict) { conflicts.push([p, m.conflict]); if (hf[p] !== of[p] && hf[p] !== bf[p] && of[p] !== bf[p]) x.print(`Auto-merging ${p}`); }
+          else if (hf[p] !== of[p] && hf[p] != null && of[p] != null && hf[p] !== bf[p] && of[p] !== bf[p]) x.print(`Auto-merging ${p}`);
+        }
+        Git.checkoutFiles(h, dir, hf, result);
+        const msg = f.m || `Merge branch '${name}'${repo.branch === "main" ? "" : ` into ${repo.branch}`}`;
+        if (conflicts.length) {
+          repo.merging = { other, name, msg, conflicts: conflicts.map(c => c[0]) };
+          for (const [p] of Object.entries(result)) if (!conflicts.some(c => c[0] === p) && result[p] !== hf[p]) repo.staged[p] = result[p];
+          for (const p of Object.keys(hf)) if (!(p in result)) repo.staged[p] = null;
+          x.print(conflicts.map(([p, k]) => `CONFLICT (${k}): Merge conflict in ${p}`).join("\n") + "\nAutomatic merge failed; fix conflicts and then commit the result.");
+          return 1;
+        }
+        const sha = Git.commit(w, repo, result, msg, "dev", other);
+        x.print(`Merge made by the 'ort' strategy.\n${stat(hf, result)}`); void sha; return 0;
+      }
+      case "add": {
+        const code = git0(x, a); if (M && code === 0) { const all = r.some(s => s === "." || s === "-A" || s === "--all"); M.conflicts = M.conflicts.filter(p => !(all || r.filter(s => !s.startsWith("-")).some(s => { const rel = relOf(s); return rel === p || rel === "" || p.startsWith(rel + "/"); }))); }
+        return code;
+      }
+      case "commit": {
+        if (!M) return git0(x, a);
+        if (M.conflicts.length) { x.error(`error: Committing is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use 'git add/rm <file>'\nhint: as appropriate to mark resolution and make a commit.\nfatal: Exiting because of an unresolved conflict.\nU\t${M.conflicts.join("\nU\t")}`); return 128; }
+        const [f] = flags(r, "m:"); const files = { ...snap(head()) }; for (const [p, c] of Object.entries(repo.staged)) { if (c === null) delete files[p]; else files[p] = c; }
+        repo.staged = {}; const sha = Git.commit(w, repo, files, f.m || M.msg, "dev", M.other); repo.merging = null;
+        x.print(`[${repo.branch} ${sha.slice(0, 7)}] ${f.m || M.msg}`); return 0;
+      }
+      case "status": {
+        if (!M) return git0(x, a);
+        const unresolved = M.conflicts; const staged = Object.keys(repo.staged).filter(p => !unresolved.includes(p));
+        x.print(`On branch ${repo.branch}\n${unresolved.length ? "You have unmerged paths.\n  (fix conflicts and run \"git commit\")\n  (use \"git merge --abort\" to abort the merge)" : "All conflicts fixed but you are still merging.\n  (use \"git commit\" to conclude merge)"}`);
+        if (staged.length) x.print("\nChanges to be committed:\n" + staged.map(p => C.green(`\tmodified:   ${p}`)).join("\n"));
+        if (unresolved.length) x.print("\nUnmerged paths:\n  (use \"git add <file>...\" to mark resolution)\n" + unresolved.map(p => C.red(`\tboth modified:   ${p}`)).join("\n"));
+        return 0;
+      }
+      case "log": {
+        const one = r.includes("--oneline"), graph = r.includes("--graph"), all = r.includes("--all");
+        const nArg = r.find(s => /^-\d+$/.test(s)); const n = nArg ? Number(nArg.slice(1)) : r.includes("-n") ? Number(r[r.indexOf("-n") + 1]) : 30;
+        const refArg = r.find(s => !s.startsWith("-") && !/^\d+$/.test(s)); const start = refArg ? Git.resolve(repo, refArg) : head();
+        if (!start) { x.error(refArg ? `fatal: ambiguous argument '${refArg}': unknown revision or path not in the working tree.` : `fatal: your current branch '${repo.branch}' does not have any commits yet`); return 128; }
+        const set = new Set(Git.ancestors(store, start)); if (all) for (const b of Object.values(repo.branches)) Git.ancestors(store, b).forEach(s => set.add(s));
+        const list = [...set].map(s => store[s]).sort((p, q) => (q.t - p.t) || ((q.n || 0) - (p.n || 0))).slice(0, n);
+        const deco = sha => { const d = []; if (sha === head()) d.push(`HEAD -> ${repo.branch}`); for (const [b, s] of Object.entries(repo.branches)) if (s === sha && b !== repo.branch) d.push(b); if (repo.up) for (const [b, s] of Object.entries(repo.up)) if (s === sha) d.push(`origin/${b}`); return d.length ? C.yellow(" (") + d.map(z => C.cyan(z)).join(C.yellow(", ")) + C.yellow(")") : ""; };
+        const fmtT = t => Sim.fmtDate(SIM_BASE + t * SIM_TICK_MS).replace(" UTC", " +0000");
+        for (const c of list) {
+          const g = graph ? (c.parent2 ? "*   " : "* ") : "";
+          if (one) x.print(`${g}${C.yellow(c.sha.slice(0, 7))}${deco(c.sha)} ${c.msg}`);
+          else { x.print(`${g}${C.yellow("commit " + c.sha)}${deco(c.sha)}`); if (c.parent2) x.print(`${graph ? "| " : ""}Merge: ${c.parent.slice(0, 7)} ${c.parent2.slice(0, 7)}`); x.print(`${graph ? "| " : ""}Author: ${c.author} <${c.author}@catshop.example>\n${graph ? "| " : ""}Date:   ${fmtT(c.t)}\n${graph ? "|" : ""}\n${graph ? "| " : ""}    ${c.msg}\n${graph ? "|" : ""}`); }
+        }
+        return 0;
+      }
+      case "blame": {
+        const file = r.filter(s => !s.startsWith("-"))[0]; if (!file) { x.error("usage: git blame <file>"); return 129; }
+        const rel = relOf(file); const chain = [...Git.ancestors(store, head())].map(s => store[s]).sort((p, q) => (p.t - q.t) || ((p.n || 0) - (q.n || 0)));
+        let owners = []; let prev = null;
+        for (const c of chain) { const t = c.files[rel]; if (t == null) { owners = []; prev = null; continue; } const L = lines(t); const prevL = prev ? lines(prev) : []; owners = L.map((ln, i) => { const j = prevL.indexOf(ln); return j >= 0 && owners[j] ? owners[j] : c; }); prev = t; }
+        if (!prev) { x.error(`fatal: no such path '${rel}' in HEAD`); return 128; }
+        lines(prev).forEach((ln, i) => { const c = owners[i]; x.print(`${C.yellow(c.sha.slice(0, 8))} (${c.author.padEnd(6)} ${DATE_FMT(SIM_BASE + c.t * SIM_TICK_MS, "%F %T")} +0000 ${String(i + 1).padStart(3)}) ${ln}`); });
+        return 0;
+      }
+    }
+    return git0(x, a);
+  };
+}
+
+/* ---------- awk: a real (small) awk ----------
+   rules `pattern { action }`, BEGIN/END, /regex/, comparisons, && || !, ~ !~, fields ($1, $NF), NR NF FS OFS,
+   variables, associative arrays, ++ += etc, print/printf, if/else, for (k in arr), for(;;), next,
+   length() substr() tolower() toupper() int() index() split() sub() gsub() sprintf() */
+Sim.awk = (() => {
+  const lex = src => {
+    const t = []; let i = 0; let lastSig = null;
+    const regexOk = () => !lastSig || /^(op:[^)\]]|kw|nl|;|\{|\(|,)/.test(lastSig.k === "op" ? "op:" + lastSig.v : lastSig.k === "punct" ? lastSig.v : lastSig.k);
+    while (i < src.length) {
+      const c = src[i];
+      if (c === " " || c === "\t") { i++; continue; }
+      if (c === "\\" && src[i + 1] === "\n") { i += 2; continue; }
+      if (c === "#") { while (i < src.length && src[i] !== "\n") i++; continue; }
+      if (c === "\n" || c === ";") { t.push(lastSig = { k: c === ";" ? ";" : "nl" }); i++; continue; }
+      if (c === '"') { let j = i + 1, s = ""; while (j < src.length && src[j] !== '"') { if (src[j] === "\\") { const n = src[++j]; s += n === "n" ? "\n" : n === "t" ? "\t" : n; } else s += src[j]; j++; } t.push(lastSig = { k: "str", v: s }); i = j + 1; continue; }
+      if (c === "/" && regexOk()) { let j = i + 1, s = ""; while (j < src.length && src[j] !== "/") { if (src[j] === "\\" && src[j + 1] === "/") { s += "/"; j += 2; continue; } s += src[j++]; } t.push(lastSig = { k: "re", v: s }); i = j + 1; continue; }
+      const num = src.slice(i).match(/^\d+(\.\d+)?([eE][-+]?\d+)?/); if (num) { t.push(lastSig = { k: "num", v: Number(num[0]) }); i += num[0].length; continue; }
+      const id = src.slice(i).match(/^[A-Za-z_]\w*/); if (id) { const w = id[0]; t.push(lastSig = ["BEGIN", "END", "if", "else", "for", "in", "while", "print", "printf", "next", "exit", "delete", "getline"].includes(w) ? { k: "kw", v: w } : { k: "id", v: w }); i += w.length; continue; }
+      const op = src.slice(i).match(/^(\+\+|--|\+=|-=|\*=|\/=|%=|==|!=|<=|>=|&&|\|\||!~|[-+*/%<>!~=?:$(){}[\],|])/);
+      if (op) { const v = op[0]; t.push(lastSig = "{}(),".includes(v) && v.length === 1 && "{}".includes(v) ? { k: "punct", v } : { k: "op", v }); i += v.length; continue; }
+      throw new Error(`awk: syntax error at source line 1: unexpected character '${c}'`);
+    }
+    t.push({ k: "eof" }); return t;
+  };
+  const parse = src => {
+    const T = lex(src); let p = 0;
+    const peek = () => T[p], next = () => T[p++];
+    const is = (k, v) => T[p].k === k && (v === undefined || T[p].v === v);
+    const isOp = v => T[p].k === "op" && T[p].v === v;
+    const eat = (k, v) => { if (!is(k, v)) throw new Error(`awk: syntax error at source line 1 near '${T[p].v ?? T[p].k}'`); return next(); };
+    const skipNl = () => { while (is("nl") || is(";")) p++; };
+    const skipNlOnly = () => { while (is("nl")) p++; };
+    // expressions
+    const primary = () => {
+      const t = peek();
+      if (t.k === "num") { p++; return { n: "num", v: t.v }; }
+      if (t.k === "str") { p++; return { n: "str", v: t.v }; }
+      if (t.k === "re") { p++; return { n: "match", l: { n: "field", e: { n: "num", v: 0 } }, re: { n: "str", v: t.v }, neg: false, bare: true }; }
+      if (t.k === "op" && t.v === "$") { p++; return { n: "field", e: unaryLevel(true) }; }
+      if (t.k === "op" && t.v === "(") { p++; const e = expr(); eat("op", ")"); return { n: "group", e }; }
+      if (t.k === "op" && (t.v === "!" || t.v === "-" || t.v === "+")) { p++; return { n: "un", op: t.v, e: unaryLevel() }; }
+      if (t.k === "op" && (t.v === "++" || t.v === "--")) { p++; const lv = primary(); return { n: "preinc", op: t.v, lv }; }
+      if (t.k === "id") {
+        p++;
+        if (isOp("(") ) { p++; const args = []; if (!isOp(")")) { args.push(expr()); while (isOp(",")) { p++; args.push(expr()); } } eat("op", ")"); return { n: "call", f: t.v, args }; }
+        if (isOp("[")) { p++; const ks = [expr()]; while (isOp(",")) { p++; ks.push(expr()); } eat("op", "]"); return { n: "idx", a: t.v, k: ks }; }
+        return { n: "var", v: t.v };
+      }
+      throw new Error(`awk: syntax error at source line 1 near '${t.v ?? t.k}'`);
+    };
+    const postfix = () => { const e = primary(); if (isOp("++") || isOp("--")) { const op = next().v; return { n: "postinc", op, lv: e }; } return e; };
+    const unaryLevel = (fieldOnly) => fieldOnly ? (isOp("(") ? primary() : (is("num") || is("id") || isOp("$")) ? primary() : primary()) : postfix();
+    const mul = () => { let e = unaryLevel(); while (isOp("*") || isOp("/") || isOp("%")) { const op = next().v; e = { n: "bin", op, l: e, r: unaryLevel() }; } return e; };
+    const add = () => { let e = mul(); while (isOp("+") || isOp("-")) { const op = next().v; e = { n: "bin", op, l: e, r: mul() }; } return e; };
+    const startsValue = () => { const t = peek(); return t.k === "num" || t.k === "str" || t.k === "id" || (t.k === "op" && (t.v === "$" || t.v === "(" || t.v === "!" || t.v === "-" || t.v === "++" || t.v === "--")); };
+    const concat = (noIn) => { let e = add(); while (startsValue() && !(noIn && is("kw", "in"))) { if (isOp("-") || isOp("!")) break; e = { n: "cat", l: e, r: add() }; } return e; };
+    const cmp = (noGt) => { let e = concat(); while (isOp("<") || isOp("<=") || isOp("==") || isOp("!=") || isOp(">=") || (isOp(">") && !noGt)) { const op = next().v; e = { n: "bin", op, l: e, r: concat() }; } return e; };
+    const matchE = (noGt) => { let e = cmp(noGt); while (isOp("~") || isOp("!~")) { const neg = next().v === "!~"; const r = cmp(noGt); e = { n: "match", l: e, re: r.bare ? r.re : r, neg }; } return e; };
+    const inE = (noGt) => { let e = matchE(noGt); while (is("kw", "in")) { p++; e = { n: "in", k: e, a: next().v }; } return e; };
+    const andE = (noGt) => { let e = inE(noGt); while (isOp("&&")) { p++; skipNlOnly(); e = { n: "and", l: e, r: inE(noGt) }; } return e; };
+    const orE = (noGt) => { let e = andE(noGt); while (isOp("||")) { p++; skipNlOnly(); e = { n: "or", l: e, r: andE(noGt) }; } return e; };
+    const tern = (noGt) => { const c = orE(noGt); if (isOp("?")) { p++; const a = tern(noGt); eat("op", ":"); return { n: "tern", c, a, b: tern(noGt) }; } return c; };
+    const expr = (noGt) => { const e = tern(noGt); if (["=", "+=", "-=", "*=", "/=", "%="].some(o => isOp(o)) && ["var", "idx", "field"].includes(e.n)) { const op = next().v; return { n: "assign", op, lv: e, r: expr(noGt) }; } return e; };
+    // statements
+    const simpleEnd = () => { if (is(";") || is("nl")) { p++; return; } if (is("punct", "}") || is("eof")) return; throw new Error(`awk: syntax error at source line 1 near '${T[p].v ?? T[p].k}'`); };
+    const stmt = () => {
+      skipNl();
+      if (is("punct", "{")) return block();
+      if (is("kw", "if")) { p++; eat("op", "("); const c = expr(); eat("op", ")"); skipNlOnly(); const a = stmt(); let b = null; const save = p; skipNl(); if (is("kw", "else")) { p++; b = stmt(); } else p = save; return { n: "if", c, a, b }; }
+      if (is("kw", "while")) { p++; eat("op", "("); const c = expr(); eat("op", ")"); skipNlOnly(); return { n: "while", c, body: stmt() }; }
+      if (is("kw", "for")) {
+        p++; eat("op", "(");
+        if (T[p].k === "id" && T[p + 1].k === "kw" && T[p + 1].v === "in" && T[p + 2].k === "id" && T[p + 3].k === "op" && T[p + 3].v === ")") { const v = next().v; p++; const a = next().v; p++; skipNlOnly(); return { n: "forin", v, a, body: stmt() }; }
+        const init = is(";") ? null : expr(); eat(";"); const c = is(";") ? null : expr(); eat(";"); const inc = isOp(")") ? null : expr(); eat("op", ")"); skipNlOnly();
+        return { n: "for", init, c, inc, body: stmt() };
+      }
+      if (is("kw", "print") || is("kw", "printf")) { const kind = next().v; const args = []; const paren = isOp("(") && (() => { let d = 0, q = p; for (; q < T.length; q++) { if (T[q].k === "op" && T[q].v === "(") d++; else if (T[q].k === "op" && T[q].v === ")") { if (--d === 0) break; } } const after = T[q + 1]; return after && (after.k === ";" || after.k === "nl" || (after.k === "punct" && after.v === "}") || after.k === "eof" || (after.k === "op" && (after.v === ">" || after.v === "|"))); })();
+        if (paren) { p++; if (!isOp(")")) { args.push(expr()); while (isOp(",")) { p++; args.push(expr()); } } eat("op", ")"); }
+        else if (!(is(";") || is("nl") || is("punct", "}") || is("eof") || isOp(">"))) { args.push(expr(true)); while (isOp(",")) { p++; args.push(expr(true)); } }
+        let to = null; if (isOp(">") || isOp(">>")) { next(); to = concat(); }
+        simpleEnd(); return { n: kind, args, to };
+      }
+      if (is("kw", "next")) { p++; simpleEnd(); return { n: "next" }; }
+      if (is("kw", "exit")) { p++; const e = (is(";") || is("nl") || is("punct", "}") || is("eof")) ? null : expr(); simpleEnd(); return { n: "exit", e }; }
+      if (is("kw", "delete")) { p++; const a = next().v; let k = null; if (isOp("[")) { p++; k = expr(); eat("op", "]"); } simpleEnd(); return { n: "delete", a, k }; }
+      if (is(";")) { p++; return { n: "nop" }; }
+      const e = expr(); simpleEnd(); return { n: "expr", e };
+    };
+    const block = () => { eat("punct", "{"); const body = []; skipNl(); while (!is("punct", "}")) { if (is("eof")) throw new Error("awk: syntax error: missing }"); body.push(stmt()); skipNl(); } eat("punct", "}"); return { n: "block", body }; };
+    const rules = [];
+    skipNl();
+    while (!is("eof")) {
+      let pat = null, kind = "main";
+      if (is("kw", "BEGIN")) { p++; kind = "begin"; } else if (is("kw", "END")) { p++; kind = "end"; } else if (!is("punct", "{")) { pat = expr(); if (isOp(",")) { p++; pat = { n: "range", a: pat, b: expr(), on: false }; } }
+      skipNlOnly();
+      const action = is("punct", "{") ? block() : null;
+      rules.push({ kind, pat, action }); skipNl();
+    }
+    return rules;
+  };
+  const run = (src, input, o) => {
+    const rules = parse(src); let buf = ""; const out = { push: t => { buf += t.endsWith("\u0001") ? t.slice(0, -1) : t + V.ORS; } }; const V = { NR: 0, NF: 0, FS: o.FS ?? " ", OFS: " ", ORS: "\n", ...o.vars }; const A = {}; let fields = [""];
+    const num = v => { if (typeof v === "number") return v; const m = String(v ?? "").trim().match(/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/); return m ? Number(m[0]) : 0; };
+    const str = v => typeof v === "number" ? (Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(6)))) : String(v ?? "");
+    const looksNum = v => typeof v === "number" || /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/.test(String(v));
+    const split = (line, fs) => fs === " " ? line.trim().split(/\s+/).filter(Boolean) : line.split(fs.length === 1 && fs !== "\\" ? fs : new RegExp(fs));
+    const setRecord = line => { fields = [line, ...split(line, V.FS)]; V.NF = fields.length - 1; };
+    const rebuild = () => { fields[0] = fields.slice(1).join(V.OFS); };
+    let steps = 0; const NEXT = {}, EXIT = {};
+    const ev = e => {
+      if (++steps > 200000) throw new Error("awk: [sim] program ran too long");
+      switch (e.n) {
+        case "num": case "str": return e.v;
+        case "group": return ev(e.e);
+        case "field": { const i = num(ev(e.e)); return i === 0 ? fields[0] : fields[i] ?? ""; }
+        case "var": return e.v === "NF" ? V.NF : V[e.v] ?? "";
+        case "idx": { const k = e.k.map(x => str(ev(x))).join("\u001c"); const a = A[e.a] || (A[e.a] = {}); return a[k] ?? ""; }
+        case "un": { const v = ev(e.e); return e.op === "!" ? (truthy(v) ? 0 : 1) : e.op === "-" ? -num(v) : num(v); }
+        case "bin": {
+          const l = ev(e.l), r = ev(e.r);
+          if (["+", "-", "*", "/", "%"].includes(e.op)) { const a = num(l), b = num(r); if ((e.op === "/" || e.op === "%") && b === 0) throw new Error("awk: division by zero"); return { "+": a + b, "-": a - b, "*": a * b, "/": a / b, "%": a % b }[e.op]; }
+          const both = looksNum(l) && looksNum(r); const a = both ? num(l) : str(l), b = both ? num(r) : str(r);
+          return ({ "<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b, "==": a === b, "!=": a !== b }[e.op]) ? 1 : 0;
+        }
+        case "cat": return str(ev(e.l)) + str(ev(e.r));
+        case "match": { const reSrc = str(ev(e.re)); let ok; try { ok = new RegExp(reSrc).test(str(ev(e.l))); } catch (er) { throw new Error(`awk: bad regex: ${reSrc}`); } return (e.neg ? !ok : ok) ? 1 : 0; }
+        case "in": { const a = A[e.a] || {}; return str(ev(e.k)) in a ? 1 : 0; }
+        case "and": return truthy(ev(e.l)) && truthy(ev(e.r)) ? 1 : 0;
+        case "or": return truthy(ev(e.l)) || truthy(ev(e.r)) ? 1 : 0;
+        case "tern": return truthy(ev(e.c)) ? ev(e.a) : ev(e.b);
+        case "assign": { const r = ev(e.r); const cur = e.op === "=" ? null : num(get(e.lv)); const v = e.op === "=" ? r : { "+=": cur + num(r), "-=": cur - num(r), "*=": cur * num(r), "/=": cur / num(r), "%=": cur % num(r) }[e.op]; set(e.lv, v); return v; }
+        case "postinc": { const v = num(get(e.lv)); set(e.lv, e.op === "++" ? v + 1 : v - 1); return v; }
+        case "preinc": { const v = num(get(e.lv)) + (e.op === "++" ? 1 : -1); set(e.lv, v); return v; }
+        case "call": return call(e.f, e.args);
+        case "range": { if (!e.on) { if (truthy(ev(e.a))) { e.on = !truthy(ev(e.b)); return 1; } return 0; } if (truthy(ev(e.b))) e.on = false; return 1; }
+      }
+      throw new Error("awk: unsupported expression");
+    };
+    const truthy = v => typeof v === "number" ? v !== 0 : looksNum(v) && String(v).trim() !== "" ? num(v) !== 0 : String(v) !== "";
+    const get = lv => ev(lv);
+    const set = (lv, v) => {
+      if (lv.n === "var") { if (lv.v === "NF") { V.NF = num(v); fields = fields.slice(0, V.NF + 1); rebuild(); } else V[lv.v] = v; }
+      else if (lv.n === "idx") { const k = lv.k.map(x => str(ev(x))).join("\u001c"); (A[lv.a] || (A[lv.a] = {}))[k] = v; }
+      else if (lv.n === "field") { const i = num(ev(lv.e)); if (i === 0) setRecord(str(v)); else { while (fields.length <= i) fields.push(""); fields[i] = str(v); V.NF = Math.max(V.NF, i); rebuild(); } }
+    };
+    const fmt = (f, args) => { let k = 0; return str(f).replace(/%(-?)(\d*)(?:\.(\d+))?([sdifgxc%])/g, (m, left, wid, prec, c) => { if (c === "%") return "%"; const v = args[k++]; let s = c === "d" || c === "i" ? String(Math.trunc(num(v))) : c === "f" ? num(v).toFixed(prec ?? 6) : c === "g" ? String(Number(num(v).toPrecision(prec || 6))) : c === "x" ? Math.trunc(num(v)).toString(16) : c === "c" ? (typeof v === "number" ? String.fromCharCode(v) : str(v)[0] || "") : (prec ? str(v).slice(0, Number(prec)) : str(v)); if (wid) s = left ? s.padEnd(Number(wid)) : s.padStart(Number(wid)); return s; }); };
+    const call = (f, args) => {
+      const a = i => ev(args[i]);
+      switch (f) {
+        case "length": return args.length ? (args[0].n === "var" && A[args[0].v] ? Object.keys(A[args[0].v]).length : str(a(0)).length) : fields[0].length;
+        case "substr": { const s = str(a(0)), st = Math.max(1, Math.round(num(a(1)))); return args.length > 2 ? s.substr(st - 1, Math.max(0, Math.round(num(a(2))) - Math.max(0, 1 - Math.round(num(a(1)))))) : s.slice(st - 1); }
+        case "tolower": return str(a(0)).toLowerCase(); case "toupper": return str(a(0)).toUpperCase();
+        case "int": return Math.trunc(num(a(0))); case "sqrt": return Math.sqrt(num(a(0))); case "index": return str(a(0)).indexOf(str(a(1))) + 1;
+        case "sprintf": return fmt(a(0), args.slice(1).map(ev));
+        case "split": { const parts = split(str(a(0)), args[2] ? str(a(2)) : V.FS); const name = args[1].v; A[name] = {}; parts.forEach((v, i) => (A[name][String(i + 1)] = v)); return parts.length; }
+        case "sub": case "gsub": { const re = args[0].n === "match" ? new RegExp(args[0].re.v, f === "gsub" ? "g" : "") : new RegExp(str(a(0)), f === "gsub" ? "g" : ""); const tgt = args[2] || { n: "field", e: { n: "num", v: 0 } }; const s = str(get(tgt)); let count = 0; const rep = str(a(1)); const r = s.replace(re, m => { count++; return rep.replace(/&/g, m); }); set(tgt, r); return count; }
+        case "match": { const m = str(a(0)).match(new RegExp(args[1].n === "match" ? args[1].re.v : str(a(1)))); V.RSTART = m ? m.index + 1 : 0; V.RLENGTH = m ? m[0].length : -1; return V.RSTART; }
+        case "system": return 0;
+      }
+      throw new Error(`awk: calling undefined function ${f}`);
+    };
+    const exec = s => {
+      switch (s.n) {
+        case "block": for (const t of s.body) exec(t); return;
+        case "expr": ev(s.e); return;
+        case "print": { const parts = s.args.length ? s.args.map(e => str(ev(e))) : [fields[0]]; out.push(parts.join(V.OFS)); return; }
+        case "printf": { if (!s.args.length) return; const t = fmt(ev(s.args[0]), s.args.slice(1).map(ev)); out.push(t + "\u0001"); return; }
+        case "if": if (truthy(ev(s.c))) exec(s.a); else if (s.b) exec(s.b); return;
+        case "while": { let n = 0; while (truthy(ev(s.c))) { if (++n > 100000) throw new Error("awk: [sim] loop ran too long"); exec(s.body); } return; }
+        case "for": { if (s.init) ev(s.init); let n = 0; while (!s.c || truthy(ev(s.c))) { if (++n > 100000) throw new Error("awk: [sim] loop ran too long"); exec(s.body); if (s.inc) ev(s.inc); } return; }
+        case "forin": { for (const k of Object.keys(A[s.a] || {})) { V[s.v] = k; exec(s.body); } return; }
+        case "next": throw NEXT;
+        case "exit": throw EXIT;
+        case "delete": if (s.k) delete (A[s.a] || {})[str(ev(s.k))]; else A[s.a] = {}; return;
+        case "nop": return;
+      }
+    };
+    try {
+      for (const r of rules.filter(r => r.kind === "begin")) exec(r.action);
+      const main = rules.filter(r => r.kind === "main");
+      if (main.length || rules.some(r => r.kind === "end")) {
+        for (const line of input) {
+          V.NR++; setRecord(line);
+          try { for (const r of main) { if (!r.pat || truthy(ev(r.pat))) { if (r.action) exec(r.action); else out.push(fields[0]); } } } catch (e) { if (e !== NEXT) throw e; }
+        }
+      }
+    } catch (e) { if (e !== EXIT) throw e; }
+    try { for (const r of rules.filter(r => r.kind === "end")) exec(r.action); } catch (e) { if (e !== EXIT) throw e; }
+    const res = buf.split("\n"); if (res[res.length - 1] === "") res.pop(); return res;
+  };
+  return { run, parse };
+})();
+Sim.cmds.awk = (x, a) => {
+  let FS = null; const vars = {}; let i = 0; let prog = null; const files = [];
+  for (; i < a.length; i++) {
+    const s = a[i];
+    if (prog === null && s === "-F") { FS = a[++i]; continue; }
+    if (prog === null && s.startsWith("-F")) { FS = s.slice(2); continue; }
+    if (prog === null && s === "-v") { const [k, ...v] = a[++i].split("="); vars[k] = v.join("="); continue; }
+    if (prog === null) { prog = s; continue; }
+    files.push(s);
+  }
+  if (prog === null) { x.error("usage: awk [-F fs][-v var=value][prog | -f progfile][file ...]"); return 2; }
+  if (FS === "\\t" || FS === "t") FS = "\t";
+  const input = (files.length ? readIn(x, files, "awk") : readIn(x, [], "awk")).flatMap(r => lines(r.text));
+  try { const out = Sim.awk.run(prog, input, { FS: FS ?? " ", vars }); if (out.length) x.print(out.join("\n")); return 0; }
+  catch (e) { x.error(String(e.message || e)); return 2; }
+};
+
+/* ---------- sort -h (human sizes like 1.5G, 200M, 3K) ---------- */
+{
+  const sort0 = Sim.cmds.sort;
+  const hum = v => { const m = String(v).trim().match(/^([\d.]+)\s*([KMGTP]?)/i); return m ? Number(m[1]) * Math.pow(1024, " KMGTP".indexOf((m[2] || " ").toUpperCase())) : 0; };
+  Sim.cmds.sort = (x, a) => {
+    const f = a.filter(s => /^-[a-zA-Z]+$/.test(s)).join("");
+    if (!/h/.test(f)) return sort0(x, a);
+    const rev = /r/.test(f); const files = a.filter(s => !s.startsWith("-"));
+    const L = (files.length ? readIn(x, files, "sort") : readIn(x, [], "sort")).flatMap(r => lines(r.text));
+    L.sort((p, q) => (hum(p) - hum(q)) * (rev ? -1 : 1)); if (L.length) x.print(L.join("\n")); return 0;
+  };
+}
+
+/* ---------- "/" is always a directory; run-parts (used by /etc/crontab) ---------- */
+{
+  const isDir0 = FS.isDir; FS.isDir = (h, p) => Sim.norm(p) === "/" || isDir0(h, p);
+  const get0 = FS.get; FS.get = (h, p, follow = true) => (p === "/" ? (h.fs["/"] || { t: "d", m: 0o755, o: "root", g: "root" }) : get0(h, p, follow));
+}
+Sim.cmds["run-parts"] = (x, a) => {
+  const dir = a.filter(s => !s.startsWith("-"))[0]; if (!dir) { x.error("run-parts: missing operand"); return 1; }
+  const p = Sim.resolvePath(x.f, dir); if (!FS.isDir(x.h, p)) { x.error(`run-parts: failed to open directory ${dir}: No such file or directory`); return 1; }
+  let code = 0;
+  for (const n of FS.ls(x.h, p)) { if (!/^[\w-]+$/.test(n)) continue; const f = p + "/" + n; if (!FS.can(x.h, x.user, f, 1)) continue; if (a.includes("--report")) x.print(`${f}:`); const c = Sim.runScript(x, f, [], true); if (c) code = c; }
+  return code;
+};
+
 /* ===================== Academy missions: stages 0–3 =====================
    Linux, servers & SSH, networking, containers. Every task is checked against the world's state
    (or, for "look around" tasks, against the commands you ran). */
@@ -8439,7 +9420,7 @@ M({
   ],
   quiz: { q: "In GitOps, what is the source of truth for what runs in the cluster?", a: /git|repo/i, why: "The Git repo. The cluster is just made to match it, continuously." },
   hints: ["`kubectl create namespace argocd`, then `kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml`. `kubectl get pods -n argocd` until Ready.", "`kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)`, then `kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'`.", "Manifests use `image: ghcr.io/you/catshop:latest`. Add a CI job (with `permissions: contents: write`) that `sed`s the new SHA into k8s/deployment.yaml and pushes. Ship it in a PR, then `kubectl apply -f argocd-app.yaml` (repoURL https://github.com/you/catshop, path k8s, automated sync + selfHeal).", "Log in: `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`, `kubectl port-forward svc/argocd-server -n argocd 8443:443`, `argocd login localhost:8443 --username admin --password <pw> --insecure`, `argocd app get catshop`.", "For the final change: edit README.md on a branch, PR, merge, `gh run watch`. Then just watch `argocd app get catshop` and `kubectl get pods`."],
-  solution: ["kubectl create namespace argocd", "kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml", "sleep 8", "kubectl get pods -n argocd", "kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)", "kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'", "cd catshop", "git switch main", "git pull", "git switch -c gitops", "nano k8s/deployment.yaml", { edit: KD + "/deployment.yaml", text: GITOPS_DEPLOY }, "nano k8s/service.yaml", { edit: KD + "/service.yaml", text: K8S_SVC }, "rm -f k8s/ingress.yaml", "nano .github/workflows/ci.yml", { edit: REPO + "/.github/workflows/ci.yml", text: WF8 }, "nano argocd-app.yaml", { edit: REPO + "/argocd-app.yaml", text: ARGO_APP }, "git add k8s .github argocd-app.yaml", "git commit -m 'GitOps: manifests, Argo CD app, CI bumps the image tag'", "git push -u origin gitops", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "kubectl apply -f argocd-app.yaml", "sleep 20", "kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d", "kubectl port-forward svc/argocd-server -n argocd 8443:443", "argocd login localhost:8443 --username admin --password $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d) --insecure", "argocd app get catshop", "kubectl scale deployment catshop --replicas=1", "sleep 8", "kubectl get deployment catshop", "git switch main", "git pull", "git switch -c readme-gitops", "nano README.md", { edit: REPO + "/README.md", text: "# CatShop\nToys your cat will ignore in favour of the box.\n\nDeployed by Argo CD from the k8s/ folder on main.\n" }, "git commit -am 'Explain how CatShop is deployed'", "git push -u origin readme-gitops", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "sleep 24", "argocd app get catshop", "kubectl get pods", { answer: "the Git repository" }]
+  solution: ["kubectl create namespace argocd", "kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml", "sleep 8", "kubectl get pods -n argocd", "kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=you --docker-password=$(cat ~/ghcr-token.txt)", "kubectl patch serviceaccount default -p '{\"imagePullSecrets\":[{\"name\":\"ghcr\"}]}'", "cd catshop", "git switch main", "git pull", "git switch -c gitops", "nano k8s/deployment.yaml", { edit: KD + "/deployment.yaml", text: GITOPS_DEPLOY }, "nano k8s/service.yaml", { edit: KD + "/service.yaml", text: K8S_SVC }, "rm -f k8s/ingress.yaml", "nano .github/workflows/ci.yml", { edit: REPO + "/.github/workflows/ci.yml", text: WF8 }, "nano argocd-app.yaml", { edit: REPO + "/argocd-app.yaml", text: ARGO_APP }, "git add k8s .github argocd-app.yaml", "git commit -m 'GitOps: manifests, Argo CD app, CI bumps the image tag'", "git push -u origin gitops", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "kubectl apply -f argocd-app.yaml", "sleep 20", "kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d", "kubectl port-forward svc/argocd-server -n argocd 8443:443", "argocd login localhost:8443 --username admin --password $(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d) --insecure", "argocd app get catshop", "kubectl scale deployment catshop --replicas=1", "sleep 8", "kubectl get deployment catshop", "git switch main", "git pull", "git switch -c readme-gitops", "nano README.md", { edit: REPO + "/README.md", text: "# CatShop\nToys your cat will ignore in favour of the box.\n\nDeployed by Argo CD from the k8s/ folder on main.\n" }, "git commit -am 'Explain how CatShop is deployed'", "git push -u origin readme-gitops", "gh pr create --fill", "gh pr checks --watch", "gh pr merge --squash --delete-branch", "gh run watch", "sleep 40", "argocd app get catshop", "kubectl get pods", { answer: "the Git repository" }]
 });
 
 /* ---------- Stage 10: EKS ---------- */
@@ -8683,6 +9664,286 @@ M({
   hints: ["`curl -s https://catshop-prod.pawku.example/api/toys`", "`pawku login --token $(cat ~/pawku-token.txt)` if needed, then `pawku releases --app catshop-prod`. Who deployed `hotfix-7`, and how?", "`pawku rollback --app catshop-prod` goes back to the previous release. Then curl again."],
   solution: ["curl -s https://catshop-prod.pawku.example/api/toys", "pawku login --token $(cat ~/pawku-token.txt)", "pawku releases --app catshop-prod", "pawku logs --app catshop-prod", "pawku rollback --app catshop-prod", "curl -s https://catshop-prod.pawku.example/api/toys", { answer: "someone deployed the hotfix-7 release by hand" }]
 });
+
+/* ===================== Academy missions: Phase 1, foundations =====================
+   Log detective (awk/sort/uniq/xargs), your first Bash script, Git merges and reverts, cron backups,
+   journalctl + logrotate, and a slow server (load, nice, the OOM killer, MemoryMax). */
+{
+  const E = Sim.ensure;
+  const reEsc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const after = (afterId, m) => { const i = Sim.missions.findIndex(q => q.id === afterId); Sim.missions.push(m); if (i >= 0) { Sim.missions.pop(); let j = i + 1; while (Sim.missions[j] && Sim.missions[j].phase1) j++; Sim.missions.splice(j, 0, m); } m.phase1 = true; return m; };
+  const tickAt = (dayOffset, hh, mm = 0) => Math.round((Date.UTC(2026, 11, 2 + dayOffset, hh, mm) - SIM_BASE) / SIM_TICK_MS);
+
+  /* ================= Log detective ================= */
+  after("s0-perms-procs", {
+    id: "s0-text", stage: 0, icon: "🕵️", title: "Log detective", xp: 80,
+    story: "CatShop felt slow all morning and checkout failed for some customers. The web server's access log is on your laptop in `~/logs`. Find who is hammering the site, how many requests failed, what people tried to open that doesn't exist, and clear out the old compressed logs.",
+    why: "An access log is the first place to look when a website misbehaves. awk, sort, uniq and wc turn thousands of lines into an answer in seconds, on any server, with nothing to install.",
+    setup(w) {
+      E.home(w);
+      const lap = w.hosts.laptop, dir = "/home/dev/logs";
+      if (!FS.get(lap, dir + "/access.log")) {
+        const people = ["198.51.100.14", "198.51.100.23", "203.0.113.5", "192.0.2.44", "192.0.2.71", "198.51.100.88", "203.0.113.120", "192.0.2.9"];
+        const bot = "203.0.113.77"; const L = []; let n5 = 0; const nf = new Set();
+        const missing = ["/wp-login.php", "/.env", "/old-summer-sale", "/admin.php", "/images/cat-hat.png"];
+        for (let i = 0; i < 420; i++) {
+          const sec = 8 * 3600 + i * 7; const ts = `02/Dec/2026:${p2(Math.floor(sec / 3600))}:${p2(Math.floor(sec / 60) % 60)}:${p2(sec % 60)} +0000`;
+          let ip, method = "GET", path, status = 200, ua = "Mozilla/5.0 (X11; Linux x86_64)";
+          const r = Sim.rand(w);
+          if (r < 0.36) { ip = bot; path = `/api/toys?page=${1 + (i % 40)}`; ua = "CheapScraper/1.0"; }
+          else {
+            ip = r < 0.48 ? "198.51.100.23" : Sim.pick(w, people); const q = Sim.rand(w);
+            if (q < 0.30) path = "/"; else if (q < 0.55) path = "/api/toys"; else if (q < 0.68) path = "/api/cart";
+            else if (q < 0.86) { method = "POST"; path = "/api/checkout"; const z = Sim.rand(w); if (z < 0.22) status = 502; else if (z < 0.34) status = 500; }
+            else { path = Sim.pick(w, missing); status = 404; }
+          }
+          if (status >= 500) n5++; if (status === 404) nf.add(path);
+          L.push(`${ip} - - [${ts}] "${method} ${path} HTTP/1.1" ${status} ${status === 200 ? 200 + Sim.int(w, 0, 5000) : status === 404 ? 162 : 0} "-" "${ua}"`);
+        }
+        FS.write(lap, dir + "/access.log", L.join("\n") + "\n", { o: "dev" });
+        FS.write(lap, dir + "/access.log.1", L.slice(0, 40).join("\n").replace(/02\/Dec/g, "01/Dec") + "\n", { o: "dev", mt: SIM_BASE - 86400000 });
+        for (let d = 2; d <= 6; d++) FS.write(lap, `${dir}/access.log.${d}.gz`, "\u001f\u008bGZ\n" + L.slice(0, 30).join("\n"), { o: "dev", sz: 4100 + d * 37, mt: SIM_BASE - d * 86400000 });
+        FS.write(lap, dir + "/README.txt", "Access logs from the web server (nginx \"combined\" format):\n\n  IP - - [time] \"METHOD /path HTTP/1.1\" STATUS BYTES \"referrer\" \"user agent\"\n\nWith awk's default splitting: $1 is the IP, $7 the path, $9 the status code.\n", { o: "dev" });
+        w.flags.topIp = bot; w.flags.n5xx = n5; w.flags.paths404 = [...nf].sort();
+      }
+      return "The logs are in `~/logs`. Start with `cat ~/logs/README.txt`.";
+    },
+    tasks: [
+      { id: "top", text: "Find which IP addresses sent the most requests: count them per IP, busiest first", check: (w, H) => H.logs().some(l => l.code === 0 && /access\.log/.test(l.cmd) && /uniq\s+-c|\[\s*\$1\s*\]\s*\+\+/.test(l.cmd) && (l.out.trim().split("\n")[0] || "").includes(w.flags.topIp)) },
+      { id: "errors", text: "Count the requests that failed with a server error (any 5xx status)", check: (w, H) => H.logs().some(l => l.code === 0 && /access\.log/.test(l.cmd) && /5/.test(l.cmd) && (l.out.trim().split("\n").pop() || "").trim() === String(w.flags.n5xx)) },
+      { id: "notfound", text: "Save the paths that returned 404 into `~/logs/404-paths.txt`: each path once, sorted", check: w => { const t = FS.read(w.hosts.laptop, "/home/dev/logs/404-paths.txt"); if (!t) return false; const got = t.trim().split("\n").map(s => s.trim()); return got.join("\n") === w.flags.paths404.join("\n"); } },
+      { id: "clean", text: "Delete all the old compressed logs (`*.gz`) in `~/logs` in one go, keeping the others", check: w => { const lap = w.hosts.laptop; return !FS.ls(lap, "/home/dev/logs").some(n => n.endsWith(".gz")) && !!FS.get(lap, "/home/dev/logs/access.log") && !!FS.get(lap, "/home/dev/logs/access.log.1"); } }
+    ],
+    quiz: { q: "Which IP address sent the most requests?", check: (w, a) => a.trim() === w.flags.topIp, why: "It's a scraper fetching /api/toys page after page: more than a third of all traffic. Rate-limiting or blocking it at the proxy would take the load off.", hint: "Count requests per IP: awk '{print $1}' access.log | sort | uniq -c | sort -rn | head" },
+    hints: ["The IP is the first field: `awk '{print $1}' access.log` prints just the IPs. Then `sort | uniq -c` counts each one and `sort -rn` puts the biggest number first.", "The status code is field 9. `awk '$9 >= 500' access.log | wc -l` counts server errors (or `awk '$9 ~ /^5/'`).", "`awk '$9 == 404 {print $7}' access.log | sort -u > 404-paths.txt` keeps each path once. For the clean-up, `find ~/logs -name '*.gz' -delete` (or `ls *.gz | xargs rm`)."],
+    solution: ["cd logs", "cat README.txt", "ls -lh", "head -3 access.log", "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -5", "awk '$9 >= 500' access.log | wc -l", "awk '$9 == 404 {print $7}' access.log | sort -u > 404-paths.txt", "cat 404-paths.txt", "find ~/logs -name '*.gz' -delete", "ls", { answer: w => w.flags.topIp }]
+  });
+
+  /* ================= Your first Bash script ================= */
+  const CHECK_SH = "#!/usr/bin/env bash\n# check.sh: is a URL healthy? Prints OK or FAIL and exits 0 or 1,\n# so cron, CI and other scripts can act on the result.\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: $0 URL\" >&2\n  exit 2\nfi\n\nurl=\"$1\"\nif curl -fsS --max-time 5 -o /dev/null \"$url\"; then\n  echo \"OK   $url\"\nelse\n  echo \"FAIL $url\"\n  exit 1\nfi\n";
+  const runsOf = (H, re) => H.logs().filter(l => /check\.sh/.test(l.cmd) && re.test(l.cmd) && !/\b(for|while)\b/.test(l.cmd));
+  after("s0-text", {
+    id: "s0-bash", stage: 0, icon: "📜", title: "Your first Bash script", xp: 90,
+    story: "Every morning Sam checks the staging shop by hand: curl this URL, curl that one. Turn it into a script that checks any URL you give it, prints OK or FAIL, and returns the right exit code, so cron or CI can use it later.",
+    why: "Anything you do twice by hand belongs in a script. Exit codes are how programs tell each other \"it worked\" (0) or \"it didn't\" (anything else): every CI step, cron job and `&&` chain relies on them.",
+    setup(w) {
+      E.home(w);
+      let h = w.hosts["shop-staging"];
+      if (!h) {
+        h = E.vm(w, "shop-staging", { ip: "198.51.100.30", priv: "10.0.1.6", vnet: "office", label: "shop-staging" });
+        Sim.spawn(w, h, { user: "deploy", ...Sim.apps.proc(w, { name: "catshop", version: "staging", cmd: "node /srv/shop/server.js" }, { PORT: "8080" }) });
+        E.etcHosts(w, w.hosts.laptop, "shop-staging", "198.51.100.30");
+      }
+      const lap = w.hosts.laptop;
+      FS.mkdir(lap, "/home/dev/scripts", { o: "dev", g: "dev" });
+      if (!FS.get(lap, "/home/dev/scripts/urls.txt")) FS.write(lap, "/home/dev/scripts/urls.txt", "http://shop-staging:8080/health\nhttp://shop-staging:8080/api/toys\nhttp://shop-staging:9090/health\n", { o: "dev" });
+      return "Your scripts folder is `~/scripts`. The staging shop answers at `http://shop-staging:8080`.";
+    },
+    tasks: [
+      { id: "write", text: "Create `~/scripts/check.sh`, starting with a shebang line and Bash's strict mode", check: w => { const t = FS.read(w.hosts.laptop, "/home/dev/scripts/check.sh") || ""; return /^#!\s*\/(usr\/)?bin\/(env\s+)?bash/.test(t) && (/set\s+-euo\s+pipefail/.test(t) || (/set\s+-\w*e/.test(t) && /set\s+-\w*u/.test(t) && /pipefail/.test(t))); } },
+      { id: "usage", text: "Make it executable. Run it with no argument: it should print a usage message and fail", check: (w, H) => { const n = FS.get(w.hosts.laptop, "/home/dev/scripts/check.sh"); return !!n && !!(n.m & 0o100) && H.logs().some(l => /check\.sh\s*($|;|&&|\|)/.test(l.cmd) && l.code !== 0 && /usage/i.test(l.out)); } },
+      { id: "ok", text: "Run it on `http://shop-staging:8080/health`: it prints OK and exits with 0", check: (w, H) => runsOf(H, /shop-staging:8080\/health/).some(l => l.code === 0 && /\bOK\b/.test(l.out)) },
+      { id: "fail", text: "Run it on a URL that's down or broken: it prints FAIL and exits non-zero", check: (w, H) => runsOf(H, /https?:\/\//).some(l => l.code !== 0 && /FAIL/.test(l.out)) },
+      { id: "loop", text: "Check every URL in `~/scripts/urls.txt` with a loop", check: (w, H) => H.logs().some(l => /\b(for|while)\b/.test(l.cmd) && /check\.sh/.test(l.cmd) && (l.out.match(/\b(OK|FAIL)\b/g) || []).length >= 3) }
+    ],
+    quiz: { q: "Which exit code means \"success\" in Bash?", a: /^0$/, why: "0 means success; 1-255 are different kinds of failure. `echo $?` shows the last command's exit code, and `&&`, `if` and `set -e` all act on it." },
+    hints: ["Line 1 is the shebang: `#!/usr/bin/env bash`. Line 2: `set -euo pipefail` stops on errors (-e), on unset variables (-u) and on failures inside pipes (pipefail).", "`$#` is the number of arguments and `$1` the first one. `if [ $# -ne 1 ]; then echo \"usage: $0 URL\" >&2; exit 2; fi` refuses to run without one. `chmod +x check.sh` makes it executable; run it as `./check.sh`.", "`curl -f` fails on HTTP errors (404, 500) as well as on connection errors, so `if curl -fsS -o /dev/null \"$url\"; then echo OK; else echo FAIL; exit 1; fi` covers both. For the loop: `while read -r url; do ./check.sh \"$url\" || true; done < urls.txt`."],
+    solution: ["cd scripts", "cat urls.txt", "nano check.sh", { edit: "/home/dev/scripts/check.sh", text: CHECK_SH }, "chmod +x check.sh", "./check.sh", "echo $?", "./check.sh http://shop-staging:8080/health", "echo $?", "./check.sh http://shop-staging:9090/health", "echo $?", "while read -r url; do ./check.sh \"$url\" || true; done < urls.txt", { answer: "0" }]
+  });
+
+  /* ================= Git like a pro ================= */
+  const PRICES0 = "# CatShop prices (EUR)\nyarn-ball: 2.99\nlaser-pointer: 5.99\ncat-tree: 79.00\nfeather-wand: 6.50\nfree_shipping_over: 50\n";
+  const RESOLVED = "# CatShop prices (EUR)\nyarn-ball: 2.49\nlaser-pointer: 4.99\ncat-tree: 79.00\nfeather-wand: 6.50\nfree_shipping_over: 50\ngift_wrap_price: 2.50\n";
+  after("s0-bash", {
+    id: "s0-git", stage: 0, icon: "🌿", title: "Git like a pro", xp: 90,
+    story: "In `~/shop-config`, Sam put summer prices on the branch `sam/summer-prices` while main moved on, and both changed the laser pointer's price. Someone also committed a debug setting that writes customers' emails to the logs. Add your own change on a branch, merge everything into main (keep Sam's summer prices), and undo the bad commit without rewriting history that others already have.",
+    why: "Branches, merges and conflicts are daily life on any team, and config and infrastructure live in Git too. `git revert` is the safe undo for shared history; `git reset` on a pushed branch breaks everyone else's copy.",
+    setup(w) {
+      E.home(w);
+      const lap = w.hosts.laptop, dir = "/home/dev/shop-config"; lap.repos = lap.repos || {};
+      if (!lap.repos[dir]) {
+        const repo = lap.repos[dir] = { branch: "main", branches: { main: null }, commits: {}, staged: {} };
+        const G = Sim.git; let t = tickAt(-3, 10);
+        const c = (files, msg, author) => { const sha = G.commit(w, repo, files, msg, author); repo.commits[sha].t = (t += 900); return sha; };
+        const app0 = "# CatShop app settings\nport = 3000\nlog_level = info\ncurrency = EUR\n";
+        c({ "prices.yaml": PRICES0, "app.conf": app0 }, "Initial shop config", "sam");
+        const base = c({ "prices.yaml": PRICES0, "app.conf": app0.replace("currency = EUR\n", "currency = EUR\nsession_minutes = 30\n") }, "Longer sessions", "dev");
+        repo.branches["sam/summer-prices"] = base; repo.branch = "sam/summer-prices";
+        c({ "prices.yaml": PRICES0.replace("laser-pointer: 5.99", "laser-pointer: 4.99"), "app.conf": app0.replace("currency = EUR\n", "currency = EUR\nsession_minutes = 30\n") }, "Summer sale: cheaper laser pointer", "sam");
+        c({ "prices.yaml": PRICES0.replace("laser-pointer: 5.99", "laser-pointer: 4.99").replace("yarn-ball: 2.99", "yarn-ball: 2.49"), "app.conf": app0.replace("currency = EUR\n", "currency = EUR\nsession_minutes = 30\n") }, "Summer sale: yarn balls too", "sam");
+        repo.branch = "main";
+        const appM = app0.replace("currency = EUR\n", "currency = EUR\nsession_minutes = 30\n");
+        c({ "prices.yaml": PRICES0.replace("laser-pointer: 5.99", "laser-pointer: 6.49"), "app.conf": appM }, "Laser pointer costs more from our supplier", "dev");
+        const bad = c({ "prices.yaml": PRICES0.replace("laser-pointer: 5.99", "laser-pointer: 6.49"), "app.conf": appM.replace("log_level = info\n", "log_level = info\nlog_customer_emails = true\n") }, "debug: log customer emails", "alex");
+        c({ "prices.yaml": PRICES0.replace("laser-pointer: 5.99", "laser-pointer: 6.49").replace("cat-tree: 79.00", "cat-tree: 74.00"), "app.conf": appM.replace("log_level = info\n", "log_level = info\nlog_customer_emails = true\n") }, "Cat tree on offer", "dev");
+        w.flags.badSha = bad; w.flags.samHead = repo.branches["sam/summer-prices"];
+        Sim.git.checkoutFiles(lap, dir, {}, Sim.git.snap(repo.commits, repo.branches.main));
+        Object.keys(lap.fs).filter(k => k.startsWith(dir)).forEach(k => { lap.fs[k].o = "dev"; lap.fs[k].g = "dev"; });
+      }
+      E.cd(w, "/home/dev");
+      return "The repository is `~/shop-config`. `git log --oneline --graph --all` shows every branch.";
+    },
+    tasks: [
+      { id: "history", text: "Look at the history, one line per commit, including the other branch", check: (w, H) => H.ran(/git\s+log\b.*--oneline/) },
+      { id: "branch", text: "On a new branch `feature/gift-wrap`, add the line `gift_wrap_price: 2.50` to `prices.yaml` and commit it", check: w => { const r = w.hosts.laptop.repos["/home/dev/shop-config"]; const s = r && r.branches["feature/gift-wrap"]; return !!s && /gift_wrap_price:\s*2\.50/.test((r.commits[s].files || {})["prices.yaml"] || ""); } },
+      { id: "merge", text: "Merge `feature/gift-wrap` and `sam/summer-prices` into `main`, resolving the conflict (keep Sam's 4.99)", check: w => { const lap = w.hosts.laptop, r = lap.repos["/home/dev/shop-config"]; if (!r || r.merging) return false; const anc = Sim.git.ancestors(r.commits, r.branches.main); const gw = r.branches["feature/gift-wrap"]; const f = (r.commits[r.branches.main].files || {})["prices.yaml"] || ""; return !!gw && anc.has(gw) && anc.has(w.flags.samHead) && !/^(<<<<<<<|=======|>>>>>>>)/m.test(f) && /laser-pointer:\s*4\.99/.test(f) && /yarn-ball:\s*2\.49/.test(f) && /gift_wrap_price/.test(f); } },
+      { id: "revert", text: "Undo the commit that logs customer emails, without rewriting history", check: w => { const r = w.hosts.laptop.repos["/home/dev/shop-config"]; if (!r) return false; const head = r.branches.main; const anc = Sim.git.ancestors(r.commits, head); const conf = (r.commits[head].files || {})["app.conf"] || ""; return anc.has(w.flags.badSha) && !/log_customer_emails\s*=\s*true/.test(conf) && [...anc].some(s => /^Revert "debug: log customer emails"/.test(r.commits[s].msg)); } }
+    ],
+    quiz: { q: "Which git command shows who last changed each line of a file?", a: /^(git\s+)?blame$/i, why: "`git blame prices.yaml` prints the commit, author and date next to every line: the quickest way to find who changed a value, and the commit message tells you why." },
+    hints: ["`git log --oneline --graph --all` draws every branch. `git switch -c feature/gift-wrap` makes a branch and moves onto it; then edit, `git add prices.yaml`, `git commit -m \"...\"`.", "Back on main (`git switch main`), `git merge feature/gift-wrap`, then `git merge sam/summer-prices`. Git stops with CONFLICT: open `prices.yaml`, keep the lines you want, delete the `<<<<<<<`, `=======` and `>>>>>>>` markers, then `git add prices.yaml` and `git commit`.", "Find the bad commit with `git log --oneline` (or `git blame app.conf`), then `git revert <its id>`. Revert adds a new commit that undoes it; everyone else can just pull."],
+    solution: ["cd shop-config", "git log --oneline --graph --all", "git switch -c feature/gift-wrap", "echo 'gift_wrap_price: 2.50' >> prices.yaml", "git add prices.yaml", "git commit -m 'Add gift wrap price'", "git switch main", "git merge feature/gift-wrap", "git merge sam/summer-prices", "git status", "cat prices.yaml", "nano prices.yaml", { edit: "/home/dev/shop-config/prices.yaml", text: RESOLVED }, "git add prices.yaml", "git commit -m 'Merge sam/summer-prices'", "git blame app.conf", { run: w => `git revert ${w.flags.badSha.slice(0, 7)}` }, "git log --oneline", { answer: "git blame" }]
+  });
+
+  /* ================= Backups on a schedule (cron) ================= */
+  const BACKUP_SH = "#!/bin/bash\n# Nightly backup of CatShop's uploaded files\nset -euo pipefail\nstamp=$(date +%F-%H%M)\ntar -czf /var/backups/catshop/uploads-$stamp.tar.gz -C /srv/catshop uploads\necho \"backup done: uploads-$stamp.tar.gz\"\n";
+  const newArchives = (w, H) => FS.ls(w.hosts.web1, "/var/backups/catshop").filter(n => /\.tar\.gz$/.test(n)).map(n => w.hosts.web1.fs["/var/backups/catshop/" + n]).filter(n => n && (n.mt || 0) >= SIM_BASE + H.t0 * SIM_TICK_MS);
+  after("s1-systemd", {
+    id: "s1-cron", stage: 1, icon: "⏰", title: "Backups on a schedule", xp: 110,
+    story: "Customers' uploaded photos on web1 are backed up every night by a cron job, or they were: the newest archive in `/var/backups/catshop` is days old and nobody noticed. Find out why, fix the job so it runs and leaves a log, prove the backup is usable, and stop old archives from filling the disk.",
+    why: "cron is how servers do things on a schedule: backups, clean-ups, reports, certificate renewals. Its classic traps (a different PATH, no terminal, output thrown away) catch everyone once. Untested backups are just hope.",
+    setup(w) {
+      E.home(w); const h = E.web1(w); E.deployUser(w, h); E.cron(w, h);
+      if (!FS.get(h, "/home/deploy/backup.sh")) {
+        FS.write(h, "/home/deploy/backup.sh", BACKUP_SH, { o: "deploy", g: "deploy", m: 0o755 });
+        FS.mkdir(h, "/srv/catshop/uploads", { o: "deploy" });
+        ["whiskers.jpg", "mittens-in-box.jpg", "tiger-nap.png", "order-1042-receipt.pdf"].forEach((n, i) => FS.write(h, `/srv/catshop/uploads/${n}`, `[sim] binary file ${n}`, { o: "deploy", g: "deploy", sz: 180000 + i * 91234 }));
+        FS.mkdir(h, "/var/backups/catshop", { o: "deploy", g: "deploy" });
+        for (let d = 11; d >= 5; d--) { const day = new Date(SIM_BASE - d * 86400000); const name = `uploads-${day.getUTCFullYear()}-${p2(day.getUTCMonth() + 1)}-${p2(day.getUTCDate())}-0200.tar.gz`; FS.write(h, `/var/backups/catshop/${name}`, "\u001f\u008bGZ\n\u001f\u008bTAR\n" + JSON.stringify({ files: [{ n: "uploads/", t: "d", m: 493, o: "deploy", g: "deploy" }, { n: "uploads/whiskers.jpg", t: "f", c: "[sim]", m: 420, o: "deploy", g: "deploy", sz: 180000 }] }), { o: "deploy", g: "deploy", sz: 612000, mt: Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 2, 0) }); }
+        FS.write(h, "/var/log/catshop-backup.log", "", { o: "deploy", g: "deploy", m: 0o644 });
+        Sim.cron.install(w, h, "deploy", "# nightly backup of customer uploads\n0 2 * * * backup.sh\n");
+        // the last four nights: cron ran it, the shell couldn't find it, and the error was thrown away
+        const old = [];
+        for (let d = 4; d >= 1; d--) { const t = tickAt(-d, 2); old.push({ t, unit: "CRON", msg: "(deploy) CMD (backup.sh)", prio: 6 }, { t, unit: "CRON", msg: "(CRON) info (No MTA installed, discarding output)", prio: 6 }); }
+        h.journal.unshift(...old);
+      }
+      return "Connect with `ssh deploy@web1`. `timewarp` [sim] fast-forwards the clock so you don't have to wait for 02:00.";
+    },
+    tasks: [
+      { id: "evidence", text: "Find proof in the system log that cron did try to run the backup", check: (w, H) => H.logs().some(l => l.host === "web1" && /syslog|journalctl/.test(l.cmd) && /CMD \(backup\.sh\)/.test(l.out)) },
+      { id: "fix", text: "Fix deploy's crontab: call the script by its full path and append its output, errors included, to `/var/log/catshop-backup.log`", check: w => { const t = ((w.hosts.web1 || {}).crontabs || {}).deploy || ""; return Sim.cron.parse(t).jobs.some(j => /(^|\s)\/home\/deploy\/backup\.sh\b/.test(j.cmd) && />>\s*\/var\/log\/catshop-backup\.log/.test(j.cmd) && /2>&1/.test(j.cmd)); } },
+      { id: "ran", text: "Let cron run it (fast-forward with `timewarp`) and confirm a fresh archive appeared", check: (w, H) => (w.cronRuns || []).some(r => r.host === "web1" && r.user === "deploy" && /\/home\/deploy\/backup\.sh/.test(r.cmd) && r.code === 0 && r.t >= H.t0) && newArchives(w, H).length > 0 },
+      { id: "verify", text: "Prove the newest backup is usable: list what's inside it", check: (w, H) => H.logs().some(l => l.host === "web1" && /\btar\b/.test(l.cmd) && /(^|\s)-?\w*t\w*\b/.test(l.cmd.replace(/^.*?\btar\b/, "")) && /uploads\/whiskers\.jpg/.test(l.out)) && newArchives(w, H).length > 0 },
+      { id: "retention", text: "Keep only the last 7 days: delete older archives automatically, then let it run", check: w => { const h = w.hosts.web1; if (!h) return false; const src = ((h.crontabs || {}).deploy || "") + "\n" + (FS.read(h, "/home/deploy/backup.sh") || ""); const auto = /find\s+\/var\/backups\/catshop\b[^\n]*-mtime\s+\+[67]\b[^\n]*-delete/.test(src); const old = FS.ls(h, "/var/backups/catshop").map(n => h.fs["/var/backups/catshop/" + n]).filter(n => n && Math.floor(Sim.fileAgeDays(w, n)) > 7); return auto && old.length === 0; } }
+    ],
+    quiz: { q: "In the cron schedule `30 2 * * 1`, on which day of the week does the job run?", a: /^(mon(day)?|1)$/i, why: "The fields are minute, hour, day of month, month, day of week. 30 2 * * 1 is 02:30 every Monday (0 and 7 are Sunday)." },
+    hints: ["`crontab -l` shows deploy's jobs. Cron logs every run to the system log: `grep CRON /var/log/syslog` (or `journalctl -t CRON`). Notice \"No MTA installed, discarding output\": the error message was thrown away.", "Cron runs jobs with `/bin/sh`, in your home directory, with a tiny PATH (`/usr/bin:/bin`), so `backup.sh` alone isn't found. Use `/home/deploy/backup.sh` and add `>> /var/log/catshop-backup.log 2>&1` so you can see what happened. Edit with `crontab -e`.", "`timewarp 02:01` [sim] jumps to just after 02:00. Then `ls -lt /var/backups/catshop` and `tar -tzf <newest file>`. For retention, add a second line such as `30 2 * * * find /var/backups/catshop -name '*.tar.gz' -mtime +7 -delete` and warp past 02:30."],
+    solution: ["ssh deploy@web1", "crontab -l", "ls -lt /var/backups/catshop", "grep CRON /var/log/syslog | tail -4", "cat backup.sh", "nano mycron", { edit: "/home/deploy/mycron", text: "# nightly backup of customer uploads, with a log\n0 2 * * * /home/deploy/backup.sh >> /var/log/catshop-backup.log 2>&1\n# keep 7 days of archives\n30 2 * * * find /var/backups/catshop -name '*.tar.gz' -mtime +7 -delete\n" }, "crontab mycron", "crontab -l", "timewarp 02:31", "cat /var/log/catshop-backup.log", "ls -lt /var/backups/catshop", "tar -tzf /var/backups/catshop/uploads-2026-12-03-0200.tar.gz", { answer: "Monday" }]
+  });
+
+  /* ================= Where did the logs go? (journalctl + logrotate) ================= */
+  const ORDERS_UNIT = "[Unit]\nDescription=CatShop orders API\nAfter=network.target\n\n[Service]\nUser=orders\nExecStart=/opt/orders/bin/orders-api --log /var/log/orders/orders.log\nExecReload=/bin/kill -HUP $MAINPID\nRestart=always\n\n[Install]\nWantedBy=multi-user.target\n";
+  const ORDERS_LOG = "/var/log/orders/orders.log";
+  Sim.daemons["/opt/orders/bin/orders-api"] = (w, h) => { h.ordersLog = ORDERS_LOG; if (!FS.get(h, ORDERS_LOG)) FS.write(h, ORDERS_LOG, "", { o: "orders", g: "orders" }); return { procs: [{ cmd: "/opt/orders/bin/orders-api --log /var/log/orders/orders.log", kind: "orders", cpu: 3.1, mem: 4.2, listen: [{ port: 7000, addr: "127.0.0.1" }] }], log: "orders-api listening on 127.0.0.1:7000, logging to /var/log/orders/orders.log" }; };
+  Sim.reloaders.orders = (w, h) => { h.ordersLog = ORDERS_LOG; if (!FS.get(h, ORDERS_LOG)) FS.write(h, ORDERS_LOG, "", { o: "orders", g: "orders" }); Sim.jlog(w, h, "orders", "SIGHUP received: reopened /var/log/orders/orders.log"); return { ok: true }; };
+  { const prev = Sim.onRename; Sim.onRename = (w, h, from, to) => { if (prev) prev(w, h, from, to); if (h.ordersLog === from) h.ordersLog = /\.gz$/.test(to) ? null : to; }; }
+  Sim.tickers.push({ name: "orders-log", run(w) {
+    for (const h of Object.values(w.hosts)) {
+      if (!h.units || !h.units.orders || h.units.orders.active !== "active") continue;
+      const ts = Sim.iso(Sim.now(w)); const err = w.tick % 23 === 0; const msg = err ? "ERROR payment provider timeout after 10s (order " + (5000 + (w.tick % 997)) + ")" : Sim.pick(w, ["INFO order created", "INFO GET /orders/recent 200 8ms", "INFO stock synced", "INFO order paid"]);
+      if (err) Sim.jlog(w, h, "orders", msg.replace(/^ERROR /, ""), 3);
+      if (!h.ordersLog) { h.ordersGhost = (h.ordersGhost || 0) + 52000; continue; }
+      const n = FS.get(h, h.ordersLog); if (!n) continue;
+      const L = (n.c ? n.c.split("\n").filter(Boolean) : []); L.push(`${ts} ${msg}`); n.c = L.slice(-120).join("\n") + "\n"; n.sz = (n.sz ?? 0) + 52000; n.mt = Sim.now(w);
+    }
+  } });
+  after("s1-cron", {
+    id: "s1-logs", stage: 1, icon: "🗞️", title: "Where did the logs go?", xp: 110,
+    story: "The orders API on web1 writes its own log file, and that file has never been rotated: it's several gigabytes and the disk alarm is about to go off. At the same time, support says some payments failed in the last hour. Read the right logs quickly, then set up log rotation so this never happens again, without the app losing its log file.",
+    why: "Logs are your evidence, but they grow forever unless something rotates them. journalctl filters the system journal by service, priority and time; logrotate keeps app log files small. Get rotation wrong and the app writes into a file that no longer exists.",
+    setup(w) {
+      E.home(w); const h = E.web1(w); E.deployUser(w, h);
+      if (!FS.get(h, "/etc/systemd/system/orders.service")) {
+        E.user(w, h, "orders"); FS.write(h, "/opt/orders/bin/orders-api", "ELF", { m: 0o755 });
+        FS.mkdir(h, "/var/log/orders", { o: "orders", g: "orders" });
+        const lines = []; for (let i = 0; i < 100; i++) lines.push(`${Sim.iso(SIM_BASE - (100 - i) * 600000)} ${i % 17 === 3 ? "ERROR payment provider timeout after 10s" : "INFO order created"}`);
+        FS.write(h, ORDERS_LOG, lines.join("\n") + "\n", { o: "orders", g: "orders", sz: Math.round(6.4 * GB) });
+        FS.write(h, "/var/log/auth.log", "Dec  2 08:59:01 web1 sshd[812]: Accepted publickey for root\n", { sz: 2 * MB }); FS.write(h, "/var/log/kern.log", "", { sz: 640 * 1024 });
+        FS.write(h, "/etc/systemd/system/orders.service", ORDERS_UNIT);
+        const u = Sim.systemd.unit(h, "orders"); u.loaded = Sim.hash(ORDERS_UNIT); u.loadedText = ORDERS_UNIT; u.enabled = true; Sim.systemd.start(w, h, "orders");
+        for (let k = 1; k <= 6; k++) h.journal.push({ t: w.tick - k * 260, unit: "orders", msg: "payment provider timeout after 10s (order " + (4900 + k) + ")", prio: 3 });
+        for (let k = 1; k <= 3; k++) h.journal.push({ t: w.tick - 4000 - k * 300, unit: "orders", msg: "payment provider timeout after 10s (yesterday)", prio: 3 });
+        h.journal.sort((a, b) => a.t - b.t);
+        FS.mkdir(h, "/etc/logrotate.d"); if (!FS.get(h, "/etc/logrotate.conf")) FS.write(h, "/etc/logrotate.conf", "# see \"man logrotate\" for details\nweekly\nrotate 4\ncreate\ninclude /etc/logrotate.d\n");
+        FS.write(h, "/etc/logrotate.d/rsyslog", "/var/log/syslog\n/var/log/auth.log\n{\n\trotate 4\n\tweekly\n\tmissingok\n\tnotifempty\n\tcompress\n\tdelaycompress\n}\n");
+      }
+      return "Connect with `ssh deploy@web1` (deploy can use sudo). The service is called `orders`.";
+    },
+    tasks: [
+      { id: "errors", text: "Show only the error messages from the `orders` service in the last hour", check: (w, H) => H.logs().some(l => l.host === "web1" && /journalctl\b/.test(l.cmd) && /-u\s*orders|--unit[= ]orders/.test(l.cmd) && /-p\s*(err|3)|--priority[= ](err|3)/.test(l.cmd) && /--since|-S\b/.test(l.cmd) && /payment provider timeout/.test(l.out)) },
+      { id: "big", text: "Find what's taking the space under `/var/log`", check: (w, H) => H.logs().some(l => l.host === "web1" && /\bdu\b/.test(l.cmd) && /\/var\/log/.test(l.cmd) && /orders/.test(l.out)) },
+      { id: "config", text: "Write `/etc/logrotate.d/orders` for `/var/log/orders/*.log`: daily, keep 7, compressed, and make sure the app keeps logging after a rotation", check: w => { const h = w.hosts.web1; const t = h && FS.read(h, "/etc/logrotate.d/orders"); if (!t) return false; const r = Sim.logrotate.parse(t, h); const b = r.blocks && r.blocks.find(b => b.paths.some(p => /^\/var\/log\/orders\/(\*|orders)\.log$/.test(p))); return !!b && b.freq === "daily" && b.rotate === 7 && !!b.compress && (!!b.copytruncate || /systemctl\s+(reload|restart|kill)\b.*orders|kill\s+-HUP/.test(b.postrotate || "")); } },
+      { id: "rotate", text: "Dry-run your config, then force a rotation", check: (w, H) => { const h = w.hosts.web1; return H.ran(/logrotate\b.*(-d|--debug)\b/, "web1") && !!h && (FS.get(h, ORDERS_LOG + ".1") || FS.get(h, ORDERS_LOG + ".1.gz")) && FS.size(h, ORDERS_LOG) < 50 * MB; } },
+      { id: "writing", text: "Check that the app is writing to the fresh `orders.log`, not to the rotated file", check: (w, H) => { const h = w.hosts.web1; return !!h && h.ordersLog === ORDERS_LOG && !!(FS.get(h, ORDERS_LOG + ".1") || FS.get(h, ORDERS_LOG + ".1.gz")) && (FS.read(h, ORDERS_LOG) || "").trim().length > 0 && H.logs().some(l => l.host === "web1" && /(tail|cat|ls)\b.*orders/.test(l.cmd) && l.t > (w.flags.lrForced ?? Infinity)); } }
+    ],
+    quiz: { q: "Which number is the \"err\" priority in journalctl -p?", a: /^3$/, why: "Priorities go from 0 (emerg) to 7 (debug): 0 emerg, 1 alert, 2 crit, 3 err, 4 warning, 5 notice, 6 info. `-p err` (or `-p 3`) shows err and everything more serious." },
+    hints: ["`journalctl -u orders -p err --since \"1 hour ago\"` filters by unit, priority and time. `sudo du -sh /var/log/* | sort -h` lists what's big, smallest first.", "With `sudo nano /etc/logrotate.d/orders` write a block: `/var/log/orders/*.log {` then `daily`, `rotate 7`, `compress`, `delaycompress`, `missingok`, `notifempty`, and `copytruncate` (or a `postrotate` script with `systemctl reload orders` and `endscript`), then `}`.", "Test with `sudo logrotate -d /etc/logrotate.d/orders` (changes nothing), then `sudo logrotate -f /etc/logrotate.d/orders`. Wait a moment (`sleep 10`) and `ls -lh /var/log/orders` + `tail -3 /var/log/orders/orders.log`: new lines should land in orders.log."],
+    solution: ["ssh deploy@web1", "df -h", "journalctl -u orders -p err --since \"1 hour ago\"", "sudo du -sh /var/log/* | sort -h", "ls -lh /var/log/orders", "sudo nano /etc/logrotate.d/orders", { edit: "/etc/logrotate.d/orders", text: "/var/log/orders/*.log {\n    daily\n    rotate 7\n    compress\n    delaycompress\n    missingok\n    notifempty\n    copytruncate\n}\n" }, "sudo logrotate -d /etc/logrotate.d/orders", "sudo logrotate -f /etc/logrotate.d/orders", "sleep 10", "ls -lh /var/log/orders", "tail -3 /var/log/orders/orders.log", "df -h", { answer: "3" }]
+  });
+  { const lr0 = Sim.cmds.logrotate; Sim.cmds.logrotate = (x, a) => { const r = lr0(x, a); if (r === 0 && a.some(s => /^-\w*f|^--force/.test(s))) x.w.flags.lrForced = x.w.tick; return r; }; }
+
+  /* ================= Why is the server so slow? (load, nice, OOM, MemoryMax) ================= */
+  const IMG_UNIT = "[Unit]\nDescription=CatShop image worker (resizes product photos)\nAfter=network.target\n\n[Service]\nUser=imgworker\nEnvironmentFile=/etc/imgworker/worker.env\nExecStart=/opt/imgworker/bin/image-worker\nRestart=always\n\n[Install]\nWantedBy=multi-user.target\n";
+  const IMG_UNIT_FIXED = IMG_UNIT.replace("Restart=always\n", "Restart=always\nMemoryMax=512M\n");
+  const parseSize = v => { const m = String(v || "").trim().match(/^(\d+(?:\.\d+)?)\s*([KMGT]?)i?B?$/i); return m ? Number(m[1]) * ({ "": 1, K: 1024, M: MB, G: GB, T: GB * 1024 }[m[2].toUpperCase()]) : null; };
+  Sim.daemons["/opt/imgworker/bin/image-worker"] = (w, h, u) => {
+    const env = {}; const ef = (u.svc.EnvironmentFile || "").replace(/^-/, ""); const txt = ef && FS.read(h, ef);
+    if (ef && txt == null && !(u.svc.EnvironmentFile || "").startsWith("-")) return { err: `Failed to load environment files: No such file or directory` };
+    (txt || "").split("\n").forEach(l => { const m = l.match(/^\s*([A-Z_]+)\s*=\s*(\S*)/); if (m) env[m[1]] = m[2]; });
+    const cache = Number(env.CACHE_MAX_MB || 0); const memMax = parseSize(u.svc.MemoryMax);
+    if (cache > 0 && memMax) w.flags.imgFixedAt = w.tick;
+    return { procs: [{ cmd: "/opt/imgworker/bin/image-worker", kind: "imgworker", cpu: 35, rss: 150 * MB, cacheMax: cache, memMax }], log: `image-worker started (cache limit: ${cache > 0 ? cache + " MB" : "unlimited"})` };
+  };
+  Sim.tickers.push({ name: "imgworker-mem", run(w) {
+    for (const h of Object.values(w.hosts)) {
+      const p = h.procs.find(q => q.kind === "imgworker"); if (!p) continue;
+      const cap = p.cacheMax > 0 ? (150 + p.cacheMax) * MB : Infinity; p.rss = Math.min(cap, p.rss + 28 * MB); p.cpu = p.rss >= cap ? 6 : 38;
+      const kb = Math.round(p.rss / 1024);
+      if (p.memMax && p.rss > p.memMax) {
+        Sim.kmsg(w, h, `Memory cgroup out of memory: Killed process ${p.pid} (image-worker) total-vm:${kb + 90000}kB, anon-rss:${kb}kB, file-rss:0kB, shmem-rss:0kB, UID:998 pgtables:${Math.round(kb / 500)}kB oom_score_adj:0`);
+        Sim.jlog(w, h, "image-worker", "image-worker.service: A process of this unit has been killed by the OOM killer.", 3); Sim.procExit(w, h, p, "SIGKILL"); w.flags.imgKill = w.tick; continue;
+      }
+      if (Sim.memUsed(h) > h.mem.total * 0.97) {
+        Sim.kmsg(w, h, `Out of memory: Killed process ${p.pid} (image-worker) total-vm:${kb + 90000}kB, anon-rss:${kb}kB, file-rss:0kB, shmem-rss:0kB, UID:998 pgtables:${Math.round(kb / 500)}kB oom_score_adj:0`);
+        Sim.jlog(w, h, "image-worker", "image-worker.service: A process of this unit has been killed by the OOM killer.", 3); Sim.procExit(w, h, p, "SIGKILL"); w.flags.imgKill = w.tick;
+      }
+    }
+  } });
+  after("s1-logs", {
+    id: "s1-perf", stage: 1, icon: "🐢", title: "Why is the server so slow?", xp: 120,
+    story: "worker1 is crawling: pages that resize product photos time out, and the image worker \"keeps restarting for no reason\". Finance is also running a huge yearly report on the same box and needs it to finish. Find out what's eating the CPU and the memory, keep the report alive but polite, and stop the worker from taking the whole server down.",
+    why: "\"The server is slow\" is the most common ticket of all. Load average, top, free and the kernel log tell you whether it's CPU, memory or disk. nice decides who gets the CPU, and the OOM killer is what Linux does when memory runs out: it kills the biggest process.",
+    setup(w) {
+      E.home(w);
+      let h = w.hosts.worker1;
+      if (!h) {
+        h = E.vm(w, "worker1", { ip: "203.0.113.60", priv: "10.0.0.60", memMb: 2048, label: "worker1" }); h.cpus = 2;
+        E.authorize(w, h, "root"); E.etcHosts(w, w.hosts.laptop, "worker1", "203.0.113.60"); E.known(w, "worker1");
+        E.user(w, h, "analytics"); E.user(w, h, "imgworker");
+        FS.write(h, "/opt/reports/build_all.py", "# builds every sales report for the year\n", { o: "analytics" });
+        Sim.spawn(w, h, { user: "analytics", cmd: "/usr/bin/python3 /opt/reports/build_all.py --year 2026", cpu: 192.4, mem: 3.1 });
+        FS.write(h, "/opt/imgworker/bin/image-worker", "ELF", { m: 0o755 });
+        FS.write(h, "/etc/imgworker/worker.env", "# image-worker settings\n# CACHE_MAX_MB: how much memory the resize cache may use (0 = unlimited)\nCACHE_MAX_MB=0\n");
+        FS.write(h, "/etc/systemd/system/image-worker.service", IMG_UNIT);
+        const u = Sim.systemd.unit(h, "image-worker"); u.loaded = Sim.hash(IMG_UNIT); u.loadedText = IMG_UNIT; u.enabled = true;
+        for (let k = 6; k >= 1; k--) { const t = w.tick - k * 200; (h.kmsg = h.kmsg || []).push({ t, msg: `Out of memory: Killed process ${3000 + k * 17} (image-worker) total-vm:1985112kB, anon-rss:1702344kB, file-rss:0kB, shmem-rss:0kB, UID:998 pgtables:3420kB oom_score_adj:0` }); h.journal.push({ t, unit: "kernel", msg: `Out of memory: Killed process ${3000 + k * 17} (image-worker)`, prio: 3 }, { t, unit: "image-worker", msg: "image-worker.service: A process of this unit has been killed by the OOM killer.", prio: 3 }, { t, unit: "image-worker", msg: "image-worker.service: Main process exited, code=killed, status=9/KILL", prio: 3 }, { t: t + 2, unit: "image-worker", msg: `image-worker.service: Scheduled restart job, restart counter is at ${20 - k}.`, prio: 6 }); }
+        h.journal.sort((a, b) => a.t - b.t);
+        Sim.systemd.start(w, h, "image-worker");
+      }
+      return "Connect with `ssh root@worker1`.";
+    },
+    tasks: [
+      { id: "load", text: "Check the load average and how many CPUs the server has", check: (w, H) => H.ran(/^(uptime|top|w)\b|;\s*uptime|&&\s*uptime/, "worker1") && H.ran(/\bnproc\b|\blscpu\b|cpuinfo/, "worker1") },
+      { id: "nice", text: "Find the CPU hog and lower its priority so others get the CPU first (don't kill it: finance needs the report)", check: w => { const h = w.hosts.worker1; const p = h && h.procs.find(q => /build_all\.py/.test(q.cmd)); return !!p && (p.nice || 0) >= 10; } },
+      { id: "oom", text: "Find out why `image-worker` keeps restarting", check: (w, H) => H.logs().some(l => l.host === "worker1" && /dmesg|journalctl/.test(l.cmd) && /Killed process|OOM killer/.test(l.out)) },
+      { id: "fix", text: "Fix it: cap the cache in `/etc/imgworker/worker.env` and give the service a hard memory limit (`MemoryMax`), then restart it", check: w => { const h = w.hosts.worker1; if (!h) return false; const env = FS.read(h, "/etc/imgworker/worker.env") || ""; const m = env.match(/^\s*CACHE_MAX_MB\s*=\s*(\d+)/m); const unit = h.units["image-worker"] || {}; const p = h.procs.find(q => q.kind === "imgworker"); return !!m && Number(m[1]) > 0 && Number(m[1]) <= 1024 && /MemoryMax\s*=/.test(unit.loadedText || "") && !!p && p.cacheMax > 0 && !!p.memMax && unit.active === "active"; } },
+      { id: "stable", text: "Watch it stay up: no OOM kills for 5 minutes after your fix", check: w => { const f = w.flags.imgFixedAt; return f != null && w.tick - f >= 150 && !((w.flags.imgKill ?? -1) > f) && (w.hosts.worker1.units["image-worker"] || {}).active === "active"; } }
+    ],
+    quiz: { q: "On a server with 2 CPUs, is a load average of 4.0 overloaded? (yes/no)", a: /^y(es)?$/i, why: "Load average counts processes running or waiting for a CPU. 2 CPUs can run 2 at a time; a load of 4 means on average two more are queueing. Compare the load to `nproc`." },
+    hints: ["`uptime` shows the load average for 1, 5 and 15 minutes; `nproc` the number of CPUs. `top` (or `ps aux --sort=-%cpu | head`) shows who uses the CPU.", "`renice -n 10 -p PID` lowers a process's priority (higher nice = nicer to others). `pgrep -f build_all.py` finds its PID. For the restarts: `journalctl -u image-worker -n 20` and `dmesg -T | grep -i 'killed process'`.", "Set `CACHE_MAX_MB=256` in `/etc/imgworker/worker.env`, add `MemoryMax=512M` under `[Service]` in `/etc/systemd/system/image-worker.service`, then `systemctl daemon-reload` and `systemctl restart image-worker`. `timewarp +5m` [sim] and check `systemctl status image-worker` again."],
+    solution: ["ssh root@worker1", "uptime", "nproc", "ps aux --sort=-%cpu | head -5", "renice -n 10 -p $(pgrep -f build_all.py)", "systemctl status image-worker", "journalctl -u image-worker -n 20", "dmesg -T | grep -i 'killed process'", "free -h", "cat /etc/imgworker/worker.env", "nano /etc/imgworker/worker.env", { edit: "/etc/imgworker/worker.env", text: "# image-worker settings\n# CACHE_MAX_MB: how much memory the resize cache may use (0 = unlimited)\nCACHE_MAX_MB=256\n" }, "nano /etc/systemd/system/image-worker.service", { edit: "/etc/systemd/system/image-worker.service", text: IMG_UNIT_FIXED }, "systemctl daemon-reload", "systemctl restart image-worker", "timewarp +6m", "systemctl status image-worker", "free -h", { answer: "yes" }]
+  });
+  void reEsc;
+}
 
 /* ===================== Academy lessons =====================
    One short lesson per mission: the concepts and the "why", read before (or instead of) jumping into the
@@ -9526,6 +10787,152 @@ Sim.notes = {
     watch: ["\"Just this once\" shortcuts are how bad hotfixes reach production."]
   }
 };
+
+/* ===================== Academy lessons + notes: Phase 1, foundations =====================
+   Same shape as sim-lessons.js and sim-notes.js. */
+Object.assign(Sim.lessons, {
+  "s0-text": { min: 8, goal: "Answer real questions from a log file with awk, sort, uniq, wc and xargs.", sections: [
+    ["What a log line contains", "A web server writes one line per request. nginx's standard \"combined\" format looks like:\n\n`203.0.113.77 - - [02/Dec/2026:08:15:01 +0000] \"GET /api/toys HTTP/1.1\" 200 512 \"-\" \"Mozilla/5.0\"`\n\nSplit on spaces, that's: `$1` the client IP, `$4` the time, `$6` the method, `$7` the path, `$9` the status code, `$10` the bytes sent. Status codes: **2xx** worked, **3xx** redirect, **4xx** the client asked for something wrong (404 not found, 401/403 not allowed), **5xx** the server failed (500 crash, 502 the app behind the proxy didn't answer, 504 it answered too slowly)."],
+    ["awk: columns and conditions", "awk reads input line by line, splits each line into fields, and runs `pattern { action }` on every line where the pattern is true:\n\n- `awk '{print $1}' access.log`: just the IPs\n- `awk '$9 >= 500' access.log`: only failed requests (no action = print the line)\n- `awk '$9 == 404 {print $7}' access.log`: the paths that weren't found\n- `awk '{bytes += $10} END {print bytes}' access.log`: add a column up\n- `awk -F: '{print $1}' /etc/passwd`: `-F` sets the separator\n\nawk also has variables, arrays and `END` blocks: `awk '{n[$1]++} END {for (ip in n) print n[ip], ip}'` counts per IP in one tool."],
+    ["The counting pipeline", "The most useful pipeline in operations:\n\n`awk '{print $1}' access.log | sort | uniq -c | sort -rn | head`\n\n- `sort` puts identical lines next to each other (uniq only merges **neighbours**, so always sort first)\n- `uniq -c` collapses repeats and counts them\n- `sort -rn` sorts by that number, biggest first (`-n` numeric, `-r` reverse)\n- `head` keeps the top 10\n\nSwap `$1` for `$7` (top paths), `$9` (status codes) or the user agent, and you can answer most \"what is happening right now?\" questions."],
+    ["Acting on many files: find and xargs", "`find DIR -name '*.gz'` lists matching files. Add `-mtime +7` for files older than 7 days, `-size +100M` for big ones, and `-delete` to remove what matched.\n\n`xargs` turns lines of input into arguments for another command: `find . -name '*.tmp' | xargs rm` runs `rm` once with all the names. `xargs -n 1` runs it once per item; `xargs -I{} cmd {}` puts each item where you want it.\n\n**Quote the pattern** (`'*.gz'`): unquoted, the shell expands the `*` itself before find ever sees it."],
+    ["In the real world", "During an incident you won't have a dashboard for every question. Typical one-liners:\n\n- Who's hammering us? Count by `$1`, then look at that IP's user agent.\n- When did errors start? `awk '$9 >= 500 {print $4}' access.log | cut -c2-15 | uniq -c` counts errors per minute.\n- Which endpoint is failing? Count `$7` for lines with `$9 >= 500`.\n\nThe same tools work on any text: CSV exports, `ps` output, config files, CI logs."]
+  ], cmds: [["awk '{print $1}' file", "print a column"], ["awk '$9 >= 500' file", "lines matching a condition"], ["sort | uniq -c | sort -rn | head", "count and rank"], ["sort -u · wc -l", "unique lines · count lines"], ["find DIR -name '*.gz' -mtime +7 -delete", "find old files and delete them"], ["cmd | xargs rm", "turn lines into arguments"]] },
+  "s0-bash": { min: 9, goal: "Write a safe, reusable Bash script with arguments, conditions, loops and proper exit codes.", sections: [
+    ["Anatomy of a script", "A script is a text file of shell commands:\n\n- Line 1, the **shebang** `#!/usr/bin/env bash`, tells the kernel which program runs the file\n- `chmod +x script.sh` makes it executable; run it as `./script.sh` (or `bash script.sh`)\n- `#` starts a comment: say *why*, not what\n\nArguments arrive as `$1`, `$2`…; `$#` is how many there are, `$@` all of them, and `$0` the script's own name."],
+    ["Strict mode: set -euo pipefail", "By default Bash carries on after errors, which is how a deploy script can delete the wrong folder. Put this near the top of every script:\n\n- `-e`: stop as soon as a command fails\n- `-u`: treat unset variables as errors (catches typos like `$DIRR`)\n- `-o pipefail`: a pipeline fails if *any* part fails, not just the last\n\nCommands tested by `if`, `&&` or `||` don't trigger `-e`: that's how you handle an expected failure on purpose. `set -x` prints each command before it runs, which is handy for debugging."],
+    ["Exit codes and conditions", "Every command returns a number: **0 means success**, anything else is a failure (`echo $?` shows the last one). Everything builds on this: `&&`, `||`, `if`, `set -e`, cron, CI steps, systemd.\n\n- `if cmd; then ...; else ...; fi` branches on a command's exit code\n- `[ -f file ]`, `[ -d dir ]`, `[ -z \"$x\" ]` (empty), `[ \"$a\" = \"$b\" ]`, `[ \"$n\" -gt 3 ]` are tests\n- `exit 1` from your script tells the caller it failed\n\nAlways **quote variables**: `\"$url\"`. Unquoted, an empty value or one with spaces breaks the command in surprising ways."],
+    ["Loops, functions and output", "- `for f in *.log; do gzip \"$f\"; done` loops over words or files\n- `while read -r line; do ...; done < file` loops over lines\n- `name() { local x=\"$1\"; ...; }` defines a function; `local` keeps variables inside it\n- `$(cmd)` puts a command's output into the line: `today=$(date +%F)`\n- `$((count + 1))` does arithmetic\n\nSend errors and usage messages to **stderr** with `>&2`, so they don't mix with real output that another program might parse."],
+    ["In the real world", "Good scripts are boring: strict mode, a usage message, clear output, and correct exit codes. Before you trust one, check it with **ShellCheck** (a linter that spots quoting and logic bugs). Make it **idempotent** where you can: safe to run twice. When a script outgrows a page or needs real data structures, move it to Python, but keep Bash for gluing commands together."]
+  ], cmds: [["#!/usr/bin/env bash · set -euo pipefail", "the first two lines"], ["chmod +x s.sh · ./s.sh arg", "make executable · run"], ["$1 $# $@ $?", "first arg · count · all args · last exit code"], ["if [ -f f ]; then ...; fi", "branch on a test"], ["while read -r l; do ...; done < file", "loop over lines"], ["echo \"msg\" >&2; exit 1", "report an error and fail"]] },
+  "s0-git": { min: 9, goal: "Use branches, resolve merge conflicts, and undo shared mistakes safely.", sections: [
+    ["How Git thinks", "Each **commit** is a snapshot of the whole project, with an author, a message and a pointer to its parent commit. A **branch** is just a movable label pointing at a commit; `HEAD` is the branch you're on. `git log --oneline --graph --all` draws that history, including the other branches."],
+    ["Branches and merging", "`git switch -c feature/x` makes a branch and moves onto it. Commit there freely; main is untouched. To bring the work back: `git switch main`, then `git merge feature/x`.\n\n- **Fast-forward**: main hasn't moved since you branched, so Git just slides the label forward\n- **Three-way merge**: both moved, so Git compares both sides with their common ancestor and creates a **merge commit** with two parents\n\nChanges to different lines combine automatically. The same lines changed on both sides cause a **conflict**."],
+    ["Resolving a conflict", "Git stops and marks the clash in the file:\n\n`<<<<<<< HEAD` your version `=======` their version `>>>>>>> branch`\n\n1. `git status` lists the files with conflicts (\"both modified\")\n2. Edit each one: keep the right lines and **delete all the markers**\n3. `git add file` marks it resolved, then `git commit` finishes the merge\n\nStuck? `git merge --abort` puts everything back as it was before the merge."],
+    ["Undoing things", "- `git revert <commit>` adds a **new** commit that undoes an old one. Safe on shared branches: history only grows, and everyone can just pull.\n- `git reset --hard <commit>` moves the branch back and throws commits away. Only for work nobody else has: on a pushed branch it breaks everyone else's copy.\n- `git restore file` throws away uncommitted edits to a file.\n\n`git blame file` shows who last changed each line, and in which commit: the fastest way to find out *why* a line is the way it is."],
+    ["In the real world", "Teams protect `main` and merge through pull requests, so conflicts are usually resolved on your feature branch (merge or rebase main into it) before the PR is merged. Keep branches short-lived and commits small with clear messages: future you, reading `git log` during an incident, will be grateful. Never commit secrets: once pushed, assume they're leaked and rotate them."]
+  ], cmds: [["git log --oneline --graph --all", "see all branches"], ["git switch -c name · git switch main", "new branch · go back"], ["git merge branch", "bring a branch in"], ["git status · git add f · git commit", "resolve a conflict"], ["git merge --abort", "give up on a merge"], ["git revert SHA · git blame file", "safe undo · who changed each line"]] },
+  "s1-cron": { min: 9, goal: "Schedule jobs with cron, debug the classic cron failures, and run backups you've tested.", sections: [
+    ["How cron works", "The **cron** daemon wakes up every minute and runs every job whose schedule matches. Each user has their own crontab (`crontab -e` to edit, `crontab -l` to list), and there are system ones in `/etc/crontab` and `/etc/cron.d/` (those have an extra *user* column).\n\nA line is five time fields, then the command:\n\n`m  h  dom  mon  dow  command`\n\n- `0 2 * * *`: every day at 02:00\n- `*/15 * * * *`: every 15 minutes\n- `30 6 * * 1-5`: 06:30 on weekdays\n- `0 3 1 * *`: 03:00 on the 1st of every month\n\n`@daily`, `@hourly` and `@reboot` are shortcuts. Times are in the server's time zone (often UTC)."],
+    ["Why jobs that work by hand fail in cron", "Cron runs your command in a very different environment from your terminal:\n\n- **A tiny PATH** (`/usr/bin:/bin`): use full paths to scripts and programs\n- **/bin/sh, not bash**, and no `.bashrc`, so no aliases or exported variables\n- **Your home directory** as the working directory: relative paths point somewhere else\n- **No terminal**: anything that asks a question hangs or fails\n- **`%` is special**: it means newline in a crontab, so escape it (`date +\\%F`) or move the command into a script\n- **Output is emailed**, and on most servers there's no mail system, so it's **thrown away** (\"No MTA installed, discarding output\")\n\nThe fix for nearly all of these: call a script by its full path, and append its output to a log file with `>> /var/log/job.log 2>&1`."],
+    ["Debugging a cron job", "1. Did cron try? `grep CRON /var/log/syslog` (or `journalctl -t CRON`) shows every `CMD` it started\n2. What did the job say? Only visible if you redirected its output to a log file\n3. Reproduce it like cron would: `env -i HOME=$HOME PATH=/usr/bin:/bin /bin/sh -c 'your command'`\n4. Is the time right? Check the server's `date` and time zone\n\nFor quick testing, schedule it for the next minute, or run the script by hand first."],
+    ["Backups that actually work", "`tar -czf backup.tar.gz -C /srv/app uploads` creates a compressed archive (`c` create, `z` gzip, `f` file name; `-C` changes directory first so paths inside stay short). `tar -tzf` lists what's inside and `tar -xzf` extracts it.\n\nA backup job needs four things:\n\n- **A schedule** (cron or a systemd timer)\n- **A log** so you can see it ran, and alerting when it doesn't\n- **Retention**: `find /backups -name '*.tar.gz' -mtime +7 -delete` keeps a week\n- **A tested restore**: until you've restored it somewhere, it isn't a backup\n\nAnd keep a copy off the server (the 3-2-1 rule): see the Self-hosting backups mission."],
+    ["cron or systemd timers?", "systemd **timers** do the same job with extras: logs land in the journal automatically (`journalctl -u backup.service`), `Persistent=true` catches up on runs missed while the server was off, and dependencies work. cron is simpler and everywhere. Both are fine; what matters is logging and monitoring that the job really ran."]
+  ], cmds: [["crontab -e · crontab -l", "edit · list your jobs"], ["0 2 * * * /full/path/job.sh >> /var/log/job.log 2>&1", "a well-behaved cron line"], ["grep CRON /var/log/syslog", "did cron run it?"], ["tar -czf x.tar.gz -C dir folder · tar -tzf x.tar.gz", "create · list an archive"], ["find DIR -name '*.tar.gz' -mtime +7 -delete", "retention"], ["timewarp 02:01 [sim]", "fast-forward the simulated clock"]] },
+  "s1-logs": { min: 9, goal: "Find the right log lines fast with journalctl, and keep log files under control with logrotate.", sections: [
+    ["Where logs live", "On a modern Linux server there are two places:\n\n- **The journal** (systemd-journald) collects everything services print, plus kernel messages. Read it with `journalctl`. On Ubuntu, rsyslog also copies it to `/var/log/syslog`.\n- **Files** that programs write themselves: `/var/log/nginx/access.log`, `/var/log/auth.log` (logins and sudo), or an app's own `/var/log/app/app.log`.\n\nContainers are different again: their output goes to `docker logs` or `kubectl logs`."],
+    ["journalctl filters", "Filters combine:\n\n- `-u nginx`: one service\n- `-p err`: priority err and worse (0 emerg, 1 alert, 2 crit, **3 err**, 4 warning, 5 notice, 6 info, 7 debug)\n- `--since \"1 hour ago\"`, `--since 09:00`, `--until ...`: a time window\n- `-n 50`: the last 50 lines; `-f`: follow new lines live\n- `-k`: kernel messages (hardware, the OOM killer)\n- `-b`: since the last boot, `-b -1`: the boot before (why did it reboot?)\n\nDuring an incident, start narrow (the failing service, errors only, the last hour), then widen."],
+    ["Why logs need rotating", "A log file grows forever unless something trims it, and a full disk takes everything down with it: databases stop writing, apps crash, even SSH logins can fail. **logrotate** runs daily (from a systemd timer) and, for each config in `/etc/logrotate.d/`, renames the current file to `.1`, shifts older ones (`.2.gz`, `.3.gz`…), compresses them, and deletes the oldest."],
+    ["A logrotate config", "`/etc/logrotate.d/orders`:\n\n- `/var/log/orders/*.log {` which files\n- `daily` (or `weekly`, or `size 100M`)\n- `rotate 7`: keep 7 old files\n- `compress` + `delaycompress`: gzip old files, but not the newest one\n- `missingok`, `notifempty`: don't complain if it's missing; skip empty files\n- `}`\n\nTest without changing anything with `logrotate -d file`, and force a run with `logrotate -f file`."],
+    ["The open-file trap", "A running program writes to an open **file**, not to a name. When logrotate renames `orders.log` to `orders.log.1`, the app keeps writing to the renamed file, and after compression to a deleted one, so the disk doesn't get its space back. Two fixes:\n\n- **`copytruncate`**: copy the file, then empty the original in place. Simple and works with any app (you can lose a few lines during the copy).\n- **`postrotate` … `endscript`**: run `systemctl reload app` (or send it `SIGHUP`) so the app reopens its log file. Cleaner, if the app supports it.\n\n`lsof +L1` lists deleted files that are still open: the classic \"df says full, du can't find it\" puzzle."]
+  ], cmds: [["journalctl -u NAME -p err --since \"1 hour ago\"", "errors from one service, last hour"], ["journalctl -k · journalctl -b -1", "kernel log · the previous boot"], ["sudo du -sh /var/log/* | sort -h", "what's big"], ["logrotate -d /etc/logrotate.d/app", "dry run"], ["logrotate -f /etc/logrotate.d/app", "rotate now"], ["copytruncate · postrotate ... endscript", "keep the app writing"]] },
+  "s1-perf": { min: 10, goal: "Work out whether a slow server is short of CPU or memory, and fix it without making things worse.", sections: [
+    ["The first 60 seconds", "When a server is slow, check in this order:\n\n1. `uptime`: the **load average** over 1, 5 and 15 minutes\n2. `nproc`: how many CPUs there are. Load means \"processes running or waiting\"; a load above the CPU count means work is queueing\n3. `top` (or `htop`): who uses CPU and memory right now\n4. `free -h`: memory; look at **available**, not \"free\" (Linux uses spare memory as cache, which is good)\n5. `df -h`: disk space; `vmstat 1 5`: CPU, memory and IO over a few seconds\n6. `dmesg -T | tail` or `journalctl -k`: the kernel's own messages (OOM kills, disk errors)\n\nAlso ask: what changed recently? A deploy, a cron job, a traffic spike?"],
+    ["CPU: priority with nice", "Every process has a **nice** value from -20 (greedy) to 19 (polite). When CPUs are busy, the scheduler favours lower nice values.\n\n- `renice -n 10 -p PID`: make a running process polite (anyone can raise their own; only root can lower it)\n- `nice -n 10 command`: start something polite, which is good for backups, reports and builds\n- `ps -o pid,ni,%cpu,cmd -p PID` shows it\n\nnice doesn't make a job slower when the machine is idle: it only decides who goes first when there's a queue. Killing the hog fixes the symptom; renicing it keeps everyone's work alive."],
+    ["Memory and the OOM killer", "When memory runs out completely, the kernel's **OOM killer** picks a process (usually the biggest) and kills it with SIGKILL. No warning, no clean-up. systemd then restarts the service if `Restart=always`, so it looks like it \"keeps restarting for no reason\". The evidence is in the kernel log: `Out of memory: Killed process 1234 (name)`.\n\nThe usual cause is a **leak** or an **unbounded cache**: memory that grows and is never given back. Watch `ps aux --sort=-%mem` over a few minutes: one number only going up is the culprit."],
+    ["Limits so one service can't sink the server", "Fix the cause (cap the cache, fix the leak), and also put a fence around the service:\n\n- `MemoryMax=512M` in the unit's `[Service]` section: systemd (using **cgroups**) kills only that service if it goes over, instead of the kernel picking a random victim\n- `CPUQuota=50%` caps CPU the same way\n- Containers use the same mechanism: `docker run --memory 512m`, and in Kubernetes, resource limits (with `OOMKilled` as the pod's reason)\n\nAfter editing a unit: `systemctl daemon-reload`, then restart the service, then watch that it stays up."],
+    ["In the real world", "Write down what you saw before you change anything: numbers from `uptime`, `free` and `top` make the incident review easy. Then fix in order: **stop the bleeding** (renice, restart, add a limit), **find the cause** (the leak, the job, the traffic), **prevent it** (limits in config management, alerts on memory and load, capacity for growth). Restarting a leaking service only buys time."]
+  ], cmds: [["uptime · nproc", "load average · CPU count"], ["top · ps aux --sort=-%cpu | head", "who's busy"], ["free -h · ps aux --sort=-%mem | head", "memory · biggest users"], ["renice -n 10 -p PID · nice -n 10 cmd", "be polite with the CPU"], ["dmesg -T · journalctl -k", "kernel log: OOM kills"], ["MemoryMax=512M (in [Service])", "a hard memory limit"]] }
+});
+
+Object.assign(Sim.notes, {
+  "s0-text": {
+    tldr: "Logs are text. awk picks columns, sort and uniq count, wc counts lines, and find and xargs act on many files at once.",
+    like: "Like counting votes: first group identical ballots together (sort), then count each pile (uniq -c), then line up the piles from biggest to smallest (sort -rn).",
+    points: [
+      "In a web log, `$1` is the IP, `$7` the path and `$9` the status code (with awk's default splitting).",
+      "Status codes: 2xx OK, 3xx redirect, 4xx the client's mistake (404 not found), 5xx the server's fault.",
+      "`awk '{print $1}' file` prints one column. `awk '$9 >= 500' file` keeps matching lines.",
+      "`sort | uniq -c | sort -rn | head` counts things and shows the top ones.",
+      "`uniq` only merges lines that are next to each other, so always `sort` first.",
+      "`wc -l` counts lines. `sort -u` keeps each line once.",
+      "`find DIR -name '*.gz' -delete` deletes matching files. Add `-mtime +7` for \"older than 7 days\".",
+      "`xargs` turns lines into arguments: `find . -name '*.tmp' | xargs rm`."
+    ],
+    words: [["Field", "one column of a line, like `$1`"], ["Pipe", "`|`, sends one command's output into the next"], ["Status code", "the 3-digit result of a web request"], ["xargs", "builds a command from input lines"]],
+    watch: ["Quote patterns like `'*.gz'`, or the shell expands them before find sees them.", "`uniq -c` without `sort` first gives wrong counts."]
+  },
+  "s0-bash": {
+    tldr: "A Bash script is a file of commands. Start it with a shebang and `set -euo pipefail`, check its arguments, and exit with 0 for success or non-zero for failure.",
+    like: "A script is a recipe card: anyone (or any robot like cron or CI) can follow it the same way every time, and it says clearly whether the dish worked.",
+    points: [
+      "Line 1 `#!/usr/bin/env bash` says which program runs the file. `chmod +x` makes it runnable.",
+      "`set -e` stops on errors, `-u` on unset variables, `-o pipefail` on failures inside pipes.",
+      "`$1` is the first argument, `$#` how many there are, `$?` the last exit code.",
+      "Exit code 0 means success. Anything else means failure. `exit 1` reports failure.",
+      "`if cmd; then ...; else ...; fi` branches on whether a command worked.",
+      "`[ -f file ]`, `[ -z \"$x\" ]`, `[ \"$n\" -gt 3 ]` are tests.",
+      "Always quote variables: `\"$url\"`.",
+      "Send errors to stderr with `>&2` so they don't mix with normal output."
+    ],
+    words: [["Shebang", "the `#!` first line that picks the interpreter"], ["Exit code", "the number a command returns: 0 = OK"], ["Argument", "a value given to a script, like `$1`"], ["stderr", "the error output channel (`>&2`)"], ["Strict mode", "`set -euo pipefail`"]],
+    watch: ["Without `set -e`, a script happily carries on after a failed command.", "Unquoted variables break when they're empty or contain spaces."]
+  },
+  "s0-git": {
+    tldr: "Work on branches, merge them back, fix conflicts by editing the marked lines, and undo shared mistakes with `git revert`.",
+    like: "Branches are photocopies of a document that different people edit. Merging combines the copies; a conflict is when two people rewrote the same sentence and you must choose.",
+    points: [
+      "A commit is a snapshot with a message. A branch is a label pointing at a commit.",
+      "`git switch -c name` creates a branch. `git merge name` brings it into the current branch.",
+      "Changes to different lines merge by themselves. The same line changed twice is a conflict.",
+      "In a conflict, keep the right lines, delete the `<<<<<<<`, `=======` and `>>>>>>>` markers, then `git add` and `git commit`.",
+      "`git merge --abort` cancels a merge that's gone wrong.",
+      "`git revert SHA` undoes a commit by adding a new one: safe for shared branches.",
+      "`git reset --hard` rewrites history: only for commits nobody else has.",
+      "`git blame file` shows who last changed each line, and in which commit."
+    ],
+    words: [["Commit", "a saved snapshot of the project"], ["Branch", "a movable pointer to a line of work"], ["Merge conflict", "both sides changed the same lines"], ["Revert", "undo by adding an opposite commit"], ["HEAD", "the commit you're on now"]],
+    watch: ["Committing a file that still has conflict markers breaks it. Search for `<<<<<<<` before you commit.", "Never `reset --hard` and force-push a shared branch."]
+  },
+  "s1-cron": {
+    tldr: "cron runs commands on a schedule. Use full paths, send the output to a log file, and test your backups by listing or restoring them.",
+    like: "cron is an alarm clock that runs a chore instead of ringing. But it wakes up in an empty room: no PATH, no terminal, nobody reading its messages.",
+    points: [
+      "A cron line is `minute hour day-of-month month day-of-week command`.",
+      "`0 2 * * *` = 02:00 every day. `*/15 * * * *` = every 15 minutes. `0 3 * * 1` = 03:00 on Mondays.",
+      "`crontab -e` edits your jobs, `crontab -l` lists them.",
+      "Cron uses `/bin/sh`, your home folder, and a tiny PATH, so use full paths.",
+      "Cron's output is mailed and usually thrown away. Add `>> /var/log/job.log 2>&1`.",
+      "`grep CRON /var/log/syslog` shows whether cron started the job.",
+      "`tar -czf file.tar.gz folder` makes an archive. `tar -tzf file.tar.gz` lists it.",
+      "`find DIR -mtime +7 -delete` removes files older than 7 days (retention)."
+    ],
+    words: [["cron", "the scheduler that runs jobs on time"], ["crontab", "the list of a user's scheduled jobs"], ["Retention", "how long old backups are kept"], ["tar", "packs files into one archive"], ["2>&1", "send errors to the same place as normal output"]],
+    watch: ["A job that works in your terminal can still fail in cron (PATH, working directory, no terminal).", "`%` means newline in a crontab: escape it as `\\%`.", "A backup you've never restored might not work."]
+  },
+  "s1-logs": {
+    tldr: "journalctl filters the system log by service, priority and time. logrotate stops log files from filling the disk, as long as the app keeps writing to the new file.",
+    like: "A log file is a diary that never ends. logrotate starts a fresh notebook every day, boxes up the old ones and throws away the oldest box.",
+    points: [
+      "`journalctl -u NAME` shows one service's log. `-p err` only errors. `--since \"1 hour ago\"` a time window.",
+      "Priorities: 0 emerg … 3 err, 4 warning … 6 info, 7 debug. Lower number = more serious.",
+      "`journalctl -k` shows kernel messages; `-b -1` the previous boot.",
+      "`du -sh /var/log/* | sort -h` shows which logs are big.",
+      "logrotate configs live in `/etc/logrotate.d/`. Typical: `daily`, `rotate 7`, `compress`, `missingok`, `notifempty`.",
+      "`logrotate -d file` is a dry run. `logrotate -f file` forces a rotation.",
+      "An app keeps writing to the file it opened, even after it's renamed.",
+      "Fix that with `copytruncate`, or a `postrotate` script that reloads the app."
+    ],
+    words: [["Journal", "systemd's central log store"], ["Priority", "how serious a log line is (0-7)"], ["Rotation", "renaming, compressing and deleting old logs"], ["copytruncate", "copy the log, then empty it in place"], ["postrotate", "commands run after rotating, e.g. a reload"]],
+    watch: ["Deleting a log that's still open doesn't free the space (check with `lsof +L1`).", "Without copytruncate or a reload, the app logs into the old (or deleted) file."]
+  },
+  "s1-perf": {
+    tldr: "Check load against the number of CPUs, see who's using CPU and memory, read the kernel log for OOM kills, then fix the cause and add limits.",
+    like: "Load average is the queue at the checkout: 2 tills (CPUs) with 4 people waiting means everyone's slow. nice lets someone politely wait at the back. The OOM killer is the bouncer who throws out the biggest guest when the room is full.",
+    points: [
+      "`uptime` shows load for 1, 5 and 15 minutes. Compare it with `nproc`.",
+      "Load higher than the CPU count means work is waiting.",
+      "`top` or `ps aux --sort=-%cpu` shows the busiest processes.",
+      "`renice -n 10 -p PID` makes a process polite without stopping it.",
+      "`free -h`: look at the \"available\" column.",
+      "When memory runs out, the OOM killer kills a big process. `dmesg -T` shows `Killed process`.",
+      "A service that \"keeps restarting\" may be getting OOM-killed and restarted by systemd.",
+      "`MemoryMax=512M` in a unit caps that one service. Reload systemd and restart it after editing."
+    ],
+    words: [["Load average", "processes running or waiting for a CPU"], ["nice", "a process's politeness, -20 to 19"], ["OOM killer", "the kernel's last resort when memory runs out"], ["Memory leak", "memory that's used and never given back"], ["cgroup", "the kernel feature behind MemoryMax and container limits"]],
+    watch: ["Killing the busiest process can kill important work. Try renice first.", "Restarting a leaking service only buys time; fix the leak or cap the cache."]
+  }
+});
 
 /* ===================== generic game pieces ===================== */
 
@@ -14231,7 +15638,7 @@ const Academy = {
       h("div", { class: "ac-done-btns" }, nx ? h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.open(nx.id) }, "Next mission →") : h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.leave() }, "All missions"),
         h("button", { class: "ac-btn small", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again"),
         N ? h("button", { class: "ac-btn small", type: "button", onclick: () => this.setTab("notes") }, "📒 Notes") : null))); }
-    body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "📋 Mission brief"), h("p", {}, m.story),
+    body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "📋 Mission brief"), h("p", { html: this.md(m.story) }),
         h("details", { class: "ac-why" }, h("summary", {}, "💡 Why this matters"), h("p", {}, m.why))),
       h("h2", { class: "ac-h2" }, "Your tasks", h("span", {}, `${nDone} of ${m.tasks.length} done`)),
       this.tasksEl = h("ol", { class: "ac-tasks" }));
@@ -14355,7 +15762,7 @@ const Academy = {
       this.askEl.hidden = true; this.solEl.hidden = false; this.solBtn.textContent = "Hide solution"; this.solEl.innerHTML = "";
       this.solEl.append(h("p", { class: "ac-sol-tip" }, "Click a step to type it into the terminal. Editor steps open the editor with the file filled in."),
         h("ol", { class: "ac-steps" }, m.solution.map((s, i) => {
-          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
+          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.run ? s.run(this.w) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
           return h("li", {}, h("button", { class: "ac-step mono", type: "button", onclick: () => this.useStep(s) }, label));
         })),
         h("div", { class: "ac-sol-actions" }, h("button", { class: "ac-btn small", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
@@ -14368,6 +15775,7 @@ const Academy = {
   renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-xp"); if (t && !this.prog.done[m.id]) t.textContent = `${this.missionXp(m)} XP`; },
   useStep(s) {
     if (typeof s === "string") { this.setInput(s); this.input.focus(); return; }
+    if (s.run) { this.setInput(s.run(this.w)); this.input.focus(); return; }
     if (s.edit) {
       // if the step before was "sudo nano <file>", edit as root, like the real flow
       const sol = Sim.mission(this.cur).solution, prev = sol[sol.indexOf(s) - 1];
@@ -14540,6 +15948,7 @@ const Academy = {
       if (!r.ok) { status.textContent = r.err; status.className = "ac-ed-status bad"; Sfx.play("bad"); return; }
       status.textContent = `Saved ${new Date().toLocaleTimeString()}`; status.className = "ac-ed-status ok"; Sfx.play("pop");
       this.print([`\x1b[2m[editor] saved ${path}\x1b[0m`]);
+      if (w.say && w.say.length) { this.print(w.say.splice(0)); }
       if (andClose) close(); else this.after();
     };
     const close = () => { w.editor = null; closeOverlay(); this.after(); };

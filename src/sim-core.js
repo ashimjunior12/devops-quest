@@ -164,7 +164,7 @@ Sim.fx = (w, e) => { w.fx.push({ ...e, t: w.tick, id: ++w.seq }); if (w.fx.lengt
 
 /* ---------- missions ---------- */
 // A mission: { id, stage, title, story, why, setup(w), tasks:[{ id, text, check(w, H) }], hints, solution:[steps], quiz:{ q, a:RegExp } }
-// Solution steps: "a shell command" | { edit: path, text, host? } | { answer } | { tick: n } | { approve: true }
+// Solution steps: "a shell command" | { run: w => "a command worked out now" } | { edit: path, text, host? } | { answer } | { tick: n } | { approve: true }
 Sim.quizOk = (w, m, ans) => { ans = String(ans).trim(); return m.quiz.check ? !!m.quiz.check(w, ans) : m.quiz.a.test(ans); };
 Sim.mission = id => Sim.missions.find(m => m.id === id);
 Sim.startMission = (w, id) => {
@@ -206,6 +206,7 @@ Sim.evaluate = (w, m) => {
 // Run a mission's solution steps (used by tests and by "show solution → run it for me" in the UI).
 Sim.runStep = (w, s) => {
   if (typeof s === "string") return Sim.exec(w, s);
+  if (s.run) return Sim.exec(w, s.run(w));
   if (s.edit) { const r = Sim.writeFileAs(w, s.host, s.edit, s.text); w.editor = null; return { out: r.ok ? [] : [r.err], err: !r.ok }; }
   if (s.answer != null) return Sim.exec(w, "submit " + (typeof s.answer === "function" ? s.answer(w) : s.answer));
   if (s.tick) { Sim.tick(w, s.tick); return { out: [] }; }
