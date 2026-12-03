@@ -108,21 +108,25 @@ const Academy = {
     const m = Sim.mission(this.cur);
     if (!this.tab) this.tab = "practice";
     this.panel = h("aside", { class: "ac-card ac-panel", "aria-label": "Mission" });
-    this.out = h("div", { class: "ac-out", role: "log", "aria-live": "polite" });
+    this.log = h("div", { class: "ac-scroll", role: "log", "aria-live": "polite" });
     this.promptEl = h("span", { class: "ac-prompt" });
+    this.mirror = h("span", { class: "ac-mirror", "aria-hidden": "true" });
     this.input = h("input", { class: "ac-in", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", "aria-label": "Terminal input. Type a command and press Enter" });
     this.input.addEventListener("keydown", e => this.onKey(e));
-    const form = h("form", { class: "ac-line", onsubmit: e => { e.preventDefault(); this.run(this.input.value); } }, this.promptEl, this.input);
+    ["input", "keyup", "click", "select", "focus", "blur"].forEach(ev => this.input.addEventListener(ev, () => this.drawLine()));
+    this.form = h("form", { class: "ac-line", onsubmit: e => { e.preventDefault(); this.run(this.input.value); } }, this.promptEl, h("span", { class: "ac-edit" }, this.mirror, this.input));
+    this.out = h("div", { class: "ac-out" }, this.log, this.form);
     this.nowEl = h("div", { class: "ac-now", "aria-live": "polite" });
+    this.termTitle = h("span", { class: "ac-term-title" }, "terminal");
     const term = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString() && !e.target.closest("button")) this.input.focus({ preventScroll: true }); } },
-      h("div", { class: "ac-term-bar" }, h("span", { class: "ac-term-title" }, "terminal"), h("span", { class: "ac-term-tools" },
-        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (Ctrl+L)", onclick: e => { e.stopPropagation(); this.prog.lines = []; this.out.innerHTML = ""; } }, "Clear"))),
-      this.out, form);
+      h("div", { class: "ac-term-bar" }, h("span", { class: "ac-dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")), this.termTitle,
+        h("button", { class: "ac-tbtn", type: "button", title: "Clear the screen (same as Ctrl+L or typing clear)", "aria-label": "Clear the screen", onclick: e => { e.stopPropagation(); this.clearScreen(); } }, "⌫")),
+      this.out);
     this.viewsEl = h("section", { class: "ac-card ac-views" });
     const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
     this.renderPanel(); this.renderViews();
-    this.out.innerHTML = ""; this.prog.lines.slice(-400).forEach(l => this.out.append(this.lineEl(l)));
-    this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
+    this.log.innerHTML = ""; this.prog.lines.slice(-400).forEach(l => this.log.append(this.lineEl(l)));
+    this.setPrompt();
     this.updateTitle();
     const more = h("details", { class: "ac-more" }, h("summary", {}, "Options"),
       h("div", { class: "ac-menu" },
@@ -223,14 +227,14 @@ const Academy = {
   },
   renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-xp"); if (t && !this.prog.done[m.id]) t.textContent = `${this.missionXp(m)} XP`; },
   useStep(s) {
-    if (typeof s === "string") { this.input.value = s; this.input.focus(); return; }
+    if (typeof s === "string") { this.setInput(s); this.input.focus(); return; }
     if (s.edit) {
       // if the step before was "sudo nano <file>", edit as root, like the real flow
       const sol = Sim.mission(this.cur).solution, prev = sol[sol.indexOf(s) - 1];
       const asRoot = typeof prev === "string" && /^sudo\s+(nano|vim?|code)\s/.test(prev);
       this.openEditor({ host: null, path: s.edit, user: asRoot ? "root" : Sim.frame(this.w).user }, s.text); return;
     }
-    if (s.answer != null) { this.input.value = "submit " + (typeof s.answer === "function" ? s.answer(this.w) : s.answer); this.input.focus(); }
+    if (s.answer != null) { this.setInput("submit " + (typeof s.answer === "function" ? s.answer(this.w) : s.answer)); this.input.focus(); }
   },
   runNextStep() {
     const m = Sim.mission(this.cur); const s = m.solution[this.solPtr % m.solution.length]; this.solPtr++;
@@ -247,35 +251,50 @@ const Academy = {
     push(text.slice(last));
     return out.join("");
   },
-  lineEl(l) { const d = document.createElement("div"); const isCmd = l.cmd !== undefined && l.cmd !== null; d.className = "ac-l" + (isCmd ? " cmd" : ""); if (isCmd) d.innerHTML = `<span class="ac-pr">${esc(l.p)}</span>${esc(l.cmd)}`; else d.innerHTML = this.ansi(l.t ?? "") || "&nbsp;"; return d; },
-  print(lines) { for (const t of lines) { const l = { t }; this.prog.lines.push(l); if (this.out) this.out.append(this.lineEl(l)); } if (this.prog.lines.length > 600) this.prog.lines.splice(0, this.prog.lines.length - 600); this.scrollTerm(); },
+  // bash prompt colours (Ubuntu's default PS1): user@host in green, the path in blue
+  colorPrompt(p) { const m = String(p).match(/^([\w.-]+@[\w.-]+|[\w.-]+)(:)(.*?)([$#] ?)$/); return m ? `<span class="pu">${esc(m[1])}</span>${m[2]}<span class="pp">${esc(m[3])}</span>${esc(m[4])}` : esc(p); },
+  lineEl(l) { const d = document.createElement("div"); const isCmd = l.cmd !== undefined && l.cmd !== null; d.className = "ac-l" + (isCmd ? " cmd" : ""); if (isCmd) d.innerHTML = this.colorPrompt(l.p) + esc(l.cmd); else d.innerHTML = this.ansi(l.t ?? "") || "&nbsp;"; return d; },
+  print(lines) { for (const t of lines) { const l = { t }; this.prog.lines.push(l); if (this.log) this.log.append(this.lineEl(l)); } if (this.prog.lines.length > 600) this.prog.lines.splice(0, this.prog.lines.length - 600); this.scrollTerm(); },
+  echo(cmd, p) { const l = { cmd, p: p ?? Sim.prompt(this.w).split("\n").pop() }; this.prog.lines.push(l); this.log.append(this.lineEl(l)); },
+  clearScreen() { this.prog.lines = []; if (this.log) this.log.innerHTML = ""; this.input && this.input.focus({ preventScroll: true }); },
   scrollTerm() { if (this.out) this.out.scrollTop = this.out.scrollHeight; },
+  setPrompt() { if (!this.promptEl) return; const p = this.rs ? `(reverse-i-search)\`${this.rs.q}': ` : Sim.prompt(this.w).split("\n").pop(); this.promptEl.innerHTML = this.rs ? esc(p) : this.colorPrompt(p); this.drawLine(); },
+  // the visible line: what you typed, with a block cursor at the caret (nothing at all for passwords)
+  drawLine() {
+    if (!this.mirror) return; const v = this.input.value, secret = this.input.type === "password", at = this.input.selectionStart ?? v.length;
+    const focused = document.activeElement === this.input, cur = c => `<span class="cur${focused ? "" : " off"}">${c === undefined || c === "" ? " " : esc(c)}</span>`;
+    const hint = this.input.dataset.hint ? `<span class="hint">${esc(this.input.dataset.hint)}</span>` : "";
+    this.mirror.innerHTML = secret ? cur("") + (v ? "" : hint) : esc(v.slice(0, at)) + cur(v[at]) + esc(v.slice(at + 1)) + (v ? "" : hint);
+  },
+  setInput(v, at) { this.input.value = v; const p = at ?? v.length; this.input.setSelectionRange(p, p); this.drawLine(); },
   run(raw) {
     if (this.busy) return;
     const w = this.w, secret = !!(w.pending && w.pending.secret);
-    const promptText = Sim.prompt(w).split("\n").pop();
-    if (w.pending) { const lines = Sim.prompt(w).split("\n"); const l = { cmd: secret ? "" : raw, p: lines.pop() }; this.prog.lines.push(l); this.out.append(this.lineEl(l)); }
-    else { const l = { cmd: raw, p: promptText }; this.prog.lines.push(l); this.out.append(this.lineEl(l)); }
-    this.input.value = ""; this.histPos = null;
+    if (w.pending) { const lines = Sim.prompt(w).split("\n"); this.echo(secret ? "" : raw, lines.pop()); }
+    else this.echo(raw);
+    this.setInput(""); this.histPos = null; this.tabs = 0;
     let res;
     try { res = Sim.exec(w, raw); } catch (e) { console.error(e); res = { out: [`\x1b[31m[sim] Oops, the simulator tripped over that command (${e.message}). Try another way?\x1b[0m`], prompt: Sim.prompt(w) }; }
-    if (res.clear) { this.prog.lines = []; this.out.innerHTML = ""; }
+    if (res.clear) this.clearScreen();
     const lines = res.out || [];
     // prompts like "Are you sure (yes/no)?" print their question as output lines before the input line
     const pendingQ = w.pending ? w.pending.prompt.split("\n") : null;
     const finish = () => {
       if (pendingQ && pendingQ.length > 1) this.print(pendingQ.slice(0, -1));
-      this.busy = false; this.input.disabled = false;
+      this.busy = false; this.stream = null; this.form.hidden = false; this.input.disabled = false;
       this.input.type = res.secret ? "password" : "text";
-      this.input.placeholder = res.secret ? (/passphrase/i.test(this.w.pending.prompt) ? "typing is hidden · press Enter for none" : "typing is hidden") : this.w.pending ? "type your answer and press Enter" : "";
+      this.input.dataset.hint = res.secret ? (/passphrase/i.test(this.w.pending.prompt) ? "(typing is hidden; press Enter for none)" : "(typing is hidden)") : "";
+      this.setPrompt();
       this.input.focus({ preventScroll: true });
       if (res.editor) this.openEditor(res.editor);
       this.after();
     };
     if (res.slow && lines.length > 3) {
-      this.busy = true; this.input.disabled = true;
+      // like a real terminal: no prompt while a command is running; Ctrl+C interrupts the output
+      this.busy = true; this.form.hidden = true;
       let i = 0; const step = Math.max(1, Math.ceil(lines.length / 40));
-      const tick = () => { this.print(lines.slice(i, i + step)); i += step; if (i < lines.length) setTimeout(tick, 35); else finish(); };
+      this.stream = { stop: () => { i = lines.length; this.print(["^C"]); } };
+      const tick = () => { if (i < lines.length) this.print(lines.slice(i, i + step)); i += step; if (i < lines.length) setTimeout(tick, 35); else finish(); };
       tick();
     } else { this.print(lines); finish(); }
   },
@@ -283,28 +302,52 @@ const Academy = {
     const pg = this.w.pager || []; this.prog.pagerSeen = Math.min(this.prog.pagerSeen ?? pg.length, pg.length);
     for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1m📟 PAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32m📟 RESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`📟 ${e.name}: ${e.summary}`); } }
     this.prog.pagerSeen = pg.length;
-    this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
+    this.setPrompt();
     this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
   },
-  updateTitle() { const f = Sim.frame(this.w); const t = this.viewsEl && document.querySelector(".ac-term-title"); if (t) t.textContent = f.ctr ? `container ${f.ctr.slice(0, 12)} on ${f.host}` : f.k8s ? `pod ${f.k8s.pod}` : `${f.user}@${f.host}`; },
+  // window title like GNOME Terminal: "user@host: cwd"
+  updateTitle() { const f = Sim.frame(this.w); if (!this.termTitle) return; const home = f.env.HOME || "/root"; const cwd = f.cwd === home ? "~" : f.cwd.startsWith(home + "/") ? "~" + f.cwd.slice(home.length) : f.cwd; this.termTitle.textContent = f.ctr ? `${f.user}@${f.ctr.slice(0, 12)}: ${cwd}` : f.k8s ? `${f.user}@${f.k8s.pod}: ${cwd}` : `${f.user}@${f.host}: ${cwd}`; },
+  bell() { const t = this.out && this.out.closest(".ac-term"); if (!t) return; t.classList.remove("bell"); void t.offsetWidth; t.classList.add("bell"); },
   onKey(e) {
-    const w = this.w, hist = w.sess.hist;
+    const w = this.w, hist = w.sess.hist, inp = this.input, v = inp.value, at = inp.selectionStart ?? v.length;
+    if (this.busy) { if (e.ctrlKey && e.key === "c" && this.stream) { e.preventDefault(); this.stream.stop(); } return; }
+    if (e.key !== "Tab") this.tabs = 0;
+    // reverse-i-search (Ctrl+R)
+    if (this.rs) {
+      const find = (q, from) => { for (let k = from; k >= 0; k--) if (q && hist[k].includes(q)) return k; return -1; };
+      if (e.ctrlKey && e.key === "r") { e.preventDefault(); const k = find(this.rs.q, this.rs.k - 1); if (k >= 0) { this.rs.k = k; this.setInput(hist[k]); } else this.bell(); this.setPrompt(); return; }
+      if (e.key === "Backspace") { e.preventDefault(); this.rs.q = this.rs.q.slice(0, -1); const k = find(this.rs.q, hist.length - 1); this.rs.k = k < 0 ? hist.length : k; this.setInput(k >= 0 ? hist[k] : ""); this.setPrompt(); return; }
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { e.preventDefault(); const q = this.rs.q + e.key; const k = find(q, hist.length - 1); if (k >= 0) { this.rs = { q, k }; this.setInput(hist[k]); } else { this.rs.q = q; this.bell(); } this.setPrompt(); return; }
+      const cancel = e.key === "Escape" || (e.ctrlKey && e.key === "g");
+      this.rs = null; if (cancel) { e.preventDefault(); this.setInput(""); } this.setPrompt(); if (cancel || e.key !== "Enter") return;
+      return;
+    }
+    if (e.ctrlKey && !e.metaKey && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === "a") { e.preventDefault(); this.setInput(v, 0); return; }
+      if (k === "e") { e.preventDefault(); this.setInput(v); return; }
+      if (k === "u") { e.preventDefault(); this.killed = v.slice(0, at); this.setInput(v.slice(at), 0); return; }
+      if (k === "k") { e.preventDefault(); this.killed = v.slice(at); this.setInput(v.slice(0, at), at); return; }
+      if (k === "w") { e.preventDefault(); const left = v.slice(0, at).replace(/\S+\s*$/, ""); this.killed = v.slice(left.length, at); this.setInput(left + v.slice(at), left.length); return; }
+      if (k === "y") { e.preventDefault(); if (this.killed) this.setInput(v.slice(0, at) + this.killed + v.slice(at), at + this.killed.length); return; }
+      if (k === "l") { e.preventDefault(); this.clearScreen(); return; }
+      if (k === "r") { e.preventDefault(); if (!w.pending) { this.rs = { q: "", k: hist.length }; this.setInput(""); this.setPrompt(); } return; }
+      if (k === "d") { e.preventDefault(); if (!v && !w.pending) { if (w.sess.stack.length > 1) this.run("exit"); else this.bell(); } return; }
+      if (k === "c" && !getSelection().toString()) { e.preventDefault(); this.echo(v + "^C", Sim.prompt(w).split("\n").pop()); if (w.pending) { w.pending = null; inp.type = "text"; inp.dataset.hint = ""; } this.setInput(""); this.histPos = null; this.setPrompt(); this.scrollTerm(); return; }
+    }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       if (w.pending) return; e.preventDefault();
-      if (this.histPos == null) { this.histPos = hist.length; this.draft = this.input.value; }
+      if (this.histPos == null) { this.histPos = hist.length; this.draft = v; }
       this.histPos = Math.max(0, Math.min(hist.length, this.histPos + (e.key === "ArrowUp" ? -1 : 1)));
-      this.input.value = this.histPos === hist.length ? this.draft || "" : hist[this.histPos];
-      setTimeout(() => this.input.setSelectionRange(this.input.value.length, this.input.value.length));
+      this.setInput(this.histPos === hist.length ? this.draft || "" : hist[this.histPos]);
     } else if (e.key === "Tab") {
+      // bash: the first Tab completes as far as it can; a second Tab lists the choices
       e.preventDefault(); if (w.pending) return;
-      const r = Sim.complete(w, this.input.value);
-      if (r.options.length) { const l = { cmd: this.input.value, p: Sim.prompt(w) }; this.prog.lines.push(l); this.out.append(this.lineEl(l)); this.print([r.options.join("  ")]); }
-      this.input.value = r.line;
-    } else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); this.prog.lines = []; this.out.innerHTML = ""; }
-    else if (e.key === "c" && e.ctrlKey && !getSelection().toString()) {
-      e.preventDefault(); const l = { cmd: this.input.value + "^C", p: Sim.prompt(w).split("\n").pop() }; this.prog.lines.push(l); this.out.append(this.lineEl(l));
-      if (w.pending) { w.pending = null; this.input.type = "text"; } this.input.value = ""; this.promptEl.textContent = Sim.prompt(w);
-    }
+      const r = Sim.complete(w, v.slice(0, at));
+      if (r.line !== v.slice(0, at)) { this.setInput(r.line + v.slice(at), r.line.length); this.tabs = 0; return; }
+      if (!r.options.length) { this.bell(); return; }
+      if (++this.tabs >= 2) { this.echo(v); this.print([r.options.join("  ")]); this.tabs = 0; this.scrollTerm(); } else this.bell();
+    } else setTimeout(() => this.drawLine());
   },
 
   /* ---------- editor ---------- */
@@ -472,7 +515,7 @@ const Academy = {
     this.timer = setInterval(() => {
       if (App.screen !== "academy" || !this.cur || this.busy || !$("#overlay").hidden || document.hidden) return;
       Sim.tick(this.w, 1); this.evaluate(); if ((this.w.pager || []).length > (this.prog.pagerSeen || 0)) this.after(); else if (!this.anims) { this.renderViews(); this.animateFx(); } this.save();
-      this.promptEl.textContent = Sim.prompt(this.w).split("\n").pop();
+      this.setPrompt();
     }, 2000);
   },
   stopTimer() { clearInterval(this.timer); this.timer = null; }

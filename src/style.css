@@ -1532,19 +1532,31 @@ body[data-wide="1"] #app{max-width:1520px}
 .ac-now.done{border-left-color:var(--a-ok)} .ac-now.done b{color:var(--a-ok)}
 .ac-now span{color:var(--a-accent);font-weight:700;cursor:pointer}
 .ac-now:empty{display:none}
-/* terminal */
-.ac-term{background:#0f1323;border:1px solid #1e2440;border-radius:12px;overflow:hidden;font-family:var(--font-mono);color:#e4e7f5;cursor:text;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(16,24,40,.08)}
-.ac-term-bar{display:flex;align-items:center;justify-content:space-between;background:#161b31;border-bottom:1px solid #1e2440;padding:7px 12px;color:#9aa3c7;font-size:.78rem}
-.ac-tbtn{background:transparent;border:1px solid #2c3354;color:#aab2d6;border-radius:6px;font:inherit;font-size:.74rem;padding:2px 8px;cursor:pointer}
-.ac-tbtn:hover{border-color:#4a5384;color:#fff}
-.ac-out{height:min(54vh,560px);overflow-y:auto;padding:12px 14px;font-size:.84rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
-.ac-l.cmd{color:#fff}
-.ac-pr{color:#5eead4}
-.ac-line{display:flex;gap:6px;padding:9px 14px;border-top:1px solid #1e2440;align-items:center;margin:0;background:#11162b}
-.ac-prompt{color:#5eead4;white-space:pre;font-size:.86rem}
-.ac-in{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-size:.92rem;outline:none;caret-color:#a5b4fc}
-.ac-in::placeholder{color:#6b7398;font-style:italic}
-.a-b{font-weight:800} .a-dim{opacity:.6} .a-red{color:#fca5a5} .a-green{color:#86efac} .a-yellow{color:#fde68a} .a-blue{color:#93c5fd} .a-mag{color:#f0abfc} .a-cyan{color:#67e8f9} .a-gray{color:#9aa3c7}
+/* terminal: looks and behaves like GNOME Terminal / Terminal.app running bash on Ubuntu */
+.ac-term{background:#16181d;border-radius:10px;overflow:hidden;cursor:text;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 12px 32px -12px rgba(15,18,30,.55)}
+.ac-term.bell{animation:termbell .18s}
+@keyframes termbell{50%{box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 3px rgba(255,255,255,.18),0 12px 32px -12px rgba(15,18,30,.55)}}
+.ac-term-bar{position:relative;display:flex;align-items:center;justify-content:center;height:34px;background:linear-gradient(#2e3138,#26292f);border-bottom:1px solid #0d0e11;color:#c8cbd2;font:600 12.5px var(--a-sans);user-select:none}
+.ac-dots{position:absolute;left:12px;display:flex;gap:7px}
+.ac-dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25)}
+.ac-dots i:nth-child(2){background:#febc2e} .ac-dots i:nth-child(3){background:#28c840}
+.ac-term-title{max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-tbtn{position:absolute;right:10px;background:transparent;border:0;color:#8b909b;font-size:14px;line-height:1;padding:4px 6px;border-radius:5px;cursor:pointer}
+.ac-tbtn:hover{background:#3a3e46;color:#fff}
+.ac-out{height:min(54vh,560px);overflow-y:auto;padding:8px 12px 12px;font:14px/1.45 "JetBrains Mono","Ubuntu Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;color:#d3d7de;white-space:pre-wrap;word-break:break-word;scrollbar-color:#3a3e46 transparent}
+.ac-scroll .ac-l{min-height:1.45em}
+.ac-line{display:flex;margin:0;padding:0}
+.ac-line[hidden]{display:none}
+.ac-prompt{white-space:pre;flex:none}
+.pu{color:#8ae234;font-weight:700} .pp{color:#729fcf;font-weight:700}
+.ac-edit{position:relative;flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
+.ac-mirror{color:#fff}
+.ac-mirror .cur{background:#d3d7de;color:#16181d;animation:curblink 1.06s steps(1) infinite}
+.ac-mirror .cur.off{background:none;color:inherit;outline:1px solid #8b909b;outline-offset:-1px;animation:none}
+.ac-mirror .hint{color:#6b7180;font-style:italic;margin-left:1ch}
+@keyframes curblink{50%{background:transparent;color:inherit}}
+.ac-in{position:absolute;inset:0;width:100%;opacity:0;border:0;padding:0;font:inherit;background:transparent;color:transparent;caret-color:transparent}
+.a-b{font-weight:700} .a-dim{opacity:.65} .a-red{color:#f66151} .a-green{color:#8ae234} .a-yellow{color:#f8e45c} .a-blue{color:#729fcf} .a-mag{color:#c061cb} .a-cyan{color:#33c7de} .a-gray{color:#8b909b}
 /* live views */
 .ac-views{padding:12px 16px 14px}
 .ac-vtabs{display:flex;gap:2px;border-bottom:1px solid var(--a-line);margin:-2px -2px 12px;flex-wrap:wrap}
