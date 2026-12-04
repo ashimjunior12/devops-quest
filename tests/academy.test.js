@@ -148,3 +148,15 @@ test("code editor IntelliSense suggests the right keys and values for the cursor
   assert.equal(A.langOf("/home/dev/repo/.github/workflows/ci.yml", ""), "gha");
   assert.equal(A.langOf("/srv/app/compose.yaml", ""), "compose");
 });
+
+test("s1-cron: re-opening the mission midway doesn't forget the fresh backup", () => {
+  const w = Sim.newWorld(1234), m = Sim.mission("s1-cron");
+  Sim.startMission(w, m.id);
+  ["ssh deploy@web1", { edit: "/home/deploy/mycron", text: "0 2 * * * /home/deploy/backup.sh >> /var/log/catshop-backup.log 2>&1\n" }, "crontab mycron", "timewarp 02:01"].forEach(s => Sim.runStep(w, s));
+  const ls = Sim.exec(w, "ls -l /var/backups/catshop").out.join("\n");
+  assert.match(ls, /Dec  3 02:00 uploads-2026-12-03-0200\.tar\.gz/, "the archive carries the time cron ran it");
+  Sim.startMission(w, m.id); // re-open (switch missions and back, or "Re-run setup")
+  ["ssh deploy@web1", "tar -tzf /var/backups/catshop/uploads-2026-12-03-0200.tar.gz"].forEach(s => Sim.runStep(w, s));
+  Sim.tick(w, 1);
+  assert.ok(Sim.evaluate(w, m).verify);
+});

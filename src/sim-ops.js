@@ -390,11 +390,11 @@ Sim.cron = {
     const frame = { host: h.name, user: job.user, cwd: env.HOME, env, sh: true };
     const cmd = job.cmd.replace(/(^|[^\\])%.*$/, "$1").replace(/\\%/g, "%");
     const x = Sim.ctx(w, frame, { user: job.user });
-    const pid = ++h.pid;
+    const pid = ++h.pid, now0 = Sim._now; Sim._now = Sim.now(w); // files the job writes carry the job's own time
     Sim.jlog(w, h, "CRON", `(${job.user}) CMD (${job.cmd})`);
     let code = 0;
     try { code = Sim.runList(x, Sim.parseLine(cmd)); } catch (e) { if (e && e.scriptExit != null) code = e.scriptExit; else { x.error(`/bin/sh: 1: Syntax error: ${e.message}`); code = 2; } }
-    w.pending = null;
+    w.pending = null; Sim._now = now0;
     const out = Sim.strip(Sim.joinOut([...x.outBuf, ...x.errBuf.map(l => l.replace(/^bash: (.+?): command not found$/, "/bin/sh: 1: $1: not found"))]));
     (w.cronRuns = w.cronRuns || []).push({ t: w.tick, host: h.name, user: job.user, cmd: job.cmd, code, out: out.slice(0, 2000), pid });
     if (w.cronRuns.length > 80) w.cronRuns.splice(0, w.cronRuns.length - 80);
