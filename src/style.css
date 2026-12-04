@@ -1891,3 +1891,9 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 .ac-example-k{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2f7d47;margin-bottom:4px}
 .ac-sec.ac-example h2{font-size:1.12rem;margin:0 0 8px}
 .ac-sec.ac-example .ac-prose p:last-child{margin-bottom:0}
+
+/* ---------- smooth screen changes ---------- */
+.screen-in{animation:screen-in .32s cubic-bezier(.2,.7,.3,1) both}
+@keyframes screen-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tabs .tab{transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+@media (prefers-reduced-motion:reduce){.screen-in{animation:none}.tabs .tab{transition:none}}
