@@ -129,7 +129,7 @@
 
   /* ================= Backups on a schedule (cron) ================= */
   const BACKUP_SH = "#!/bin/bash\n# Nightly backup of CatShop's uploaded files\nset -euo pipefail\nstamp=$(date +%F-%H%M)\ntar -czf /var/backups/catshop/uploads-$stamp.tar.gz -C /srv/catshop uploads\necho \"backup done: uploads-$stamp.tar.gz\"\n";
-  const newArchives = (w, H) => FS.ls(w.hosts.web1, "/var/backups/catshop").filter(n => /\.tar\.gz$/.test(n)).map(n => w.hosts.web1.fs["/var/backups/catshop/" + n]).filter(n => n && (n.mt || 0) >= SIM_BASE + H.t0 * SIM_TICK_MS);
+  const newArchives = (w, H) => FS.ls(w.hosts.web1, "/var/backups/catshop").filter(n => /\.tar\.gz$/.test(n)).map(n => w.hosts.web1.fs["/var/backups/catshop/" + n]).filter(n => n && (n.mt || 0) >= SIM_BASE); // newer than every seeded archive, so re-opening the mission doesn't forget it
   after("s1-systemd", {
     id: "s1-cron", stage: 1, icon: "⏰", title: "Backups on a schedule", xp: 110,
     story: "Customers' uploaded photos on web1 are backed up every night by a cron job, or they were: the newest archive in `/var/backups/catshop` is days old and nobody noticed. Find out why, fix the job so it runs and leaves a log, prove the backup is usable, and stop old archives from filling the disk.",
@@ -154,7 +154,7 @@
     tasks: [
       { id: "evidence", text: "Find proof in the system log that cron did try to run the backup", check: (w, H) => H.logs().some(l => l.host === "web1" && /syslog|journalctl/.test(l.cmd) && /CMD \(backup\.sh\)/.test(l.out)) },
       { id: "fix", text: "Fix deploy's crontab: call the script by its full path and append its output, errors included, to `/var/log/catshop-backup.log`", check: w => { const t = ((w.hosts.web1 || {}).crontabs || {}).deploy || ""; return Sim.cron.parse(t).jobs.some(j => /(^|\s)\/home\/deploy\/backup\.sh\b/.test(j.cmd) && />>\s*\/var\/log\/catshop-backup\.log/.test(j.cmd) && /2>&1/.test(j.cmd)); } },
-      { id: "ran", text: "Let cron run it (fast-forward with `timewarp`) and confirm a fresh archive appeared", check: (w, H) => (w.cronRuns || []).some(r => r.host === "web1" && r.user === "deploy" && /\/home\/deploy\/backup\.sh/.test(r.cmd) && r.code === 0 && r.t >= H.t0) && newArchives(w, H).length > 0 },
+      { id: "ran", text: "Let cron run it (fast-forward with `timewarp`) and confirm a fresh archive appeared", check: (w, H) => (w.cronRuns || []).some(r => r.host === "web1" && r.user === "deploy" && /\/home\/deploy\/backup\.sh/.test(r.cmd) && r.code === 0) && newArchives(w, H).length > 0 },
       { id: "verify", text: "Prove the newest backup is usable: list what's inside it", check: (w, H) => H.logs().some(l => l.host === "web1" && /\btar\b/.test(l.cmd) && /(^|\s)-?\w*t\w*\b/.test(l.cmd.replace(/^.*?\btar\b/, "")) && /uploads\/whiskers\.jpg/.test(l.out)) && newArchives(w, H).length > 0 },
       { id: "retention", text: "Keep only the last 7 days: delete older archives automatically, then let it run", check: w => { const h = w.hosts.web1; if (!h) return false; const src = ((h.crontabs || {}).deploy || "") + "\n" + (FS.read(h, "/home/deploy/backup.sh") || ""); const auto = /find\s+\/var\/backups\/catshop\b[^\n]*-mtime\s+\+[67]\b[^\n]*-delete/.test(src); const old = FS.ls(h, "/var/backups/catshop").map(n => h.fs["/var/backups/catshop/" + n]).filter(n => n && Math.floor(Sim.fileAgeDays(w, n)) > 7); return auto && old.length === 0; } }
     ],
