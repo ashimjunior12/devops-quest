@@ -201,9 +201,9 @@ test("shell: ${var:-default} and friends work under set -u", () => {
   assert.match(out("echo $NOPE"), /NOPE: unbound variable/);
 });
 test("cron runs on every new server, and full program paths like /usr/bin/docker work", () => {
-  const w = Sim.newWorld(3); Sim.startMission(w, "rv0");
-  assert.strictEqual(w.hosts.files1.units.cron.active, "active");
-  assert.ok(FS_ok(w.hosts.files1, "/etc/cron.hourly"));
+  const w = Sim.newWorld(3); Sim.startMission(w, "rv1");
+  assert.strictEqual(w.hosts.media1.units.cron.active, "active");
+  assert.ok(FS_ok(w.hosts.media1, "/etc/cron.hourly"));
   assert.strictEqual(Sim.exec(w, "/usr/bin/echo hi").out.join(""), "hi");
   assert.match(Sim.exec(w, "/usr/bin/nosuch").out.join(""), /No such file or directory/);
 });
@@ -211,4 +211,16 @@ function FS_ok(h, p) { return !!h.fs[p]; }
 test("git show --stat lists the files a commit changed", () => {
   const w = Sim.newWorld(3); Sim.startMission(w, "s0-git"); Sim.exec(w, "cd shop-config");
   assert.match(Sim.strip(Sim.exec(w, "git show --stat HEAD").out.join("\n")), /prices\.yaml\s+\|\s+\d+[\s\S]*1 file changed/);
+});
+test("every review goal has a hint and its own solution, and following the goals' steps in order solves the review", () => {
+  for (const r of Sim.reviews) {
+    assert.ok(r.quiz.hint, `${r.id} quiz hint`);
+    for (const t of r.tasks) assert.ok(t.hint && t.where && Array.isArray(t.fix) && t.fix.length, `${r.id}/${t.id} help`);
+    const w = Sim.newWorld(1234); Sim.startMission(w, r.id);
+    const steps = r.tasks.flatMap(t => t.fix);
+    steps.forEach((s, i) => { if (s.edit && typeof steps[i - 1] === "string" && /^sudo\s+nano\s/.test(steps[i - 1])) w.editor = { host: s.host || Sim.frame(w).host, path: s.edit, user: "root" }; Sim.runStep(w, s); });
+    Sim.runStep(w, r.solution[r.solution.length - 1]); Sim.tick(w, 1);
+    const res = Sim.evaluate(w, r); const miss = Object.keys(res).filter(k => !res[k]);
+    assert.deepStrictEqual(miss, [], `${r.id}: the goal steps leave ${miss} unfinished`);
+  }
 });
