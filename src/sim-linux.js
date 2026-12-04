@@ -443,7 +443,7 @@ Object.assign(Sim.cmds, {
           warnStale(n);
           if (verb !== "start") Sim.systemd.stop(x.w, h, n);
           const r = Sim.systemd.start(x.w, h, n); if (r.err) { x.error(r.err); code = 1; }
-          else if (n === "ssh") { const note = Sim.sshd.shadowed(Sim.sshd.load(h).text); if (note) x.print(C.cyan(note)); }
+          else if (n === "ssh") { const note = Sim.sshd.shadowed(Sim.sshd.load(h).text, h); if (note) x.print(C.cyan(note)); }
         }
         return code;
       }
@@ -509,7 +509,7 @@ Object.assign(Sim.cmds, {
   }
 });
 Sim.reloaders = {
-  ssh: (w, h) => { const c = Sim.sshd.load(h); if (!c.ok) return { err: c.error }; h.sshdActive = c.value; return { ok: true, note: Sim.sshd.shadowed(c.text) }; }
+  ssh: (w, h) => { const c = Sim.sshd.load(h); if (!c.ok) return { err: c.error }; h.sshdActive = c.value; return { ok: true, note: Sim.sshd.shadowed(c.text, h) }; }
 };
 Sim.reloaders.sshd = Sim.reloaders.ssh;
 
@@ -625,9 +625,16 @@ Sim.sshd = {
     const r = Parse.sshd(text); r.text = text; return r;
   },
   // settings that appear more than once: sshd keeps the FIRST one, which surprises people who append to the file
-  shadowed(text) {
+  // which file (and line) holds the first value sshd reads for a setting
+  where(h, key, value) {
+    if (!h) return null; const re = new RegExp(`^\\s*${key}\\s+${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "im");
+    const files = [...FS.ls(h, "/etc/ssh/sshd_config.d").filter(n => n.endsWith(".conf")).sort().map(n => "/etc/ssh/sshd_config.d/" + n), "/etc/ssh/sshd_config"];
+    for (const f of files) { const t = FS.read(h, f); if (t && re.test(t)) { const line = t.split("\n").findIndex(l => re.test(l)) + 1; return `${f}${line ? " line " + line : ""}`; } }
+    return null;
+  },
+  shadowed(text, h) {
     const seen = {}, out = [];
-    for (const l of String(text || "").split("\n")) { const m = l.replace(/#.*$/, "").trim().match(/^(\S+)\s+(.*)$/); if (!m) continue; const k = m[1].toLowerCase(); if (!/^(permitrootlogin|passwordauthentication|pubkeyauthentication|port)$/.test(k)) continue; if (!(k in seen)) seen[k] = { first: m[2], name: m[1] }; else if (m[2].toLowerCase() !== seen[k].first.toLowerCase()) out.push(`${seen[k].name} ${m[2]} is ignored: sshd already read "${seen[k].name} ${seen[k].first}" earlier`); }
+    for (const l of String(text || "").split("\n")) { const m = l.replace(/#.*$/, "").trim().match(/^(\S+)\s+(.*)$/); if (!m) continue; const k = m[1].toLowerCase(); if (!/^(permitrootlogin|passwordauthentication|pubkeyauthentication|port)$/.test(k)) continue; if (!(k in seen)) seen[k] = { first: m[2], name: m[1] }; else if (m[2].toLowerCase() !== seen[k].first.toLowerCase()) out.push(`${seen[k].name} ${m[2]} is ignored: sshd already read "${seen[k].name} ${seen[k].first}" earlier${(w0 => w0 ? ` in ${w0}. Change it there (or delete that line)` : "")(Sim.sshd.where(h, seen[k].name, seen[k].first))}`); }
     return out.length ? `[academy] Heads-up: sshd uses the FIRST value it finds for each setting (including files in /etc/ssh/sshd_config.d/, which are read where the Include line is).\n  - ${[...new Set(out)].join("\n  - ")}\n  Check what sshd is really using: sshd -T | grep -i -E 'permitrootlogin|passwordauthentication'` : null;
   },
   defaults: { port: "22", permitrootlogin: "prohibit-password", passwordauthentication: "yes", pubkeyauthentication: "yes" },
