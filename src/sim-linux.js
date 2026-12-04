@@ -317,7 +317,7 @@ Object.assign(Sim.cmds, {
     x.edit(p); w_editorUser(x);
   }
 });
-const w_editorUser = x => { if (x.w.editor) x.w.editor.user = x.user; };
+const w_editorUser = x => { if (x.w.editor) { x.w.editor.user = x.user; x.w.editor.prog = x.cmdName; } };
 const takeN = a => { const i = a.indexOf("-n"); if (i >= 0) return Number(a[i + 1]); const d = a.find(s => /^-\d+$/.test(s)); return d ? Number(d.slice(1)) : 10; };
 Sim.applyMode = (m, mode) => {
   if (/^[0-7]{3,4}$/.test(mode)) return parseInt(mode, 8);

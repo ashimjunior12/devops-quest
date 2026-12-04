@@ -517,7 +517,7 @@ const Academy = {
     this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
   },
   // window title like GNOME Terminal: "user@host: cwd"
-  updateTitle() { const f = Sim.frame(this.w); if (!this.termTitle) return; const home = f.env.HOME || "/root"; const cwd = f.cwd === home ? "~" : f.cwd.startsWith(home + "/") ? "~" + f.cwd.slice(home.length) : f.cwd; this.termTitle.textContent = f.ctr ? `${f.user}@${f.ctr.slice(0, 12)}: ${cwd}` : f.k8s ? `${f.user}@${f.k8s.pod}: ${cwd}` : `${f.user}@${f.host}: ${cwd}`; },
+  updateTitle() { const f = Sim.frame(this.w); if (!this.termTitle) return; if (this.nanoClose && this.nanoTitle) { this.termTitle.textContent = this.nanoTitle; return; } const home = f.env.HOME || "/root"; const cwd = f.cwd === home ? "~" : f.cwd.startsWith(home + "/") ? "~" + f.cwd.slice(home.length) : f.cwd; this.termTitle.textContent = f.ctr ? `${f.user}@${f.ctr.slice(0, 12)}: ${cwd}` : f.k8s ? `${f.user}@${f.k8s.pod}: ${cwd}` : `${f.user}@${f.host}: ${cwd}`; },
   bell() { const t = this.out && this.out.closest(".ac-term"); if (!t) return; t.classList.remove("bell"); void t.offsetWidth; t.classList.add("bell"); },
   onKey(e) {
     const w = this.w, hist = w.sess.hist, inp = this.input, v = inp.value, at = inp.selectionStart ?? v.length;
@@ -587,45 +587,77 @@ const Academy = {
     const name = { yaml: "YAML", hcl: "HCL (Terraform)", dockerfile: "Dockerfile", caddy: "Caddyfile", nginx: "nginx config", sshd: "sshd_config", unit: "systemd unit" }[kind];
     return r.ok ? { ok: true, msg: `✓ Valid ${name}` } : { ok: false, msg: `✗ ${r.error}`, line: r.line };
   },
+  // nano / vim / crontab -e open inside the terminal window, like the real thing: the mission panel stays visible
   openEditor(ed, prefill) {
     if (ed.workspace && window.AcCode) { this.codeEd = AcCode.open(this, ed); return; }
     const w = this.w; w.editor = ed;
+    if (this.nanoClose) this.nanoClose(true);
     const host = ed.ctr ? Sim.ctrHost(w, ed.host || Sim.frame(w).host, ed.ctr) : ed.host ? w.hosts[ed.host] : Sim.frameHost(w, Sim.frame(w));
     const path = ed.path.startsWith("/") ? ed.path : Sim.resolvePath(Sim.frame(w), ed.path);
     const existing = host && FS.read(host, path);
-    const kind = this.kindOf(path);
-    const ta = h("textarea", { class: "ac-ed-ta mono", spellcheck: "false", autocapitalize: "off", "aria-label": `Editing ${path}` });
+    const kind = this.kindOf(path), prog = /^vi/.test(ed.prog || "") ? "vim" : "nano";
+    const ta = h("textarea", { class: "ac-nano-ta", spellcheck: "false", autocapitalize: "off", wrap: "off", "aria-label": `Editing ${path}` });
     ta.value = prefill != null ? prefill : existing || "";
-    const lint = h("div", { class: "ac-ed-lint", "aria-live": "polite" });
-    const gutter = h("div", { class: "ac-ed-gutter", "aria-hidden": "true" });
-    const status = h("span", { class: "ac-ed-status" });
-    const relint = () => { const r = this.lint(kind, ta.value, path); lint.className = "ac-ed-lint" + (r ? r.ok ? " ok" : " bad" : ""); lint.textContent = r ? r.msg : kind === "text" ? "" : ""; const n = ta.value.split("\n").length; gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); gutter.scrollTop = ta.scrollTop; };
-    ta.addEventListener("input", relint); ta.addEventListener("scroll", () => (gutter.scrollTop = ta.scrollTop));
-    ta.addEventListener("keydown", e => {
-      if (e.key === "Tab") { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText(kind === "caddy" || kind === "hcl" && false ? "\t" : "  ", s, ta.selectionEnd, "end"); relint(); }
-      else if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(false); }
-      else if (e.key === "Escape") { e.preventDefault(); close(); }
-    });
-    const save = andClose => {
+    let saved = existing ?? null; const orig = ta.value;
+    const gutter = h("div", { class: "ac-nano-gutter", "aria-hidden": "true" });
+    const modTag = h("span", { class: "ac-nano-mod" });
+    const msg = h("div", { class: "ac-nano-msg", "aria-live": "polite" });
+    const shortcut = (k, label, fn) => h("button", { type: "button", class: "ac-nano-key", onmousedown: e => e.preventDefault(), onclick: fn }, h("b", {}, k), " " + label);
+    const lintNow = () => { const r = this.lint(kind, ta.value, path); if (!r) { if (!msg.dataset.sticky) msg.textContent = ""; return; } if (msg.dataset.sticky) return; msg.textContent = r.ok ? `[ ${r.msg.replace(/^✓\s*/, "")} ]` : `[ ${r.msg.replace(/^✗\s*/, "")} ]`; msg.className = "ac-nano-msg" + (r.ok ? " ok" : " bad"); };
+    const flash = (t, bad) => { msg.textContent = `[ ${t} ]`; msg.className = "ac-nano-msg" + (bad ? " bad" : " ok"); msg.dataset.sticky = "1"; clearTimeout(this.nanoMsgT); this.nanoMsgT = setTimeout(() => { delete msg.dataset.sticky; lintNow(); }, 2200); };
+    const refresh = () => { const n = ta.value.split("\n").length; gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); gutter.scrollTop = ta.scrollTop; modTag.textContent = ta.value !== (saved ?? orig) || saved === null && ta.value ? "Modified" : ""; lintNow(); };
+    let asking = false;
+    const save = () => {
       w.editor = ed;
       const r = Sim.writeFileAs(w, ed.ctr ? null : ed.host, path, ta.value, { user: ed.user });
-      if (!r.ok) { status.textContent = r.err; status.className = "ac-ed-status bad"; Sfx.play("bad"); return; }
-      status.textContent = `Saved ${new Date().toLocaleTimeString()}`; status.className = "ac-ed-status ok"; Sfx.play("pop");
-      this.print([`\x1b[2m[editor] saved ${path}\x1b[0m`]);
-      if (w.say && w.say.length) { this.print(w.say.splice(0)); }
-      if (andClose) close(); else this.after();
+      if (!r.ok) { flash(r.err.replace(/^"[^"]*" /, ""), true); Sfx.play("bad"); return false; }
+      saved = ta.value; const lines = ta.value.split("\n").length; flash(`Wrote ${lines} line${lines === 1 ? "" : "s"}`); Sfx.play("pop");
+      this.print([`\x1b[2m[${prog}] saved ${path}\x1b[0m`]); if (w.say && w.say.length) this.print(w.say.splice(0));
+      refresh(); this.evaluate(); this.save(); return true;
     };
-    const close = () => { w.editor = null; closeOverlay(); this.after(); };
-    const box = h("div", { class: "card modal ac-editor ac-ui", role: "dialog", "aria-label": "Editor" },
-      h("div", { class: "ac-ed-head" }, h("span", { class: "mono ac-ed-path" }, `${host && host.kind === "ctr" ? host.cname : host ? host.name : "?"}:${path}`), h("span", { class: "ac-ed-user" }, existing == null ? "new file" : "", ed.user === "root" ? " · as root" : "")),
-      h("div", { class: "ac-ed-body" }, gutter, ta),
-      lint,
-      h("div", { class: "ac-ed-foot" }, status, h("span", { class: "ac-ed-keys" }, "Ctrl+S save · Esc close"),
-        h("button", { class: "ac-btn small", type: "button", onclick: close }, "Close"),
-        h("button", { class: "ac-btn small primary", type: "button", onclick: () => save(true) }, "Save & close")));
-    openOverlay(box, () => {});
-    relint();
-    setTimeout(() => ta.focus(), 30);
+    const exit = force => {
+      if (!force && ta.value !== (saved ?? orig) && !(saved === null && !ta.value)) {
+        if (asking) return; asking = true;
+        msg.dataset.sticky = "1"; msg.className = "ac-nano-msg ask"; msg.innerHTML = "";
+        msg.append("Save modified buffer? ", h("button", { type: "button", class: "ac-nano-yn", onclick: () => { asking = false; delete msg.dataset.sticky; if (save()) close(); } }, "Y Yes"), h("button", { type: "button", class: "ac-nano-yn", onclick: () => { asking = false; delete msg.dataset.sticky; close(); } }, "N No"), h("button", { type: "button", class: "ac-nano-yn", onclick: () => { asking = false; delete msg.dataset.sticky; lintNow(); ta.focus(); } }, "^C Cancel"));
+        return;
+      }
+      close();
+    };
+    let clip = "";
+    const cutLine = () => { const v = ta.value, s = ta.selectionStart; const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", s); le = le < 0 ? v.length : le + 1; clip = v.slice(ls, le); ta.setSelectionRange(ls, le); document.execCommand("insertText", false, ""); refresh(); };
+    const pasteLine = () => { if (clip) { document.execCommand("insertText", false, clip); refresh(); } };
+    const find = () => { msg.dataset.sticky = "1"; msg.className = "ac-nano-msg ask"; msg.innerHTML = ""; const inp = h("input", { class: "ac-nano-find", placeholder: "Search", spellcheck: "false" }); msg.append("Search: ", inp); inp.focus(); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const at = ta.value.indexOf(inp.value, ta.selectionEnd); const pos = at >= 0 ? at : ta.value.indexOf(inp.value); delete msg.dataset.sticky; if (pos >= 0 && inp.value) { ta.focus(); ta.setSelectionRange(pos, pos + inp.value.length); const line = ta.value.slice(0, pos).split("\n").length; ta.scrollTop = Math.max(0, (line - 4) * 20); refresh(); } else { flash(`"${inp.value}" not found`, true); ta.focus(); } } else if (e.key === "Escape" || (e.ctrlKey && e.key === "c")) { e.preventDefault(); delete msg.dataset.sticky; lintNow(); ta.focus(); } }); };
+    ta.addEventListener("input", refresh); ta.addEventListener("scroll", () => (gutter.scrollTop = ta.scrollTop));
+    ta.addEventListener("keydown", e => {
+      const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
+      if (e.key === "Tab") { e.preventDefault(); ta.setRangeText(kind === "caddy" ? "\t" : "  ", ta.selectionStart, ta.selectionEnd, "end"); refresh(); }
+      else if (c && (k === "s" || k === "o")) { e.preventDefault(); save(); }
+      else if (c && k === "x") { e.preventDefault(); exit(false); }
+      else if (c && k === "k") { e.preventDefault(); cutLine(); }
+      else if (c && k === "u") { e.preventDefault(); pasteLine(); }
+      else if (c && k === "w") { e.preventDefault(); find(); }
+      else if (e.key === "Enter" && !c) { e.preventDefault(); const v = ta.value, s = ta.selectionStart; const line = v.slice(v.lastIndexOf("\n", s - 1) + 1, s); let ind = line.match(/^\s*/)[0]; if (/[:{]\s*$/.test(line) && kind !== "text") ind += "  "; document.execCommand("insertText", false, "\n" + ind); refresh(); }
+      else if (e.key === "Escape" && asking) { e.preventDefault(); asking = false; delete msg.dataset.sticky; lintNow(); }
+    });
+    const hostLabel = host && host.kind === "ctr" ? host.cname : host ? host.name : "?";
+    const box = h("div", { class: "ac-nano", role: "region", "aria-label": `${prog} editor` },
+      h("div", { class: "ac-nano-top" }, h("span", {}, prog === "vim" ? "VIM (simplified)" : "GNU nano 7.2"), h("span", { class: "ac-nano-file" }, (existing == null ? "New Buffer: " : "") + path + (ed.user === "root" ? "  (root)" : "")), modTag),
+      h("div", { class: "ac-nano-body" }, gutter, ta),
+      msg,
+      h("div", { class: "ac-nano-keys" }, shortcut("^S", "Save", () => save()), shortcut("^X", "Exit", () => exit(false)), shortcut("^K", "Cut line", cutLine), shortcut("^U", "Paste", pasteLine), shortcut("^W", "Where Is", find), h("span", { class: "ac-nano-hint" }, `${hostLabel}:${path}`)));
+    // take over the terminal window (like a full-screen program in a real terminal)
+    const term = this.termEl;
+    const close = (silent) => {
+      this.nanoClose = null; this.nanoTitle = null; w.editor = null; box.remove();
+      if (term) { term.classList.remove("editing"); this.updateTitle(); }
+      if (!silent) { this.after(); this.input.focus({ preventScroll: true }); this.scrollTerm(true); }
+    };
+    this.nanoClose = close;
+    if (term) { term.classList.add("editing"); term.insertBefore(box, this.out); this.nanoTitle = `${prog} ${Sim.basename(path)} — ${hostLabel}`; this.updateTitle(); }
+    else openOverlay(box, () => {});
+    refresh();
+    setTimeout(() => { ta.focus({ preventScroll: true }); ta.setSelectionRange(0, 0); }, 30);
   },
 
   /* ---------- live views ---------- */

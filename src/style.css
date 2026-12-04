@@ -1993,3 +1993,32 @@ body.ac-noscroll .build-stamp{display:none}
 .ac-copysel:hover{background:#3a3f49}
 .ac-copysel.ok{background:#1f6f3f;border-color:#2e8b57}
 .ac-copysel[hidden]{display:none}
+
+/* ---------- nano / vim inside the terminal window ---------- */
+.ac-term.editing .ac-out,.ac-term.editing .ac-grip{display:none}
+.ac-nano{display:flex;flex-direction:column;height:min(54vh,560px);background:#16181d;color:#d3d7de;font:14px/20px "Ubuntu Mono","JetBrains Mono","DejaVu Sans Mono",Menlo,Consolas,monospace}
+.ac-term.max .ac-nano{height:auto;flex:1}
+.ac-nano-top{display:flex;gap:16px;align-items:center;background:#d3d7de;color:#16181d;padding:1px 10px;white-space:nowrap}
+.ac-nano-file{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.ac-nano-mod{min-width:64px;text-align:right}
+.ac-nano-body{flex:1;display:flex;min-height:0}
+.ac-nano-gutter{flex:none;width:46px;padding:6px 8px 6px 0;text-align:right;color:#5c6370;white-space:pre;overflow:hidden;user-select:none}
+.ac-nano-ta{flex:1;resize:none;border:0;outline:0;background:transparent;color:#e6e8ec;caret-color:#fff;font:inherit;padding:6px 10px;white-space:pre;overflow:auto;tab-size:4}
+.ac-nano-ta::selection{background:#3b5b94}
+.ac-nano-msg{min-height:22px;text-align:center;padding:1px 10px;color:#a9aeb8}
+.ac-nano-msg.ok{color:#8ae234}
+.ac-nano-msg.bad{color:#16181d;background:#f8e45c}
+.ac-nano-msg.ask{color:#16181d;background:#d3d7de;text-align:left}
+.ac-nano-yn{margin-left:10px;background:none;border:0;color:#16181d;font:inherit;cursor:pointer;text-decoration:underline}
+.ac-nano-find{background:#fff;border:0;outline:0;font:inherit;width:50%;padding:0 4px}
+.ac-nano-keys{display:flex;flex-wrap:wrap;gap:2px 14px;padding:3px 10px 5px;border-top:1px solid #23262d}
+.ac-nano-key{background:none;border:0;color:#d3d7de;font:inherit;padding:0;cursor:pointer}
+.ac-nano-key b{background:#d3d7de;color:#16181d;padding:0 3px;font-weight:400}
+.ac-nano-key:hover{color:#fff}
+.ac-nano-hint{margin-left:auto;color:#5c6370;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* code editor docked next to the mission panel */
+.ac-main.coding>.ac-term,.ac-main.coding>.ac-views{display:none}
+.ac-code.docked{position:relative;inset:auto;z-index:auto;height:calc(100vh - 140px);min-height:540px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 12px 32px -12px rgba(15,18,30,.55)}
+.ac-code.docked.full{position:fixed;inset:0;z-index:300;height:auto;min-height:0;border-radius:0}
+.ac-code.docked .cx-side{width:200px}
