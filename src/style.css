@@ -1833,3 +1833,55 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 .ac-sec.ac-note-watch .ac-note-k{color:#b91c1c}
 .ac-sec.ac-note-watch ul{margin:0;padding-left:20px}
 @media (max-width:900px){.ac-read{grid-template-columns:1fr;gap:16px}.ac-toc{position:static}.ac-toc ol{display:none}.ac-toc-cta{display:none}}
+
+/* ---------- Academy home tabs, skill map, troubleshooting guide, lesson extras ---------- */
+.ac-home-tabs{display:flex;gap:6px;margin:16px 0 0;flex-wrap:wrap}
+.ac-home-tab{background:#fff;border:1px solid var(--a-line);border-radius:99px;padding:8px 16px;font:700 .9rem var(--a-sans);color:var(--a-soft);cursor:pointer}
+.ac-home-tab:hover{color:var(--a-ink);border-color:var(--a-line-2)}
+.ac-home-tab.on{background:var(--a-ink);border-color:var(--a-ink);color:#fff}
+.ac-map{margin-top:16px;display:grid;gap:16px}
+.ac-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:20px 22px}
+.ac-level-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ac-level-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--a-accent-2);color:var(--a-accent);font-weight:800;font-size:.85rem}
+.ac-level.full .ac-level-n{background:var(--a-ok);color:#fff}
+.ac-level-pct{margin-left:auto;font-weight:800;color:var(--a-soft)}
+.ac-level p{margin:8px 0 0;font-size:.86rem;color:var(--a-soft)}
+.ac-skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.ac-skill{padding:16px 18px}
+.ac-skill.full{border-color:#bbf7d0}
+.ac-skill-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.ac-skill-h>div{flex:1}
+.ac-skill-h h3{margin:0;font-size:1.02rem}
+.ac-skill-h p{margin:2px 0 0;font-size:.85rem;color:var(--a-soft)}
+.ac-skill-i{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--a-subtle);border:1px solid var(--a-line);font-weight:800;color:var(--a-soft)}
+.ac-skill-chips,.ac-guide-ms{display:flex;flex-wrap:wrap;gap:6px}
+.ac-chip{background:#fff;border:1px solid var(--a-line);border-radius:99px;padding:5px 11px;font:600 .82rem var(--a-sans);color:var(--a-ink);cursor:pointer;text-align:left}
+.ac-chip:hover{border-color:var(--a-accent);color:var(--a-accent)}
+.ac-chip.done{background:var(--a-ok-bg);border-color:#bbf7d0;color:#166534}
+.ac-guide{margin-top:16px;display:grid;gap:12px}
+.ac-guide-head{padding:20px 22px}
+.ac-guide-head h2{margin:0 0 4px;font-size:1.2rem}
+.ac-guide-q{width:100%;margin-top:12px;font-size:1rem;padding:12px 14px}
+.ac-guide-list{display:grid;gap:10px}
+.ac-guide-item{padding:0}
+.ac-guide-item summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;list-style:none;font-weight:700}
+.ac-guide-item summary::-webkit-details-marker{display:none}
+.ac-guide-item summary::before{content:"▸";color:var(--a-faint);margin-right:2px;transition:transform .15s}
+.ac-guide-item[open] summary::before{transform:rotate(90deg)}
+.ac-guide-s{flex:1}
+.ac-guide-n{font-size:.78rem;color:var(--a-faint);font-weight:700}
+.ac-guide-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:0 18px 18px}
+.ac-guide-steps,.ac-checklist{margin:0;padding-left:20px;line-height:1.6}
+.ac-guide-steps li,.ac-checklist li{margin:4px 0}
+.ac-guide-cmds{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.ac-cmdchip{background:#f6f8fc;border:1px solid var(--a-line);border-radius:8px;padding:6px 10px;cursor:pointer;text-align:left;max-width:100%}
+.ac-cmdchip code{background:none;border:0;padding:0;font-size:.84rem;color:#1f2a44;word-break:break-word}
+.ac-cmdchip:hover{border-color:var(--a-accent)}
+.ac-cmdchip.ok{border-color:var(--a-ok);background:var(--a-ok-bg)}
+.ac-qa{border:1px solid var(--a-line);border-radius:10px;margin:0 0 10px;background:#fff}
+.ac-qa summary{cursor:pointer;padding:12px 14px;font-weight:650;list-style:none;display:flex;gap:10px}
+.ac-qa summary::-webkit-details-marker{display:none}
+.ac-qa summary::before{content:"Q";flex:none;width:22px;height:22px;border-radius:6px;background:var(--a-accent-2);color:var(--a-accent);font-size:.75rem;font-weight:800;display:grid;place-items:center;margin-top:2px}
+.ac-qa p{margin:0;padding:0 14px 14px 46px;color:var(--a-soft)}
+.ac-qa[open]{border-color:hsl(var(--hue,240) 60% 85%)}
+@media (max-width:760px){.ac-guide-body{grid-template-columns:1fr}.ac-skills{grid-template-columns:1fr}}

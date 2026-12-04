@@ -111,3 +111,8 @@ test("every mission has plain-English notes", () => {
     assert.ok(n.tldr && n.points.length >= 3 && n.words.length >= 2, `notes for ${m.id} are complete`);
   }
 });
+
+test("every mission has a troubleshooting checklist and interview questions; the guide links real missions", () => {
+  for (const m of Sim.missions) { const d = Sim.deep[m.id]; assert.ok(d && d.check.length >= 3 && d.qa.length >= 2, `deep content for ${m.id}`); }
+  for (const e of Sim.playbook) for (const id of e.m) assert.ok(Sim.mission(id), `guide links ${id}`);
+});

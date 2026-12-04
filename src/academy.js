@@ -96,7 +96,53 @@ const Academy = {
             h("span", { class: "ac-mrow-t" }, m.title, next === m ? h("span", { class: "ac-upnext" }, "Up next") : started ? h("span", { class: "ac-upnext started" }, "In progress") : null),
             h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
-    return h("div", { class: "ac-page" }, head, stages);
+    const tab = this.homeTab || "missions";
+    const tabs = h("div", { class: "ac-home-tabs", role: "tablist" }, [["missions", "🗂 Missions"], ["map", "🧭 Skill map"], ["guide", "🩺 Troubleshooting guide"]].map(([id, label]) => h("button", { type: "button", role: "tab", class: "ac-home-tab" + (tab === id ? " on" : ""), "aria-selected": String(tab === id), onclick: () => { this.homeTab = id; this.render(); } }, label)));
+    return h("div", { class: "ac-page" }, head, tabs, tab === "map" ? this.skillMap() : tab === "guide" ? this.guide() : stages);
+  },
+  // the path from first command to job-ready, grouped into skill areas
+  skillMap() {
+    const G = [
+      { t: "Linux & scripting", d: "The shell, text tools, permissions, processes, Bash and Git.", st: [0], lv: 1 },
+      { t: "Running servers", d: "SSH and hardening, systemd, cron, logs, performance.", st: [1], lv: 1 },
+      { t: "Networking", d: "Ports, DNS, proxies, HTTPS, load balancers, subnets.", st: [2], lv: 1 },
+      { t: "Containers", d: "Images, Compose, container networking, backups.", st: [3], lv: 1 },
+      { t: "CI/CD and self-hosting", d: "Pipelines, gates, environments, rollbacks, deploying to a server.", st: [4, 5], lv: 2 },
+      { t: "Infrastructure as Code & cloud", d: "Terraform, Ansible, cloud load balancers, IAM, VPCs, OIDC.", st: [6, 7, 10], lv: 2 },
+      { t: "Kubernetes", d: "Workloads, probes, resources, Services, autoscaling, storage, RBAC, Helm, GitOps.", st: [8], lv: 2 },
+      { t: "Observability", d: "Metrics, logs, alerts and SLOs.", st: [9], lv: 2 },
+      { t: "Incidents & ownership", d: "Game days, postmortems and the launch capstone.", st: [11], lv: 3 }
+    ];
+    const LV = { 1: ["Foundations", "Junior-ready: you can run and debug a Linux server, its network and containers."], 2: ["DevOps toolkit", "Mid-level: you automate delivery, infrastructure and clusters, and can see what they're doing."], 3: ["Senior habits", "You handle incidents calmly, learn from them, and can launch a service end to end."] };
+    const done = m => !!this.prog.done[m.id];
+    const ms = g => Sim.missions.filter(m => g.st.includes(m.stage));
+    const pct = lv => { const all = G.filter(g => g.lv === lv).flatMap(ms); return all.length ? Math.round(all.filter(done).length / all.length * 100) : 0; };
+    const meter = h("section", { class: "ac-card ac-levels" }, [1, 2, 3].map(lv => h("div", { class: "ac-level" + (pct(lv) === 100 ? " full" : "") },
+      h("div", { class: "ac-level-h" }, h("span", { class: "ac-level-n" }, String(lv)), h("b", {}, LV[lv][0]), h("span", { class: "ac-level-pct" }, pct(lv) + "%")),
+      h("div", { class: "ac-bar" }, h("i", { style: `width:${pct(lv)}%` })), h("p", {}, LV[lv][1]))));
+    const groups = G.map((g, i) => { const list = ms(g); const d = list.filter(done).length;
+      return h("section", { class: "ac-card ac-skill" + (d === list.length ? " full" : "") },
+        h("div", { class: "ac-skill-h" }, h("span", { class: "ac-skill-i" }, String(i + 1)), h("div", {}, h("h3", {}, g.t), h("p", {}, g.d)), h("span", { class: "ac-stage-c" + (d === list.length ? " done" : "") }, `${d}/${list.length}`)),
+        h("div", { class: "ac-skill-chips" }, list.map(m => h("button", { type: "button", class: "ac-chip" + (done(m) ? " done" : ""), onclick: () => this.open(m.id), title: m.title }, done(m) ? "✓ " : "", m.icon || "", " ", m.title)))); });
+    return h("div", { class: "ac-map" }, meter, h("div", { class: "ac-skills" }, groups));
+  },
+  // symptom → checks → commands → missions that practise it
+  guide() {
+    const list = h("div", { class: "ac-guide-list" });
+    const draw = q => {
+      list.innerHTML = ""; const qq = q.trim().toLowerCase();
+      const items = Sim.playbook.filter(e => !qq || (e.s + " " + e.tags + " " + e.steps.join(" ")).toLowerCase().includes(qq));
+      if (!items.length) { list.append(h("p", { class: "ac-muted" }, "Nothing matches. Try a word like 502, disk, dns, pod or ssh.")); return; }
+      items.forEach(e => list.append(h("details", { class: "ac-card ac-guide-item", open: !!qq && items.length <= 3 },
+        h("summary", {}, h("span", { class: "ac-guide-s" }, e.s), h("span", { class: "ac-guide-n" }, `${e.steps.length} checks`)),
+        h("div", { class: "ac-guide-body" },
+          h("div", {}, h("div", { class: "ac-note-k" }, "Check, in this order"), h("ol", { class: "ac-guide-steps" }, e.steps.map(t => h("li", { html: this.md(t) })))),
+          h("div", {}, h("div", { class: "ac-note-k" }, "Commands"), h("div", { class: "ac-guide-cmds" }, e.cmds.map(c => h("button", { type: "button", class: "ac-cmdchip", title: "Copy", onclick: ev => { const b = ev.currentTarget; if (navigator.clipboard) navigator.clipboard.writeText(c).then(() => { b.classList.add("ok"); setTimeout(() => b.classList.remove("ok"), 900); }).catch(() => {}); } }, h("code", {}, c)))),
+            h("div", { class: "ac-note-k", style: "margin-top:12px" }, "Practise it"), h("div", { class: "ac-guide-ms" }, e.m.map(id => Sim.mission(id)).filter(Boolean).map(m => h("button", { type: "button", class: "ac-chip" + (this.prog.done[m.id] ? " done" : ""), onclick: () => this.open(m.id) }, (m.icon || "") + " " + m.title))))))));
+    };
+    const input = h("input", { class: "ac-input ac-guide-q", type: "search", placeholder: "What's going wrong? e.g. 502, disk full, pod pending, ssh", "aria-label": "Search the troubleshooting guide", oninput: e => draw(e.target.value) });
+    draw("");
+    return h("div", { class: "ac-guide" }, h("section", { class: "ac-card ac-guide-head" }, h("h2", {}, "Something's broken. Where do I start?"), h("p", { class: "ac-muted" }, "Pick the symptom you see. Each one lists what to check in order, the commands, and the missions where you practise it."), input), list);
   },
   open(id) {
     this.cur = id; this.solPtr = 0;
@@ -193,10 +239,13 @@ const Academy = {
     if (this.tab === "notes" && N) { this.renderNotes(body, m); this.renderNow(); this.renderTasks(false); return; }
     if (this.tab === "learn" && L) {
       const secs = L.sections.map(([t, text], k) => ({ id: `ac-sec-${k}`, label: t, el: h("section", { class: "ac-sec", id: `ac-sec-${k}` }, h("div", { class: "ac-sec-h" }, h("span", { class: "ac-sec-n" }, String(k + 1)), h("h2", {}, t)), h("div", { class: "ac-prose", html: this.prose(text) })) }));
+      const D = Sim.deep && Sim.deep[m.id]; const extra = [];
+      if (D && D.check) extra.push({ id: "ac-sec-check", label: "When it breaks: a checklist", el: h("section", { class: "ac-sec", id: "ac-sec-check" }, h("div", { class: "ac-sec-h" }, h("span", { class: "ac-sec-n" }, "✓"), h("h2", {}, "When it breaks: a checklist")), h("p", { class: "ac-read-meta", style: "margin:0 0 10px" }, "When this breaks in real life, check in this order:"), h("ol", { class: "ac-checklist" }, D.check.map(t => h("li", { html: this.md(t) })))) });
+      if (D && D.qa) extra.push({ id: "ac-sec-qa", label: "Interview questions", el: h("section", { class: "ac-sec", id: "ac-sec-qa" }, h("div", { class: "ac-sec-h" }, h("span", { class: "ac-sec-n" }, "?"), h("h2", {}, "Interview questions")), h("p", { class: "ac-read-meta", style: "margin:0 0 10px" }, "Answer out loud first, then click to compare."), ...D.qa.map(([q, a]) => h("details", { class: "ac-qa" }, h("summary", { html: this.md(q) }), h("p", { html: this.md(a) })))) });
       const cmds = { id: "ac-sec-cmds", label: "Commands you'll use", el: h("section", { class: "ac-sec", id: "ac-sec-cmds" }, h("div", { class: "ac-sec-h" }, h("span", { class: "ac-sec-n" }, "⌘"), h("h2", {}, "Commands you'll use")), this.cmdTable(L.cmds)) };
       const intro = h("div", { class: "ac-read-intro" }, h("p", { class: "ac-read-goal" }, h("span", {}, "By the end you'll be able to"), L.goal), h("p", { class: "ac-read-meta" }, `⏱ ${L.min} min read · ${L.sections.length} sections · then practise in the terminal`));
       const end = h("section", { class: "ac-read-end" }, h("div", {}, h("b", {}, "Ready to try it?"), h("span", {}, " Everything you just read, in a real-feeling terminal.")), h("div", { class: "ac-read-end-btns" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising →"), N ? h("button", { class: "ac-btn", type: "button", onclick: () => this.setTab("notes") }, "📒 Revise with notes") : null));
-      this.readingLayout(body, [...secs, cmds], intro, end, h("button", { class: "ac-btn primary small ac-toc-cta", type: "button", onclick: () => this.setTab("practice") }, "Start practising →"));
+      this.readingLayout(body, [...secs, cmds, ...extra], intro, end, h("button", { class: "ac-btn primary small ac-toc-cta", type: "button", onclick: () => this.setTab("practice") }, "Start practising →"));
       this.renderNow(); this.renderTasks(false); return;
     }
     if (done && !this.finishedNow(m)) body.append(h("p", { class: "ac-replay" }, "Practising again. You've completed this mission before, so no extra XP this time."));
