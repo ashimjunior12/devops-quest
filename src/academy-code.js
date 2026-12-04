@@ -174,11 +174,14 @@ window.AcCode = (() => {
     const editorArea = h("div", { class: "cx-editor" }, gutter, view, empty);
     const probList = h("div", { class: "cx-probs" }); const probHead = h("div", { class: "cx-panel-h" }, "Problems");
     const st = { pos: h("span", {}), lang: h("span", {}), saved: h("span", {}), host: h("span", {}, `${hostName}:${ed.dir}`), path: h("span", { class: "cx-st-ctx" }) };
-    const title = h("div", { class: "cx-titlebar" }, h("span", { class: "cx-dots" }, "Code"), h("span", { class: "cx-title" }, `${Sim.basename(ed.dir) || "/"} — ${hostName}`), h("span", { class: "cx-title-btns" }, h("button", { type: "button", class: "cx-tbtn", title: "Save (Ctrl+S)", onclick: () => save() }, "Save"), h("button", { type: "button", class: "cx-tbtn cx-close", title: "Close the editor", onclick: () => close() }, "Close")));
+    const title = h("div", { class: "cx-titlebar" }, h("span", { class: "cx-dots" }, "Code"), h("span", { class: "cx-title" }, `${Sim.basename(ed.dir) || "/"} — ${hostName}`), h("span", { class: "cx-title-btns" }, h("button", { type: "button", class: "cx-tbtn", title: "Save (Ctrl+S)", onclick: () => save() }, "Save"), h("button", { type: "button", class: "cx-tbtn cx-maxbtn", title: "Full screen / back to the page", onclick: () => toggleFull() }, "Maximise"), h("button", { type: "button", class: "cx-tbtn cx-close", title: "Close the editor", onclick: () => close() }, "Close")));
     const side = h("aside", { class: "cx-side" }, h("div", { class: "cx-side-h" }, h("span", {}, "Explorer"), h("span", {}, h("button", { type: "button", class: "cx-ibtn", title: "New file", onclick: () => newEntry(false) }, "+ File"), h("button", { type: "button", class: "cx-ibtn", title: "New folder", onclick: () => newEntry(true) }, "+ Folder"))), h("div", { class: "cx-folder" }, (Sim.basename(ed.dir) || "/").toUpperCase()), tree);
     const main = h("section", { class: "cx-main" }, tabs, crumbs, editorArea, h("div", { class: "cx-panel" }, probHead, probList));
     root.append(title, h("div", { class: "cx-body" }, side, main), h("div", { class: "cx-status" }, st.host, st.path, h("span", { class: "cx-sp" }), st.pos, h("span", {}, "Spaces: 2"), h("span", {}, "UTF-8"), st.lang, st.saved));
-    document.body.append(root); document.body.classList.add("ac-noscroll");
+    // docked in the right-hand column (the mission panel stays visible); Maximise makes it full screen
+    const mainCol = ac.playEl && ac.playEl.querySelector(".ac-main");
+    if (mainCol) { root.classList.add("docked"); mainCol.classList.add("coding"); mainCol.append(root); } else { root.classList.add("full"); document.body.append(root); document.body.classList.add("ac-noscroll"); }
+    const toggleFull = () => { const full = root.classList.toggle("full"); document.body.classList.toggle("ac-noscroll", full); const b = root.querySelector(".cx-maxbtn"); if (b) b.textContent = full ? "Restore" : "Maximise"; ta.focus(); };
     const charW = (() => { const s = h("span", { class: "cx-measure" }, "MMMMMMMMMM"); view.append(s); const wv = s.getBoundingClientRect().width / 10 || 8.1; s.remove(); return wv; })();
 
     // explorer
@@ -341,7 +344,7 @@ window.AcCode = (() => {
       inp.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, items.length - 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); } else if (e.key === "Enter") { e.preventDefault(); if (items[sel]) pick(items[sel]); } else if (e.key === "Escape") { e.preventDefault(); box.remove(); ta.focus(); } });
       inp.addEventListener("blur", () => setTimeout(() => box.remove(), 150));
     };
-    const close = () => { const f0 = cur(); if (f0) f0.text = ta.value; const dirty = S.files.filter(f => f.text !== f.saved); if (dirty.length && !S.closeAll) { S.closeAll = true; status(`${dirty.length} file${dirty.length > 1 ? "s have" : " has"} unsaved changes. Save, or click Close again to discard.`, true); return; } root.remove(); document.body.classList.remove("ac-noscroll"); w.editor = null; ac.after(); ac.input && ac.input.focus({ preventScroll: true }); };
+    const close = () => { const f0 = cur(); if (f0) f0.text = ta.value; const dirty = S.files.filter(f => f.text !== f.saved); if (dirty.length && !S.closeAll) { S.closeAll = true; status(`${dirty.length} file${dirty.length > 1 ? "s have" : " has"} unsaved changes. Save, or click Close again to discard.`, true); return; } root.remove(); document.body.classList.remove("ac-noscroll"); if (mainCol) mainCol.classList.remove("coding"); w.editor = null; ac.after(); ac.input && ac.input.focus({ preventScroll: true }); };
     root.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && e.target !== ta) { e.preventDefault(); quickOpen(); } });
 
     drawTree();
