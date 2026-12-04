@@ -95,6 +95,17 @@ test("parsers report errors the way the real tools do", () => {
   assert.match(Sim.parse.dockerfile("FORM node:22\n").error, /unknown instruction: FORM/);
 });
 
+test("sshd: 'sshd' is an alias of the ssh service, and ignored duplicate settings are explained", () => {
+  const w = Sim.newWorld(2); Sim.startMission(w, "s1-harden"); Sim.exec(w, "ssh root@web1");
+  const out = c => Sim.strip(Sim.exec(w, c).out.join("\n"));
+  Sim.exec(w, 'echo "PermitRootLogin no" >> /etc/ssh/sshd_config');
+  const r = out("systemctl reload sshd");
+  assert.doesNotMatch(r, /not found/);
+  assert.match(r, /FIRST value/);
+  assert.match(r, /PermitRootLogin no is ignored/);
+  assert.match(out("systemctl status sshd"), /ssh\.service/);
+});
+
 test("network errors look real", () => {
   const w = Sim.newWorld(3);
   const out = c => Sim.strip(Sim.exec(w, c).out.join("\n"));
@@ -102,4 +113,21 @@ test("network errors look real", () => {
   assert.match(out("curl localhost:3000"), /Couldn't connect to server/);
   Sim.startMission(w, "s1-keys");
   assert.match(out("curl -m 2 http://203.0.113.10:8080"), /Couldn't connect|Timeout/);
+});
+
+test("every mission has plain-English notes", () => {
+  for (const m of Sim.missions) {
+    const n = Sim.notes[m.id];
+    assert.ok(n, `notes for ${m.id}`);
+    assert.ok(n.tldr && n.points.length >= 3 && n.words.length >= 2, `notes for ${m.id} are complete`);
+  }
+});
+
+test("every mission has a troubleshooting checklist and interview questions; the guide links real missions", () => {
+  for (const m of Sim.missions) { const d = Sim.deep[m.id]; assert.ok(d && d.check.length >= 3 && d.qa.length >= 2, `deep content for ${m.id}`); }
+  for (const e of Sim.playbook) for (const id of e.m) assert.ok(Sim.mission(id), `guide links ${id}`);
+});
+
+test("every mission has a real-world example", () => {
+  for (const m of Sim.missions) assert.ok(Sim.examples[m.id] && Sim.examples[m.id].t && Sim.examples[m.id].x.length > 80, `example for ${m.id}`);
 });

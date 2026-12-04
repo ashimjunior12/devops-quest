@@ -148,7 +148,9 @@ Net.request = (w, from, url, o = {}) => {
   V.push(`< HTTP/1.1 ${r.status} ${STATUS[r.status] || ""}`, ...Object.entries(r.headers || {}).map(([k, v]) => `< ${k}: ${v}`), "<");
   if (!o.inner) Sim.fx(w, { type: "packet", path: hops, ok: r.status < 500, label: String(r.status) });
   Sim.obs && Sim.obs.http && !o.inner && Sim.obs.http(w, req, r);
-  return { ok: true, code: 0, status: r.status, headers: r.headers, body: r.body, hops, verbose: V, ip, tls: req.tls };
+  if (!o.inner && o.maxTime && r.ms && r.ms > o.maxTime * 1000) { Sim.tick(w, Math.max(1, Math.round(o.maxTime / 2))); return { code: 28, err: `curl: (28) Operation timed out after ${Math.round(o.maxTime * 1000) + 1} milliseconds with 0 bytes received`, hops, verbose: V }; }
+  if (!o.inner && r.ms && r.ms > 2000) Sim.tick(w, Math.round(r.ms / 2000));
+  return { ok: true, code: 0, status: r.status, headers: r.headers, body: r.body, hops, verbose: V, ip, tls: req.tls, ms: r.ms };
 };
 // What answers on this listener?
 Net.handlers = {
@@ -266,6 +268,8 @@ Sim.nginx = {
         const pp = l.ds.find(d => d.name === "proxy_pass");
         if (pp) { const pu = Net.parseUrl(pp.args[0]); if (!pu || !/^https?:\/\//.test(pp.args[0])) return { ok: false, error: `nginx: [emerg] invalid URL prefix in ${pp.file}:${pp.line}` }; if (!model.upstreams[pu.host] && !/^\d+\.\d+\.\d+\.\d+$/.test(pu.host) && pu.host !== "localhost" && Net.resolve(w, h, pu.host).err) return { ok: false, error: `nginx: [emerg] host not found in upstream "${pu.host}${/:\d+/.test(pp.args[0]) ? ":" + pu.port : ""}" in ${pp.file}:${pp.line}` }; l.proxy = pp.args[0]; }
         const r = l.ds.find(d => d.name === "return"); if (r) l.ret = r.args;
+        const prt = l.ds.find(d => d.name === "proxy_read_timeout") || b.find(d => d.name === "proxy_read_timeout") || items.find(d => d.name === "proxy_read_timeout");
+        l.readTimeout = 60; if (prt) { const m = String(prt.args[0] || "").match(/^(\d+)(ms|s|m|h)?$/); if (!m) return { ok: false, error: `nginx: [emerg] "proxy_read_timeout" directive invalid value in ${prt.file}:${prt.line}` }; l.readTimeout = Number(m[1]) * ({ ms: 0.001, s: 1, m: 60, h: 3600 }[m[2] || "s"]); }
         const root = l.ds.find(d => d.name === "root"); if (root) l.root = root.args[0];
         if (l.ds.some(d => d.name === "stub_status")) l.stub = true;
       }
@@ -314,7 +318,8 @@ Net.handlers.nginx = (w, h, p, req) => {
     ng.total = (ng.total || 0) + 1;
     const pu = Net.parseUrl(loc.proxy), up = ng.upstreams[pu.host];
     const rest = req.path; // proxy_pass without URI: pass the path through
-    if (!up) { const r = Net.forward(w, h, `http://${pu.host}:${pu.port}${rest}`, req, { host: req.host }); if (!r.ok) { FS.append(h, "/var/log/nginx/error.log", `${Sim.iso(Sim.now(w))} [error] connect() failed (111: Connection refused) while connecting to upstream, client: ${req.src}, server: ${srv.names[0]}, request: "${req.method} ${req.path} HTTP/1.1", upstream: "${loc.proxy}${rest}"\n`); return done(page(r.timeout ? 504 : 502, r.timeout ? "Gateway Time-out" : "Bad Gateway")); } return done({ ...r, headers: { ...r.headers, Server: "nginx/1.24.0 (Ubuntu)" } }); }
+    const timedOut = (r, target) => { if (!(r && r.ok && r.ms && r.ms > loc.readTimeout * 1000)) return null; Sim.tick(w, Math.max(1, Math.round(loc.readTimeout / 2))); FS.append(h, "/var/log/nginx/error.log", `${Sim.iso(Sim.now(w))} [error] upstream timed out (110: Connection timed out) while reading response header from upstream, client: ${req.src}, server: ${srv.names[0]}, request: "${req.method} ${req.path} HTTP/1.1", upstream: "${target}"\n`); return done({ ...page(504, "Gateway Time-out"), ms: loc.readTimeout * 1000 + 2 }); };
+    if (!up) { const r0 = Net.forward(w, h, `http://${pu.host}:${pu.port}${rest}`, req, { host: req.host }); const to = timedOut(r0, `http://${pu.host}:${pu.port}${rest}`); if (to) return to; const r = r0; if (!r.ok) { FS.append(h, "/var/log/nginx/error.log", `${Sim.iso(Sim.now(w))} [error] connect() failed (111: Connection refused) while connecting to upstream, client: ${req.src}, server: ${srv.names[0]}, request: "${req.method} ${req.path} HTTP/1.1", upstream: "${loc.proxy}${rest}"\n`); return done(page(r.timeout ? 504 : 502, r.timeout ? "Gateway Time-out" : "Bad Gateway")); } return done({ ...r, headers: { ...r.headers, Server: "nginx/1.24.0 (Ubuntu)" } }); }
     // load balancing: round robin over servers not marked failed (passive health checks)
     const live = up.servers.filter(s => !s.down && !s.backup);
     const fails = ng.fails;
@@ -325,6 +330,7 @@ Net.handlers.nginx = (w, h, p, req) => {
     const seq = [...order.slice(start), ...order.slice(0, start)];
     for (const s of seq) {
       const r = Net.forward(w, h, `http://${s.addr}${rest}`, req, { host: req.host });
+      { const to = timedOut(r, `http://${s.addr}${rest}`); if (to) return to; }
       if (r.ok && r.status < 500) { if (fails[s.addr]) fails[s.addr].n = 0; return done({ ...r, headers: { ...r.headers, Server: "nginx/1.24.0 (Ubuntu)" } }); }
       if (r.ok) return done(r); // 5xx from the app is passed through (proxy_next_upstream doesn't retry http_500 by default)
       const f = fails[s.addr] = fails[s.addr] || { n: 0, until: 0 }; f.n++;
@@ -496,7 +502,7 @@ Object.assign(Sim.cmds, {
     if (!o.head) text += r.body;
     if (out && out !== "/dev/null") { FS.write(x.h, Sim.resolvePath(x.f, out), r.body, { o: x.user }); if (!silent) x.error(`  % Total    % Received % Xferd  Average Speed   Time\n100  ${String(r.body.length).padStart(5)}  100  ${String(r.body.length).padStart(5)}    0     0  51200      0 --:--:--`); }
     else if (!out) x.print(text.replace(/\n$/, ""));
-    if (wfmt) x.print(wfmt.replace(/%\{http_code\}/g, String(r.status)).replace(/%\{remote_ip\}/g, r.ip || "").replace(/%\{time_total\}/g, (0.01 + Sim.rand(x.w) * 0.05).toFixed(6)).replace(/%\{ssl_verify_result\}/g, "0").replace(/\\n/g, "\n").replace(/\n$/, ""));
+    if (wfmt) x.print(wfmt.replace(/%\{http_code\}/g, String(r.status)).replace(/%\{remote_ip\}/g, r.ip || "").replace(/%\{time_total\}/g, (r.ms ? r.ms / 1000 + 0.004 : 0.01 + Sim.rand(x.w) * 0.05).toFixed(6)).replace(/%\{ssl_verify_result\}/g, "0").replace(/\\n/g, "\n").replace(/\n$/, ""));
     return 0;
   },
   wget(x, a) {

@@ -11,10 +11,12 @@ Sim.tokenize = line => {
     if (c === "'" || c === '"') { const j = Sim.closeQuote(line, i); cur = (cur || "") + line.slice(i, j + 1); i = j + 1; continue; }
     if (c === "\\" && i + 1 < line.length) { cur = (cur || "") + line.slice(i, i + 2); i += 2; continue; }
     if (c === "$" && line[i + 1] === "(") { let d = 0, j = i + 1; for (; j < line.length; j++) { if (line[j] === "(") d++; else if (line[j] === ")" && --d === 0) break; else if (line[j] === "'" || line[j] === '"') j = Sim.closeQuote(line, j); } cur = (cur || "") + line.slice(i, j + 1); i = j + 1; continue; }
-    if (c === "#" && cur === null) break;
+    if (c === "#" && cur === null) { while (i < line.length && line[i] !== "\n") i++; continue; }
+    if (c === "\n") { push(); toks.push({ op: ";", nl: true }); i++; continue; }
     if (/\s/.test(c)) { push(); i++; continue; }
     const two = line.slice(i, i + 2), four = line.slice(i, i + 4);
     if (four === "2>&1") { push(); toks.push({ op: "2>&1" }); i += 4; continue; }
+    if (four === "1>&2" || line.slice(i, i + 3) === ">&2") { push(); toks.push({ op: ">&2" }); i += four === "1>&2" ? 4 : 3; continue; }
     if (two === "&&" || two === "||" || two === ">>" || two === "&>" || (two === "2>" && cur === null)) {
       push(); if (two === "2>" && line[i + 2] === ">") { toks.push({ op: "2>>" }); i += 3; } else { toks.push({ op: two }); i += 2; } continue;
     }
@@ -42,17 +44,45 @@ Sim.parseLine = line => {
       if (t.op === ";" || t.op === "&") { p++; op = ";"; continue; }
       if (t.op === "&&" || t.op === "||") { if (!items.length) err(`bash: syntax error near unexpected token \`${t.op}'`); p++; op = t.op; continue; }
       if (isW(t, "for")) { items.push({ op: op || ";", loop: forLoop() }); op = null; continue; }
-      if (isW(t, "while") || isW(t, "until")) err("bash: while/until loops would run forever in the simulator. Use: for i in $(seq 1 10); do ...; done");
-      if (isW(t, "if")) err("bash: if-statements aren't supported in this simulator's shell. Use && and || instead.");
-      items.push({ op: op || ";", pipeline: pipeline(stops) }); op = null;
+      if (isW(t, "while") || isW(t, "until")) { items.push({ op: op || ";", wloop: whileLoop() }); op = null; continue; }
+      if (isW(t, "if")) { items.push({ op: op || ";", cond: ifStmt() }); op = null; continue; }
+      if (t.w && /^[A-Za-z_][\w-]*\(\)$/.test(t.w) || isW(t, "function")) { items.push({ op: op || ";", fn: funcDef() }); op = null; continue; }
+      let neg = false; if (isW(t, "!")) { neg = true; p++; }
+      items.push({ op: op || ";", pipeline: pipeline(stops), neg }); op = null;
     }
     return items;
+  };
+  const skipSemis = () => { while (toks[p] && toks[p].op === ";") p++; };
+  const expect = (word, msg) => { skipSemis(); if (!isW(toks[p], word)) err(msg || `bash: syntax error: expected \`${word}'`); p++; };
+  const ifStmt = () => {
+    p++; const clauses = []; let otherwise = null;
+    for (;;) {
+      const cond = list(["then"]); expect("then", "bash: syntax error: expected `then'");
+      const body = list(["elif", "else", "fi"]); clauses.push({ cond, body });
+      if (isW(toks[p], "elif")) { p++; continue; }
+      if (isW(toks[p], "else")) { p++; otherwise = list(["fi"]); }
+      expect("fi", "bash: syntax error: unexpected end of file (missing `fi')"); break;
+    }
+    return { clauses, otherwise };
+  };
+  const whileLoop = () => {
+    const until = toks[p].w === "until"; p++;
+    const cond = list(["do"]); expect("do", "bash: syntax error: expected `do'");
+    const body = list(["done"]); expect("done", "bash: syntax error: unexpected end of file (missing `done')");
+    let from = null; if (toks[p] && toks[p].op === "<" && toks[p + 1] && toks[p + 1].w !== undefined) { from = toks[p + 1].w; p += 2; }
+    return { cond, body, until, from };
+  };
+  const funcDef = () => {
+    let name; if (isW(toks[p], "function")) { p++; name = toks[p++].w.replace(/\(\)$/, ""); if (isW(toks[p], "()")) p++; } else name = toks[p++].w.replace(/\(\)$/, "");
+    skipSemis(); if (!isW(toks[p], "{")) err("bash: syntax error near unexpected token: expected `{' after the function name"); p++;
+    const body = list(["}"]); expect("}", "bash: syntax error: unexpected end of file (missing `}')");
+    return { name, body };
   };
   const forLoop = () => {
     p++; const v = toks[p++]?.w; if (!v || !/^\w+$/.test(v)) err("bash: syntax error near `for'");
     const items = [];
     if (isW(toks[p], "in")) { p++; while (p < toks.length && toks[p].op !== ";" && !isW(toks[p], "do")) items.push(toks[p++].w); }
-    if (toks[p]?.op === ";") p++;
+    skipSemis();
     if (!isW(toks[p], "do")) err("bash: syntax error: expected `do'");
     p++;
     const body = list(["done"]);
@@ -68,7 +98,7 @@ Sim.parseLine = line => {
         const t = toks[p];
         if (t.w !== undefined) { if (stops.includes(t.w) && !words.length) break; words.push(t.w); p++; continue; }
         if ([">", ">>", "<", "2>", "2>>", "&>"].includes(t.op)) { const tgt = toks[p + 1]; if (!tgt || tgt.w === undefined) err(`bash: syntax error near unexpected token \`${tgt ? tgt.op : "newline"}'`); redirs.push({ op: t.op, to: tgt.w }); p += 2; continue; }
-        if (t.op === "2>&1") { redirs.push({ op: "2>&1" }); p++; continue; }
+        if (t.op === "2>&1" || t.op === ">&2") { redirs.push({ op: t.op }); p++; continue; }
         break;
       }
       if (!words.length && !redirs.length) err(`bash: syntax error near unexpected token \`${toks[p]?.op || toks[p]?.w || "newline"}'`);
@@ -85,12 +115,18 @@ Sim.expandWord = (x, raw, split = true) => {
   // returns an array of words (unquoted $VAR and $(...) results are split on whitespace; globs expand)
   const out = []; let cur = "", had = false, glob = false;
   const env = x.f.env;
-  const getVar = n => n === "?" ? String(x.f.last ?? 0) : n === "HOSTNAME" ? x.h.name : n === "PWD" ? x.f.cwd : n === "RANDOM" ? String(Sim.int(x.w, 0, 32767)) : env[n] ?? "";
+  const getVar = n => {
+    if (n === "?") return String(x.f.last ?? 0); if (n === "HOSTNAME") return x.h.name; if (n === "PWD") return x.f.cwd; if (n === "RANDOM") return String(Sim.int(x.w, 0, 32767)); if (n === "$") return String(4000 + (x.h.pid % 1000));
+    if (n === "#") return env["#"] ?? "0"; if (n === "@" || n === "*") return env["@"] ?? "";
+    if (!(n in env) && x.f.opts && x.f.opts.u && !/^\d+$/.test(n) || (x.f.opts && x.f.opts.u && /^[1-9]$/.test(n) && !(n in env))) throw new Error(`bash: ${n}: unbound variable`);
+    return env[n] ?? "";
+  };
   const subst = cmd => { const r = Sim.runCapture(x, cmd); return r.replace(/\n+$/, ""); };
   const dollar = (s, i, quoted) => {
+    if (s[i + 1] === "(" && s[i + 2] === "(") { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === "(") d++; else if (s[j] === ")" && --d === 0) break; } return [String(Sim.arith(x, s.slice(i + 3, j - 1))), j + 1]; }
     if (s[i + 1] === "(") { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === "(") d++; else if (s[j] === ")" && --d === 0) break; } return [subst(s.slice(i + 2, j)), j + 1]; }
     if (s[i + 1] === "{") { const j = s.indexOf("}", i); const inner = s.slice(i + 2, j); const m = inner.match(/^(\w+)(:-(.*))?$/); const v = m ? getVar(m[1]) || (m[3] ?? "") : ""; return [v, j + 1]; }
-    const m = s.slice(i + 1).match(/^(\w+|\?)/); if (!m) return ["$", i + 1];
+    const m = s.slice(i + 1).match(/^(\d|\w+|[?#@*$])/); if (!m) return ["$", i + 1];
     return [getVar(m[1]), i + 1 + m[1].length];
   };
   let i = 0; const s = raw;
@@ -146,44 +182,79 @@ Sim.runCapture = (x, line) => {
   try { Sim.runList(sub, Sim.parseLine(line)); } catch (e) { return ""; }
   return Sim.joinOut(sub.outBuf);
 };
+// a bash arithmetic expression: variables and numbers with + - * / % and comparisons
+Sim.arith = (x, expr) => {
+  const env = x.f.env;
+  const e = expr.replace(/\$?\{?([A-Za-z_]\w*)\}?/g, (m, n) => String(parseInt(env[n], 10) || 0)).replace(/\$(\d)/g, (m, n) => String(parseInt(env[n], 10) || 0));
+  if (!/^[\d\s+\-*/%()<>=!&|]*$/.test(e)) throw new Error(`bash: ${expr}: syntax error in expression`);
+  try { const v = Function(`"use strict"; return (${e.replace(/\//g, "/") || 0});`)(); return typeof v === "boolean" ? (v ? 1 : 0) : Math.trunc(v); } catch (er) { throw new Error(`bash: ${expr}: syntax error in expression`); }
+};
+Sim.LOOP_CAP = 500;
 Sim.runList = (x, list) => {
   let code = x.f.last ?? 0;
-  for (const it of list) {
+  for (let k = 0; k < list.length; k++) {
+    const it = list[k];
     if (x.w.pending) break;
     if (it.op === "&&" && code !== 0) continue;
     if (it.op === "||" && code === 0) continue;
+    const guarded = x.inCond || it.op === "&&" || it.op === "||" || (list[k + 1] && (list[k + 1].op === "&&" || list[k + 1].op === "||")) || it.neg;
     if (it.loop) {
       const items = it.loop.items.flatMap(raw => Sim.expandWord(x, raw));
-      for (const v of items.slice(0, 50)) { x.f.env[it.loop.v] = v; code = Sim.runList(x, it.loop.body); }
-      continue;
+      code = 0;
+      try { for (const v of items.slice(0, Sim.LOOP_CAP)) { x.f.env[it.loop.v] = v; try { code = Sim.runList(x, it.loop.body); } catch (e) { if (e && e.loopCont) continue; throw e; } } } catch (e) { if (!(e && e.loopBreak)) throw e; }
+    } else if (it.wloop) {
+      const L = it.wloop; code = 0; let n = 0; const saved = x.f.rd;
+      if (L.from) { const pth = Sim.resolvePath(x.f, Sim.expandWord(x, L.from)[0] || ""); const c = FS.read(x.h, pth); if (c == null) { x.error(`bash: ${L.from}: No such file or directory`); code = 1; x.f.last = code; continue; } x.f.rd = { s: c }; }
+      try {
+        for (;;) {
+          if (++n > Sim.LOOP_CAP) { x.error(C.yellow(`[sim] stopped this loop after ${Sim.LOOP_CAP} rounds so it can't run forever`)); break; }
+          const c0 = x.inCond; x.inCond = true; const cc = Sim.runList(x, L.cond); x.inCond = c0;
+          if (L.until ? cc === 0 : cc !== 0) break;
+          try { code = Sim.runList(x, L.body); } catch (e) { if (e && e.loopCont) continue; throw e; }
+          if (x.w.pending) break;
+        }
+      } catch (e) { if (!(e && e.loopBreak)) throw e; }
+      x.f.rd = saved;
+    } else if (it.cond) {
+      code = 0; let ran = false;
+      for (const cl of it.cond.clauses) { const c0 = x.inCond; x.inCond = true; const cc = Sim.runList(x, cl.cond); x.inCond = c0; if (cc === 0) { code = Sim.runList(x, cl.body); ran = true; break; } }
+      if (!ran && it.cond.otherwise) code = Sim.runList(x, it.cond.otherwise);
+    } else if (it.fn) {
+      x.f.funcs = { ...(x.f.funcs || {}), [it.fn.name]: it.fn.body }; code = 0;
+    } else {
+      if (x.f.opts && x.f.opts.x && x.f.script) x.error("+ " + it.pipeline.map(c => c.words.join(" ")).join(" | "));
+      code = Sim.runPipeline(x, it.pipeline);
+      if (it.neg) code = code === 0 ? 1 : 0;
     }
-    code = Sim.runPipeline(x, it.pipeline);
     x.f.last = code;
+    if (code !== 0 && x.f.script && x.f.opts && x.f.opts.e && !guarded) { const e = new Error("set -e"); e.scriptExit = code; throw e; }
   }
   return code;
 };
 Sim.runPipeline = (x, cmds) => {
-  let stdin = x.stdin, code = 0;
+  let stdin = x.stdin, code = 0, failed = 0;
   for (let k = 0; k < cmds.length; k++) {
     const last = k === cmds.length - 1;
     const sub = Sim.ctx(x.w, x.f, { user: x.user, stdin });
-    code = Sim.runSimple(sub, cmds[k]);
+    try { code = Sim.runSimple(sub, cmds[k]); }
+    catch (e) { if (last && sub.outBuf.length) x.outBuf.push(sub.outBuf.join("\n")); x.errBuf.push(...sub.errBuf); throw e; }
     if (sub.slowLines) x.slowLines = true; if (sub.clear) x.clear = true;
+    if (code !== 0) failed = code;
     const raw = sub.outBuf.join("\n"), out = Sim.joinOut(sub.outBuf); const err = sub.errBuf.join("\n");
     if (last) { if (raw) x.outBuf.push(raw); if (err) x.errBuf.push(err); }
     else { if (err) x.errBuf.push(err); stdin = out ? out + "\n" : ""; }
   }
-  return code;
+  return x.f.opts && x.f.opts.pipefail && cmds.length > 1 && failed ? failed : code;
 };
 Sim.runSimple = (x, cmd) => {
   // expand words; handle VAR=value prefixes; apply redirects around the command
   let words = [];
-  try { for (const raw of cmd.words) words.push(...Sim.expandWord(x, raw)); } catch (e) { x.error("bash: bad substitution"); return 1; }
+  try { for (const raw of cmd.words) words.push(...Sim.expandWord(x, raw)); } catch (e) { if (e && (e.scriptExit != null || e.loopBreak || e.loopCont || e.fnReturn)) throw e; x.error(/^bash: /.test(e.message) ? e.message : "bash: bad substitution"); if (x.f.script && /unbound variable/.test(e.message)) { const er = new Error("unbound"); er.scriptExit = 1; throw er; } return 1; }
   const assigns = {};
   while (words.length && /^[A-Za-z_]\w*=/.test(words[0])) { const i = words[0].indexOf("="); assigns[words[0].slice(0, i)] = words[0].slice(i + 1); words.shift(); }
   if (!words.length) { Object.assign(x.f.env, assigns); return 0; }
   const f0 = x.f; if (Object.keys(assigns).length) x.f = { ...x.f, env: { ...x.f.env, ...assigns } };
-  let outTo = null, errTo = null, merge = false;
+  let outTo = null, errTo = null, merge = false, toErr = false;
   for (const r of cmd.redirs) {
     const tgt = Sim.expandWord(x, r.to || "")[0];
     if (r.op === "<") { const p = Sim.resolvePath(x.f, tgt); const c = FS.read(x.h, p); if (c == null) { x.error(`bash: ${tgt}: No such file or directory`); return 1; } if (!FS.can(x.h, x.user, p, 4)) { x.error(`bash: ${tgt}: Permission denied`); return 1; } x.stdin = c; }
@@ -191,9 +262,10 @@ Sim.runSimple = (x, cmd) => {
     else if (r.op === "&>") { outTo = { p: tgt, app: false }; merge = true; }
     else if (r.op === "2>" || r.op === "2>>") errTo = { p: tgt, app: r.op === "2>>" };
     else if (r.op === "2>&1") merge = true;
+    else if (r.op === ">&2") toErr = true;
   }
-  const code = Sim.runCommand(x, words);
-  x.f = f0;
+  let code;
+  try { code = Sim.runCommand(x, words); } finally { x.f = f0; if (toErr) { x.errBuf.push(...x.outBuf); x.outBuf = []; } }
   if (merge) { x.outBuf.push(...x.errBuf); x.errBuf = []; }
   const write = (t, lines) => {
     if (t.p === "/dev/null") return true;
@@ -214,6 +286,12 @@ Sim.cmdAlias = { vi: "vim", nano: "vim", code: "vim", netstat: "ss", "apt-get": 
 Sim.needPkg = { nginx: "nginx", caddy: "caddy", docker: "docker", node: "nodejs", npm: "nodejs", psql: "postgresql-client", pg_dump: "postgresql-client", terraform: "terraform", kubectl: "kubectl", kind: "kind", helm: "helm", "ansible-playbook": "ansible", ansible: "ansible", aws: "awscli", gh: "gh", trivy: "trivy", jq: "jq", dig: "dnsutils", host: "dnsutils", tree: "tree", htop: "htop", argocd: "argocd", logcli: "logcli", amtool: "amtool", promtool: "promtool", git: "git", fail2ban: "fail2ban" };
 Sim.runCommand = (x, words) => {
   let [name, ...args] = words;
+  if (x.f.funcs && x.f.funcs[name]) {
+    const saved = {}; const keys = ["#", "@", ...args.map((_, i) => String(i + 1))]; keys.forEach(k => (saved[k] = x.f.env[k]));
+    args.forEach((v, i) => (x.f.env[i + 1] = v)); x.f.env["#"] = String(args.length); x.f.env["@"] = args.join(" ");
+    let code = 0; try { code = Sim.runList(x, x.f.funcs[name]); } catch (e) { if (e && e.fnReturn) code = e.code; else throw e; }
+    keys.forEach(k => { if (saved[k] === undefined) delete x.f.env[k]; else x.f.env[k] = saved[k]; }); return code;
+  }
   // scripts: ./deploy.sh, /opt/x.sh, bash file.sh
   if (name.includes("/")) return Sim.runScript(x, name, args, true);
   if ((name === "bash" || name === "sh") && args[0] && !args[0].startsWith("-")) return Sim.runScript(x, args[0], args.slice(1), false);
@@ -238,14 +316,16 @@ Sim.runScript = (x, path, args, needExec) => {
   if (n.t === "d") { x.error(`bash: ${path}: Is a directory`); return 126; }
   if (needExec && !FS.can(x.h, x.user, p, 1)) { x.error(`bash: ${path}: Permission denied`); return 126; }
   if (!FS.can(x.h, x.user, p, 4)) { x.error(`bash: ${path}: Permission denied`); return 126; }
-  const f = { ...x.f, env: { ...x.f.env } }; args.forEach((a, i) => (f.env[i + 1] = a));
-  const sub = Sim.ctx(x.w, f, { user: x.user }); let code = 0;
-  for (const line of n.c.split("\n")) {
-    if (!line.trim() || /^\s*#/.test(line) || /^set -/.test(line.trim())) continue;
-    try { code = Sim.runList(sub, Sim.parseLine(line)); } catch (e) { sub.error(String(e.message)); code = 2; }
-    if (code !== 0 && /set -e/.test(n.c)) break;
-  }
+  if (/\r\n/.test(n.c)) { x.error(`bash: ${path}: /bin/bash^M: bad interpreter: No such file or directory`); return 126; }
+  const f = { ...x.f, env: { ...x.f.env }, opts: {}, script: path, funcs: {} };
+  for (let i = 1; i <= 9; i++) delete f.env[i];
+  args.forEach((a, i) => (f.env[i + 1] = a)); f.env["#"] = String(args.length); f.env["@"] = args.join(" "); f.env["0"] = path;
+  const sub = Sim.ctx(x.w, f, { user: x.user, stdin: x.stdin }); let code = 0;
+  let list; try { list = Sim.parseLine(n.c); } catch (e) { x.error(`${path}: ${String(e.message).replace(/^bash: /, "")}`); return 2; }
+  try { code = Sim.runList(sub, list); }
+  catch (e) { if (e && e.scriptExit != null) code = e.scriptExit; else if (e && (e.loopBreak || e.loopCont)) code = 0; else if (e && e.fnReturn) code = e.code; else throw e; }
   x.outBuf.push(...sub.outBuf); x.errBuf.push(...sub.errBuf); if (sub.slowLines) x.slowLines = true;
+  if (sub.w.pending) { /* prompts inside scripts are not supported: drop them */ }
   return code;
 };
 

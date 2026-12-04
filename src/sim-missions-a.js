@@ -122,7 +122,7 @@ M({
   tasks: [
     { id: "user", text: "Create a user `deploy` and add it to the `sudo` group", check: w => { const u = w.hosts.web1.users.deploy; return !!u && u.groups.includes("sudo"); } },
     { id: "deploykey", text: "Let `deploy` log in to web1 with your key, and prove it works", check: (w, H) => journalSince(w, "web1", /Accepted publickey for deploy/, H.t0) },
-    { id: "sshd", text: "In sshd's config, set `PermitRootLogin no` and `PasswordAuthentication no`, then reload ssh", check: w => { const e = Sim.sshd.eff(w.hosts.web1); return /^no$/i.test(e.permitrootlogin) && /^no$/i.test(e.passwordauthentication); } },
+    { id: "sshd", text: "Make sshd really use `PermitRootLogin no` and `PasswordAuthentication no` (check with `sshd -T`), then reload ssh", check: w => { const e = Sim.sshd.eff(w.hosts.web1); return /^no$/i.test(e.permitrootlogin) && /^no$/i.test(e.passwordauthentication); } },
     { id: "ufw", text: "Turn on the firewall (ufw), allowing SSH", check: w => { const h = w.hosts.web1; return h.ufw.on && Sim.fw.allows(h, 22, "198.51.100.7"); } },
     { id: "proof", text: "Prove it: logging in as root is now refused", check: (w, H) => /^no$/i.test(Sim.sshd.eff(w.hosts.web1).permitrootlogin) && H.logs().some(l => /ssh\s.*root@web1/.test(l.cmd) && /Permission denied/.test(l.out)) }
   ],

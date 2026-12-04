@@ -47,7 +47,9 @@ Object.assign(Sim.cmds, {
         if (!FS.can(x.h, x.user, p, 4)) { x.error(`ls: cannot open directory '${t}': Permission denied`); return 2; }
         let names = FS.ls(x.h, p); if (!f.a && !f.A) names = names.filter(s => !s.startsWith("."));
         if (f.a) names = [".", "..", ...names];
-        if (f.t) names.reverse();
+        if (f.t) { const mt = nm => { const q = x.h.fs[Sim.norm(p + "/" + nm)]; return (q && q.mt) || 0; }; names.sort((u, v) => mt(v) - mt(u) || u.localeCompare(v)); if (f.r) names.reverse(); }
+        else if (f.S) { names.sort((u, v) => FS.size(x.h, Sim.norm(p + "/" + v)) - FS.size(x.h, Sim.norm(p + "/" + u))); if (f.r) names.reverse(); }
+        else if (f.r) names.reverse();
         if (multi) x.print(t + ":");
         if (f.l) { x.print(`total ${Math.max(4, names.length * 4)}`); names.forEach(nm => x.print(lsLong(x, nm === "." ? p : nm === ".." ? Sim.dirname(p) : p + "/" + nm, nm, f.h))); }
         else if (names.length) x.print(f[1] ? names.map(nm => colorName(x.h, Sim.norm(p + "/" + nm), nm)).join("\n") : names.map(nm => colorName(x.h, Sim.norm(p + "/" + nm), nm)).join("  "));
@@ -331,7 +333,7 @@ Sim.applyMode = (m, mode) => {
 function lsLong(x, p, name, human) {
   const n = FS.get(x.h, p, false) || { t: "d", m: 0o755, o: "root", g: "root" };
   const sz = n.t === "d" ? 4096 : n.t === "l" ? n.to.length : n.sz ?? (n.c || "").length;
-  return `${Sim.modeStr(n)} 1 ${pad(n.o, 6)}${pad(n.g, 6)}${String(human ? Sim.human(sz) : sz).padStart(6)} Dec  2 09:00 ${colorName(x.h, p, name)}${n.t === "l" ? " -> " + n.to : ""}`;
+  return `${Sim.modeStr(n)} 1 ${pad(n.o, 6)}${pad(n.g, 6)}${String(human ? Sim.human(sz) : sz).padStart(6)} ${Sim.lsDate ? Sim.lsDate(n.mt || 1796202000000) : "Dec  2 09:00"} ${colorName(x.h, p, name)}${n.t === "l" ? " -> " + n.to : ""}`;
 }
 // /etc/passwd and /etc/group are generated from host.users
 Sim.vfiles["/etc/passwd"] = (w, h) => Object.entries(h.users).map(([n, u]) => `${n}:x:${u.uid}:${u.uid}::${u.home}:${u.shell}`).join("\n") + "\n";
@@ -417,7 +419,8 @@ Sim.systemd = {
     if (o.start !== false) Sim.systemd.start(w, h, name);
   }
 };
-Sim.svc = name => name.replace(/\.service$/, "");
+Sim.unitAlias = { sshd: "ssh" };
+Sim.svc = name => { const n = name.replace(/\.service$/, ""); return Sim.unitAlias[n] || n; };
 Object.assign(Sim.cmds, {
   systemctl(x, a) {
     const [f, ops] = flags(a); const [verb, ...names0] = ops; const names = names0.map(Sim.svc); const h = x.h;
@@ -440,6 +443,7 @@ Object.assign(Sim.cmds, {
           warnStale(n);
           if (verb !== "start") Sim.systemd.stop(x.w, h, n);
           const r = Sim.systemd.start(x.w, h, n); if (r.err) { x.error(r.err); code = 1; }
+          else if (n === "ssh") { const note = Sim.sshd.shadowed(Sim.sshd.load(h).text); if (note) x.print(C.cyan(note)); }
         }
         return code;
       }
@@ -451,6 +455,7 @@ Object.assign(Sim.cmds, {
           const r = Sim.reloaders[n] ? Sim.reloaders[n](x.w, h) : { ok: true };
           if (r && r.err) { Sim.jlog(x.w, h, n, r.err, 3); x.error(`Job for ${n}.service failed because the control process exited with error code.\nSee "systemctl status ${n}.service" and "journalctl -xeu ${n}.service" for details.`); return 1; }
           Sim.jlog(x.w, h, "systemd", `Reloaded ${n}.service - ${u.desc || n}.`);
+          if (r && r.note) x.print(C.cyan(r.note));
         }
         return 0;
       }
@@ -504,7 +509,7 @@ Object.assign(Sim.cmds, {
   }
 });
 Sim.reloaders = {
-  ssh: (w, h) => { const c = Sim.sshd.load(h); if (!c.ok) return { err: c.error }; h.sshdActive = c.value; return { ok: true }; }
+  ssh: (w, h) => { const c = Sim.sshd.load(h); if (!c.ok) return { err: c.error }; h.sshdActive = c.value; return { ok: true, note: Sim.sshd.shadowed(c.text) }; }
 };
 Sim.reloaders.sshd = Sim.reloaders.ssh;
 
@@ -602,7 +607,7 @@ Object.assign(Sim.cmds, {
     }
     if (verb === "delete") {
       const n = Number(rest[0]); if (n) { h.ufw.rules.splice(n - 1, 1); x.print("Rule deleted"); return 0; }
-      const r = parseRule(rest[0], rest.slice(1)); const i = r ? h.ufw.rules.findIndex(q => q.label === r.label && q.action === r.action) : -1;
+      const r = parseRule(rest[0], rest.slice(1)); const i = r ? h.ufw.rules.findIndex(q => q.label === r.label && q.action === r.action && q.from === r.from) : -1;
       if (i < 0) { x.print("Could not delete non-existent rule"); return 1; }
       h.ufw.rules.splice(i, 1); x.print("Rule deleted\nRule deleted (v6)"); return 0;
     }
@@ -617,7 +622,13 @@ Sim.sshd = {
   load(h) {
     const main = FS.read(h, "/etc/ssh/sshd_config"); if (main == null) return { ok: true, value: { port: "22" } };
     const text = main.split("\n").map(l => { const m = l.match(/^\s*Include\s+(\S+)/i); if (!m) return l; const dir = Sim.dirname(m[1]), re = new RegExp("^" + Sim.basename(m[1]).replace(/\./g, "\\.").replace(/\*/g, ".*") + "$"); return FS.ls(h, dir).filter(n => re.test(n)).map(n => FS.read(h, dir + "/" + n) || "").join("\n"); }).join("\n");
-    const r = Parse.sshd(text); return r;
+    const r = Parse.sshd(text); r.text = text; return r;
+  },
+  // settings that appear more than once: sshd keeps the FIRST one, which surprises people who append to the file
+  shadowed(text) {
+    const seen = {}, out = [];
+    for (const l of String(text || "").split("\n")) { const m = l.replace(/#.*$/, "").trim().match(/^(\S+)\s+(.*)$/); if (!m) continue; const k = m[1].toLowerCase(); if (!/^(permitrootlogin|passwordauthentication|pubkeyauthentication|port)$/.test(k)) continue; if (!(k in seen)) seen[k] = { first: m[2], name: m[1] }; else if (m[2].toLowerCase() !== seen[k].first.toLowerCase()) out.push(`${seen[k].name} ${m[2]} is ignored: sshd already read "${seen[k].name} ${seen[k].first}" earlier`); }
+    return out.length ? `[academy] Heads-up: sshd uses the FIRST value it finds for each setting (including files in /etc/ssh/sshd_config.d/, which are read where the Include line is).\n  - ${[...new Set(out)].join("\n  - ")}\n  Check what sshd is really using: sshd -T | grep -i -E 'permitrootlogin|passwordauthentication'` : null;
   },
   defaults: { port: "22", permitrootlogin: "prohibit-password", passwordauthentication: "yes", pubkeyauthentication: "yes" },
   eff(h) { return { ...Sim.sshd.defaults, ...(h.sshdActive || {}) }; },
