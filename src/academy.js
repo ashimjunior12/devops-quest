@@ -569,6 +569,7 @@ const Academy = {
     return r.ok ? { ok: true, msg: `✓ Valid ${name}` } : { ok: false, msg: `✗ ${r.error}`, line: r.line };
   },
   openEditor(ed, prefill) {
+    if (ed.workspace && window.AcCode) { this.codeEd = AcCode.open(this, ed); return; }
     const w = this.w; w.editor = ed;
     const host = ed.ctr ? Sim.ctrHost(w, ed.host || Sim.frame(w).host, ed.ctr) : ed.host ? w.hosts[ed.host] : Sim.frameHost(w, Sim.frame(w));
     const path = ed.path.startsWith("/") ? ed.path : Sim.resolvePath(Sim.frame(w), ed.path);

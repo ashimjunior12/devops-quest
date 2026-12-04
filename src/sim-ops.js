@@ -895,3 +895,17 @@ Sim.cmds["run-parts"] = (x, a) => {
   for (const n of FS.ls(x.h, p)) { if (!/^[\w-]+$/.test(n)) continue; const f = p + "/" + n; if (!FS.can(x.h, x.user, f, 1)) continue; if (a.includes("--report")) x.print(`${f}:`); const c = Sim.runScript(x, f, [], true); if (c) code = c; }
   return code;
 };
+
+/* ---------- code: open a folder (or a file) in the VS Code-style editor ---------- */
+Sim.cmds.code = (x, a) => {
+  const t = a.filter(s => !s.startsWith("-"))[0] || ".";
+  if (x.f.ctr || x.f.k8s) { x.error("[sim] the code editor works on hosts; inside a container use vi or nano"); return 1; }
+  const p = Sim.resolvePath(x.f, t);
+  let dir = p, file = null;
+  if (!FS.isDir(x.h, p)) { dir = Sim.dirname(p); file = p; if (!FS.isDir(x.h, dir)) { x.error(`code: ${t}: No such file or directory (create the folder first: mkdir -p ${Sim.dirname(t)})`); return 1; } if (FS.get(x.h, p) && !FS.can(x.h, x.user, p, 4)) { x.error(`code: ${t}: Permission denied`); return 1; } }
+  if (!FS.can(x.h, x.user, dir, 4)) { x.error(`code: ${dir}: Permission denied`); return 1; }
+  x.w.editor = { host: x.f.host, path: file || dir, dir, file, workspace: true, user: x.user };
+  if (x.h.name !== "laptop") x.print(C.dim(`[sim] opening ${x.h.name}:${dir} in the editor (like VS Code's Remote SSH)`));
+  return 0;
+};
+Sim.man.code = "code - open a folder or file in the VS Code-style editor\n\n  code .            open the current folder (explorer, tabs, IntelliSense)\n  code file.yaml    open one file (its folder appears in the explorer)\n\nKeys: Ctrl+Space suggestions · Tab/Enter accept · Ctrl+S save · Ctrl+P open file · Ctrl+/ comment · Esc close a popup";
