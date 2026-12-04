@@ -95,6 +95,17 @@ test("parsers report errors the way the real tools do", () => {
   assert.match(Sim.parse.dockerfile("FORM node:22\n").error, /unknown instruction: FORM/);
 });
 
+test("sshd: 'sshd' is an alias of the ssh service, and ignored duplicate settings are explained", () => {
+  const w = Sim.newWorld(2); Sim.startMission(w, "s1-harden"); Sim.exec(w, "ssh root@web1");
+  const out = c => Sim.strip(Sim.exec(w, c).out.join("\n"));
+  Sim.exec(w, 'echo "PermitRootLogin no" >> /etc/ssh/sshd_config');
+  const r = out("systemctl reload sshd");
+  assert.doesNotMatch(r, /not found/);
+  assert.match(r, /FIRST value/);
+  assert.match(r, /PermitRootLogin no is ignored/);
+  assert.match(out("systemctl status sshd"), /ssh\.service/);
+});
+
 test("network errors look real", () => {
   const w = Sim.newWorld(3);
   const out = c => Sim.strip(Sim.exec(w, c).out.join("\n"));
