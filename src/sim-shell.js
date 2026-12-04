@@ -125,7 +125,25 @@ Sim.expandWord = (x, raw, split = true) => {
   const dollar = (s, i, quoted) => {
     if (s[i + 1] === "(" && s[i + 2] === "(") { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === "(") d++; else if (s[j] === ")" && --d === 0) break; } return [String(Sim.arith(x, s.slice(i + 3, j - 1))), j + 1]; }
     if (s[i + 1] === "(") { let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === "(") d++; else if (s[j] === ")" && --d === 0) break; } return [subst(s.slice(i + 2, j)), j + 1]; }
-    if (s[i + 1] === "{") { const j = s.indexOf("}", i); const inner = s.slice(i + 2, j); const m = inner.match(/^(\w+)(:-(.*))?$/); const v = m ? getVar(m[1]) || (m[3] ?? "") : ""; return [v, j + 1]; }
+    if (s[i + 1] === "{") {
+      let d = 0, j = i + 1; for (; j < s.length; j++) { if (s[j] === "{") d++; else if (s[j] === "}" && --d === 0) break; }
+      const inner = s.slice(i + 2, j);
+      if (/^#\w+$/.test(inner)) return [String(getVar(inner.slice(1)).length), j + 1]; // ${#var}: length
+      const m = inner.match(/^(\w+|[?#@*$])(:?[-=?+])?([\s\S]*)$/); if (!m) throw new Error(`bash: \${${inner}}: bad substitution`);
+      const [, n, op, arg] = m;
+      if (!op) { if (arg) throw new Error(`bash: \${${inner}}: bad substitution`); return [getVar(n), j + 1]; }
+      // with a default operator, set -u doesn't apply: an unset variable is what the operator is for
+      const special = /^[?#@*$]$/.test(n) || ["HOSTNAME", "PWD", "RANDOM"].includes(n);
+      const val = special ? getVar(n) : (n in env ? String(env[n]) : undefined);
+      const missing = val === undefined || (op[0] === ":" && val === "");
+      const word = () => /[$`~"'\\]/.test(arg) ? Sim.expandWord(x, arg, false).join(" ") : arg;
+      const kind = op.slice(-1);
+      if (kind === "-") return [missing ? word() : val, j + 1];
+      if (kind === "=") { if (!missing) return [val, j + 1]; const v = word(); env[n] = v; return [v, j + 1]; }
+      if (kind === "+") return [missing ? "" : word(), j + 1];
+      if (missing) throw new Error(`bash: ${n}: ${arg ? word() : "parameter null or not set"}`);
+      return [val, j + 1];
+    }
     const m = s.slice(i + 1).match(/^(\d|\w+|[?#@*$])/); if (!m) return ["$", i + 1];
     return [getVar(m[1]), i + 1 + m[1].length];
   };
@@ -292,6 +310,8 @@ Sim.runCommand = (x, words) => {
     let code = 0; try { code = Sim.runList(x, x.f.funcs[name]); } catch (e) { if (e && e.fnReturn) code = e.code; else throw e; }
     keys.forEach(k => { if (saved[k] === undefined) delete x.f.env[k]; else x.f.env[k] = saved[k]; }); return code;
   }
+  // /usr/bin/docker, /bin/tar...: a full path to a program that's installed runs that program (cron jobs use full paths)
+  { const m = name.match(/^\/(?:usr\/(?:local\/)?)?s?bin\/([\w.+-]+)$/); if (m && (Sim.cmds[m[1]] || Sim.cmds[Sim.cmdAlias[m[1]]])) { const n = FS.get(x.h, name); if (!n || !/^#!/.test(n.c || "")) name = m[1]; } }
   // scripts: ./deploy.sh, /opt/x.sh, bash file.sh
   if (name.includes("/")) return Sim.runScript(x, name, args, true);
   if ((name === "bash" || name === "sh") && args[0] && !args[0].startsWith("-")) return Sim.runScript(x, args[0], args.slice(1), false);

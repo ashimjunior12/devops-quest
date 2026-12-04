@@ -49,10 +49,7 @@ for (const id of missions) {
   });
 }
 
-test("all missions in order in one world", () => {
-  const w = Sim.newWorld(99);
-  for (const id of missions) { const m = Sim.mission(id); const trace = play(w, m); assertDone(w, m, trace); }
-});
+// (all missions in order in one world: see the shared-world test with the stage reviews, further down)
 
 test("same seed + same commands = same world (deterministic)", () => {
   const run = () => { const w = Sim.newWorld(7); for (const id of missions.slice(0, 6)) play(w, Sim.mission(id)); return JSON.stringify(w); };
@@ -159,4 +156,59 @@ test("s1-cron: re-opening the mission midway doesn't forget the fresh backup", (
   ["ssh deploy@web1", "tar -tzf /var/backups/catshop/uploads-2026-12-03-0200.tar.gz"].forEach(s => Sim.runStep(w, s));
   Sim.tick(w, 1);
   assert.ok(Sim.evaluate(w, m).verify);
+});
+
+/* ---------- stage reviews ---------- */
+test("stages 0-10 each have a review: a ticket, outcome checks linked to real missions, hints, a quiz and a solution", () => {
+  for (let n = 0; n <= 10; n++) {
+    const r = Sim.review(n); assert.ok(r, `stage ${n} has no review`);
+    assert.ok(r.review && r.ticket && r.ticket.id && r.ticket.title && r.story && r.env.length && r.par > 0 && r.debrief, `${r.id} fields`);
+    assert.ok(r.tasks.length >= 3 && r.tasks.every(t => t.id && t.text && Sim.mission(t.m) && !Sim.mission(t.m).review), `${r.id} tasks link to missions`);
+    assert.ok(r.hints.length >= 3 && r.quiz && r.solution.length > 3, `${r.id} hints/quiz/solution`);
+    assert.strictEqual(Sim.mission(r.id), r);
+  }
+  assert.ok(!Sim.missions.some(m => m.review), "reviews stay out of the mission list");
+});
+for (const r of Sim.reviews) {
+  test(`review ${r.id}: nothing passes before you start, and the solution closes every check`, () => {
+    const w = Sim.newWorld(1234);
+    const trace = play(w, r, before => { const free = Object.keys(before).filter(k => before[k]); assert.deepStrictEqual(free, [], `${r.id} passes before any work: ${free}`); });
+    assertDone(w, r, trace);
+  });
+}
+test("all missions in order in one world, each stage followed by its review (no free passes)", () => {
+  const w = Sim.newWorld(99);
+  const order = missions.map(id => Sim.mission(id)), last = {}; order.forEach((m, i) => (last[m.stage] = i));
+  for (let i = 0; i < order.length; i++) {
+    const m = order[i]; assertDone(w, m, play(w, m));
+    if (last[m.stage] !== i) continue; // the review comes after the stage's last mission
+    const r = Sim.review(m.stage); if (!r) continue;
+    const trace = play(w, r, before => { const free = Object.keys(before).filter(k => before[k]); assert.deepStrictEqual(free, [], `${r.id} free pass in a shared world: ${free}`); });
+    assertDone(w, r, trace);
+  }
+});
+test("checks leave no trace: a check's HTTP request doesn't fill the resolver cache", () => {
+  const w = Sim.newWorld(3); const r = Sim.mission("rv2"); Sim.startMission(w, r.id);
+  const before = JSON.stringify(w.hosts.laptop.dnsCache || {}); Sim.evaluate(w, r);
+  assert.strictEqual(JSON.stringify(w.hosts.laptop.dnsCache || {}), before);
+});
+test("shell: ${var:-default} and friends work under set -u", () => {
+  const w = Sim.newWorld(3); const out = c => Sim.exec(w, c).out.join("\n");
+  Sim.exec(w, "set -u");
+  assert.strictEqual(out('echo "${NOPE:-fallback} ${#HOME}"'), "fallback 9");
+  assert.strictEqual(out("echo ${A:=set}; echo $A"), "set\nset");
+  assert.match(out("echo ${NOPE:-$ALSO}"), /ALSO: unbound variable/);
+  assert.match(out("echo $NOPE"), /NOPE: unbound variable/);
+});
+test("cron runs on every new server, and full program paths like /usr/bin/docker work", () => {
+  const w = Sim.newWorld(3); Sim.startMission(w, "rv0");
+  assert.strictEqual(w.hosts.files1.units.cron.active, "active");
+  assert.ok(FS_ok(w.hosts.files1, "/etc/cron.hourly"));
+  assert.strictEqual(Sim.exec(w, "/usr/bin/echo hi").out.join(""), "hi");
+  assert.match(Sim.exec(w, "/usr/bin/nosuch").out.join(""), /No such file or directory/);
+});
+function FS_ok(h, p) { return !!h.fs[p]; }
+test("git show --stat lists the files a commit changed", () => {
+  const w = Sim.newWorld(3); Sim.startMission(w, "s0-git"); Sim.exec(w, "cd shop-config");
+  assert.match(Sim.strip(Sim.exec(w, "git show --stat HEAD").out.join("\n")), /prices\.yaml\s+\|\s+\d+[\s\S]*1 file changed/);
 });

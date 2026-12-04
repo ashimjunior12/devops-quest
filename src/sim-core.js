@@ -193,7 +193,8 @@ Sim.helpers = (w, m) => {
     outs: (re, host) => logs().filter(l => re.test(l.cmd) && (!host || l.host === host)).map(l => l.out).join("\n"),
     stoppedAt: (h, u) => w.flags[`stop:${h}:${u}`] ?? -1,
     flag: k => w.flags[k],
-    req: (from, url, o) => Sim.net.request(w, { host: from }, url, { quiet: true, ...o })
+    // checks look at the world as it is now, and leave no trace: fresh DNS answers, resolver caches restored after
+    req: (from, url, o) => { const saved = Object.values(w.hosts).map(h => [h, h.dnsCache]); saved.forEach(([h]) => { h.dnsCache = {}; }); try { return Sim.net.request(w, { host: from }, url, { quiet: true, ...o }); } finally { saved.forEach(([h, c]) => { if (c === undefined) delete h.dnsCache; else h.dnsCache = c; }); } }
   };
   return H;
 };
