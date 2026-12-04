@@ -131,3 +131,20 @@ test("every mission has a troubleshooting checklist and interview questions; the
 test("every mission has a real-world example", () => {
   for (const m of Sim.missions) assert.ok(Sim.examples[m.id] && Sim.examples[m.id].t && Sim.examples[m.id].x.length > 80, `example for ${m.id}`);
 });
+
+test("code editor IntelliSense suggests the right keys and values for the cursor position", () => {
+  const fs = require("fs"), vm = require("vm"), path = require("path");
+  const ctx = { window: {} }; vm.createContext(ctx);
+  for (const f of ["code-intel.js", "academy-code.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8"), ctx);
+  const A = ctx.window.AcCode;
+  const at = (lang, text) => { const pos = text.indexOf("|"); return A.complete(lang, text.replace("|", ""), pos, true); };
+  const labels = r => (r ? Array.from(r.items, i => i.label) : []);
+  assert.ok(labels(at("k8s", "kind: Deployment\nspec:\n  template:\n    spec:\n      containers:\n        - name: web\n          |")).includes("imagePullPolicy"));
+  assert.ok(!labels(at("k8s", "kind: Deployment\nspec:\n  template:\n    spec:\n      containers:\n        - name: web\n          |")).includes("name"), "existing keys are not suggested again");
+  assert.deepEqual(labels(at("k8s", "kind: Deployment\nspec:\n  template:\n    spec:\n      containers:\n        - name: web\n          imagePullPolicy: |")), ["Always", "IfNotPresent", "Never"]);
+  assert.ok(labels(at("compose", "services:\n  web:\n    |")).includes("depends_on"));
+  assert.ok(labels(at("gha", "jobs:\n  test:\n    steps:\n      - |")).includes("uses"));
+  assert.ok(labels(at("dockerfile", "FROM node:22-alpine\nWO|")).includes("WORKDIR"));
+  assert.equal(A.langOf("/home/dev/repo/.github/workflows/ci.yml", ""), "gha");
+  assert.equal(A.langOf("/srv/app/compose.yaml", ""), "compose");
+});

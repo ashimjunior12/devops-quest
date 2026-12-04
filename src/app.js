@@ -192,7 +192,14 @@ const App = {
     return lv.pos === 0 || !!Store.data.openAll[t.id] || !!this.status(t.idx[lv.pos - 1]) || !!this.status(i);
   },
   currentIdx(t = this.track) { for (const i of t.idx) if (!this.status(i)) return i; return -1; },
+  // switching screens: the new screen fades and slides in (synchronous, so callers can rely on it)
   show(name, trackId) {
+    const prev = this.screen;
+    this._show(name, trackId);
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prev && prev !== name && !reduce) { const el = $("#screen-" + name); el.classList.remove("screen-in"); void el.offsetWidth; el.classList.add("screen-in"); }
+  },
+  _show(name, trackId) {
     if (trackId) this.track = trackById(trackId) || this.track;
     this.screen = name;
     for (const s of SCREENS) $("#screen-" + s).hidden = s !== name;

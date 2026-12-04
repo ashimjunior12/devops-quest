@@ -1908,6 +1908,100 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 .ac-sec.ac-example h2{font-size:1.12rem;margin:0 0 8px}
 .ac-sec.ac-example .ac-prose p:last-child{margin-bottom:0}
 
+/* ---------- smooth screen changes ---------- */
+.screen-in{animation:screen-in .32s cubic-bezier(.2,.7,.3,1) both}
+@keyframes screen-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tabs .tab{transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+@media (prefers-reduced-motion:reduce){.screen-in{animation:none}.tabs .tab{transition:none}}
+
+/* ---------- the VS Code-style editor (code .) ---------- */
+.ac-code{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:#1f1f1f;color:#cccccc;font:13px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif}
+.cx-titlebar{height:34px;display:flex;align-items:center;gap:12px;padding:0 10px;background:#181818;border-bottom:1px solid #2b2b2b}
+.cx-dots{font-weight:700;color:#3794ff;font-size:12px;letter-spacing:.04em}
+.cx-title{flex:1;text-align:center;color:#cccccc;font-size:12.5px}
+.cx-title-btns{display:flex;gap:6px}
+.cx-tbtn{background:#2b2b2b;border:1px solid #3c3c3c;color:#ddd;border-radius:4px;padding:3px 10px;font:12px inherit;cursor:pointer}
+.cx-tbtn:hover{background:#383838}
+.cx-close:hover{background:#c42b1c;border-color:#c42b1c;color:#fff}
+.cx-body{flex:1;display:flex;min-height:0}
+.cx-side{width:240px;flex:none;background:#181818;border-right:1px solid #2b2b2b;display:flex;flex-direction:column;min-height:0}
+.cx-side-h{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#bbb}
+.cx-ibtn{background:none;border:0;color:#bbb;cursor:pointer;font-size:11px;padding:2px 5px;border-radius:3px}
+.cx-ibtn:hover{background:#2b2b2b;color:#fff}
+.cx-folder{padding:4px 10px;font-size:11px;font-weight:700;color:#ccc;letter-spacing:.04em}
+.cx-tree{flex:1;overflow:auto;padding-bottom:10px}
+.cx-node{display:flex;align-items:center;gap:5px;height:22px;cursor:pointer;color:#cccccc;white-space:nowrap;padding-right:8px}
+.cx-node:hover{background:#2a2d2e}
+.cx-node.on{background:#37373d;color:#fff}
+.cx-chev{width:10px;color:#999;font-size:10px}
+.cx-name{overflow:hidden;text-overflow:ellipsis}
+.cx-badge{flex:none;min-width:16px;height:14px;border-radius:3px;font:700 9px/14px Consolas,monospace;text-align:center;color:#1f1f1f;background:#888;padding:0 2px}
+.cx-badge.b-Y{background:#cb9cf2}.cx-badge.b-D{background:#3794ff}.cx-badge.b-TF{background:#9b7bff}.cx-badge.b-N{background:#4ec9b0}.cx-badge.b-C{background:#4ec9b0}.cx-badge.b-S{background:#dcdcaa}.cx-badge.b-x{background:#89d185}.cx-badge.b-xx{background:#dcdcaa}.cx-badge.b-M{background:#9cdcfe}.cx-badge.b-L{background:#ce9178}.cx-badge.b-I{background:#bbb}.cx-badge.b-dir{background:none;min-width:0;width:0;padding:0}
+.cx-hint{padding:8px 12px;color:#888;font-size:12px}
+.cx-newrow{padding:3px 8px}
+.cx-newin{width:100%;background:#313131;border:1px solid #3794ff;color:#fff;padding:3px 6px;font:12.5px inherit;outline:0;border-radius:2px}
+.cx-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.cx-tabs{display:flex;background:#181818;border-bottom:1px solid #2b2b2b;overflow-x:auto;min-height:35px}
+.cx-tab{display:flex;align-items:center;gap:6px;padding:0 6px 0 12px;height:35px;border-right:1px solid #2b2b2b;color:#9d9d9d;cursor:pointer;white-space:nowrap;font-size:12.5px}
+.cx-tab.on{background:#1f1f1f;color:#fff;box-shadow:inset 0 1px 0 #3794ff}
+.cx-tabx{background:none;border:0;color:inherit;width:20px;height:20px;border-radius:4px;cursor:pointer;font-size:13px}
+.cx-tabx:hover{background:#3c3c3c}
+.cx-tabx.dirty{color:#e2c08d;font-size:12px}
+.cx-crumbs{height:22px;padding:0 14px;display:flex;align-items:center;gap:4px;color:#a0a0a0;font-size:12px;background:#1f1f1f}
+.cx-crumbs span{color:#666}
+.cx-editor{flex:1;display:flex;min-height:0;position:relative;background:#1f1f1f}
+.cx-gutter{width:54px;flex:none;overflow:hidden;padding:10px 0;text-align:right;color:#6e7681;font:13px/20px "JetBrains Mono",Consolas,"Ubuntu Mono",monospace;user-select:none}
+.cx-gutter div{padding-right:14px;height:20px}
+.cx-gutter div.err{color:#f85149;font-weight:700}
+.cx-view{flex:1;position:relative;overflow:hidden;min-width:0}
+.cx-hl,.cx-ta{position:absolute;top:0;left:0;margin:0;padding:10px 14px;font:13px/20px "JetBrains Mono",Consolas,"Ubuntu Mono",monospace;tab-size:4;white-space:pre;border:0}
+.cx-hl{pointer-events:none;color:#d4d4d4;min-width:100%}
+.cx-l{height:20px}
+.cx-l.err{text-decoration:underline wavy #f85149;text-decoration-skip-ink:none;text-underline-offset:4px}
+.cx-ta{width:100%;height:100%;background:transparent;color:transparent;caret-color:#aeafad;resize:none;outline:0;overflow:auto}
+.cx-ta::selection{background:rgba(38,79,120,.85);color:transparent}
+.cx-curline{position:absolute;left:0;right:0;height:20px;background:#ffffff09;border-top:1px solid #282828;border-bottom:1px solid #282828;pointer-events:none}
+.cx-measure{position:absolute;visibility:hidden;font:13px "JetBrains Mono",Consolas,"Ubuntu Mono",monospace;white-space:pre}
+.cx-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#888}
+.cx-empty b{color:#ccc;font-size:15px}
+.cx-empty[hidden]{display:none}
+.t-key{color:#9cdcfe}.t-str{color:#ce9178}.t-num{color:#b5cea8}.t-bool{color:#569cd6}.t-com{color:#6a9955;font-style:italic}.t-kw{color:#c586c0}.t-attr{color:#9cdcfe}.t-var{color:#4fc1ff}.t-punc{color:#808080}.t-op{color:#d7ba7d}.t-anchor{color:#4ec9b0}.t-val{color:#d4d4d4}
+.cx-suggest{position:absolute;z-index:5;display:flex;background:#202020;border:1px solid #454545;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-height:270px;font-size:12.5px}
+.cx-suggest[hidden]{display:none}
+.cx-sg-list{width:280px;overflow:auto;padding:2px 0}
+.cx-sg-item{display:flex;align-items:center;gap:7px;height:22px;padding:0 8px;cursor:pointer;color:#ccc;white-space:nowrap}
+.cx-sg-item.on{background:#04395e;color:#fff}
+.cx-sg-k{flex:none;width:16px;height:16px;border-radius:3px;font:700 10px/16px Consolas,monospace;text-align:center;color:#1f1f1f;background:#75beff}
+.cx-sg-k.k-value{background:#b5cea8}.cx-sg-k.k-snippet{background:#dcdcaa}.cx-sg-k.k-keyword{background:#c586c0}
+.cx-sg-l{flex:1;overflow:hidden;text-overflow:ellipsis;font-family:"JetBrains Mono",Consolas,monospace}
+.cx-sg-d{color:#888;font-size:11px}
+.cx-sg-doc{width:270px;border-left:1px solid #333;padding:8px 10px;overflow:auto;color:#ccc;line-height:1.45}
+.cx-sg-doc b{color:#fff;font-family:"JetBrains Mono",Consolas,monospace}
+.cx-sg-doc p{margin:5px 0}
+.cx-sg-vals{color:#b5cea8;font-size:11.5px}
+.cx-sg-doc pre{margin:6px 0 0;font:11px/1.4 Consolas,monospace;color:#d4d4d4;background:#181818;padding:6px;border-radius:3px;white-space:pre;overflow:auto;max-height:150px}
+.cx-panel{height:118px;flex:none;border-top:1px solid #2b2b2b;background:#181818;display:flex;flex-direction:column}
+.cx-panel-h{padding:5px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#e7e7e7;border-bottom:1px solid #2b2b2b}
+.cx-probs{flex:1;overflow:auto;padding:3px 0}
+.cx-prob{display:flex;gap:8px;padding:2px 14px;cursor:pointer;align-items:baseline}
+.cx-prob:hover{background:#2a2d2e}
+.cx-prob-x{color:#f85149;font-weight:700}
+.cx-prob-loc{color:#888;margin-left:auto;white-space:nowrap}
+.cx-ok{padding:4px 14px;color:#89d185}
+.cx-status{height:22px;flex:none;display:flex;align-items:center;gap:16px;padding:0 10px;background:#0078d4;color:#fff;font-size:12px}
+.cx-sp{flex:1}
+.cx-st-ctx{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+.cx-unsaved{color:#ffe08a;font-weight:600}
+.cx-okmsg{font-weight:600}
+.cx-qo{position:absolute;top:44px;left:50%;transform:translateX(-50%);width:min(560px,90vw);background:#252526;border:1px solid #454545;border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.55);z-index:10;padding:6px}
+.cx-qo-in{width:100%;background:#313131;border:1px solid #3794ff;color:#fff;padding:6px 8px;font:13px inherit;outline:0;border-radius:3px}
+.cx-qo-list{max-height:320px;overflow:auto;margin-top:4px}
+.cx-qo-item{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:3px;cursor:pointer;color:#ccc}
+.cx-qo-item b{color:#fff;font-weight:600}
+.cx-qo-item span:last-child{color:#888;font-size:12px}
+.cx-qo-item.on{background:#04395e}
+@media (max-width:760px){.cx-side{display:none}}
+
 </style>
 </head>
 <body>
@@ -1982,7 +2076,7 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-04 10:38</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-04 11:14</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -8730,6 +8824,20 @@ Sim.cmds["run-parts"] = (x, a) => {
   for (const n of FS.ls(x.h, p)) { if (!/^[\w-]+$/.test(n)) continue; const f = p + "/" + n; if (!FS.can(x.h, x.user, f, 1)) continue; if (a.includes("--report")) x.print(`${f}:`); const c = Sim.runScript(x, f, [], true); if (c) code = c; }
   return code;
 };
+
+/* ---------- code: open a folder (or a file) in the VS Code-style editor ---------- */
+Sim.cmds.code = (x, a) => {
+  const t = a.filter(s => !s.startsWith("-"))[0] || ".";
+  if (x.f.ctr || x.f.k8s) { x.error("[sim] the code editor works on hosts; inside a container use vi or nano"); return 1; }
+  const p = Sim.resolvePath(x.f, t);
+  let dir = p, file = null;
+  if (!FS.isDir(x.h, p)) { dir = Sim.dirname(p); file = p; if (!FS.isDir(x.h, dir)) { x.error(`code: ${t}: No such file or directory (create the folder first: mkdir -p ${Sim.dirname(t)})`); return 1; } if (FS.get(x.h, p) && !FS.can(x.h, x.user, p, 4)) { x.error(`code: ${t}: Permission denied`); return 1; } }
+  if (!FS.can(x.h, x.user, dir, 4)) { x.error(`code: ${dir}: Permission denied`); return 1; }
+  x.w.editor = { host: x.f.host, path: file || dir, dir, file, workspace: true, user: x.user };
+  if (x.h.name !== "laptop") x.print(C.dim(`[sim] opening ${x.h.name}:${dir} in the editor (like VS Code's Remote SSH)`));
+  return 0;
+};
+Sim.man.code = "code - open a folder or file in the VS Code-style editor\n\n  code .            open the current folder (explorer, tabs, IntelliSense)\n  code file.yaml    open one file (its folder appears in the explorer)\n\nKeys: Ctrl+Space suggestions · Tab/Enter accept · Ctrl+S save · Ctrl+P open file · Ctrl+/ comment · Esc close a popup";
 
 /* ===================== Academy simulator: networking and containers, deeper =====================
    Slow endpoints (so proxies can time out), an app that depends on Redis, the Redis image and redis-cli,
@@ -16993,6 +17101,551 @@ function missionCard(m, i, isCur) {
   return sec;
 }
 
+/* ===================== Code editor: IntelliSense knowledge =====================
+   Small schemas for the files DevOps people write every day, with a plain-English doc for every key.
+   Schema node: { d: doc, v: [values], o: {children} (object), a: node (array of these), m: node (map of
+   name -> node), s: "string"|"number"|"bool" }. Keys of `o` ending in "?" are optional-looking but treated
+   the same. */
+{
+const CI = window.CodeIntel = {};
+const o = (d, kids, x = {}) => ({ d, o: kids, ...x });
+const arr = (d, item, x = {}) => ({ d, a: item, ...x });
+const val = (d, v, x = {}) => ({ d, ...(v ? { v } : {}), ...x });
+const map = (d, item, x = {}) => ({ d, m: item || val("A value."), ...x });
+
+/* ---------- Kubernetes ---------- */
+const probe = d => o(d, {
+  httpGet: o("Probe with an HTTP GET; 200-399 counts as success.", { path: val("URL path to request, e.g. /health."), port: val("Container port (number or name)."), scheme: val("HTTP or HTTPS.", ["HTTP", "HTTPS"]) }),
+  tcpSocket: o("Probe by opening a TCP connection.", { port: val("Port to connect to.") }),
+  exec: o("Probe by running a command in the container; exit 0 = success.", { command: arr("Command and arguments.", val("An argument.")) }),
+  initialDelaySeconds: val("Seconds to wait after the container starts before the first probe.", null, { s: "number" }),
+  periodSeconds: val("How often to probe (default 10).", null, { s: "number" }),
+  timeoutSeconds: val("Seconds before a probe times out (default 1).", null, { s: "number" }),
+  failureThreshold: val("Consecutive failures before giving up (default 3).", null, { s: "number" }),
+  successThreshold: val("Consecutive successes to be considered healthy again.", null, { s: "number" })
+});
+const resources = o("CPU and memory this container asks for (requests) and may use at most (limits).", {
+  requests: o("Reserved for the container; the scheduler only places the pod where these fit.", { cpu: val("CPU cores: 1, 0.5 or 500m (millicores)."), memory: val("Memory: 128Mi, 1Gi (Mi/Gi are powers of two).") }),
+  limits: o("The ceiling: CPU above it is throttled, memory above it is OOMKilled.", { cpu: val("Max CPU, e.g. 1 or 500m."), memory: val("Max memory, e.g. 256Mi.") })
+});
+const container = o("A container in the pod.", {
+  name: val("Container name (unique in the pod)."),
+  image: val("Image to run, ideally with an exact tag: repo/name:1.4.2.", ["catshop:1.1", "nginx:1.27-alpine", "redis:7-alpine", "postgres:16-alpine", "busybox:1.36"]),
+  imagePullPolicy: val("When to pull the image.", ["IfNotPresent", "Always", "Never"]),
+  command: arr("Overrides the image's ENTRYPOINT.", val("An argument.")),
+  args: arr("Overrides the image's CMD (arguments).", val("An argument.")),
+  workingDir: val("Working directory inside the container."),
+  ports: arr("Ports the container listens on (documentation + named ports).", o("A container port.", { containerPort: val("Port number the app listens on.", null, { s: "number" }), name: val("Optional name, usable as targetPort."), protocol: val("TCP (default), UDP or SCTP.", ["TCP", "UDP"]) })),
+  env: arr("Environment variables.", o("One variable.", { name: val("Variable name."), value: val("Literal value (strings: quote numbers)."), valueFrom: o("Read the value from somewhere else.", { secretKeyRef: o("A key in a Secret.", { name: val("Secret name."), key: val("Key in the Secret.") }), configMapKeyRef: o("A key in a ConfigMap.", { name: val("ConfigMap name."), key: val("Key in the ConfigMap.") }), fieldRef: o("A field of the pod.", { fieldPath: val("e.g. metadata.name, status.podIP.") }) }) })),
+  envFrom: arr("Import every key of a ConfigMap or Secret as variables.", o("A source.", { configMapRef: o("A ConfigMap.", { name: val("ConfigMap name.") }), secretRef: o("A Secret.", { name: val("Secret name.") }) })),
+  resources,
+  livenessProbe: probe("If this fails, the container is restarted."),
+  readinessProbe: probe("While this fails, the pod gets no traffic from Services."),
+  startupProbe: probe("Holds off the other probes until the app has started (slow starters)."),
+  volumeMounts: arr("Where volumes appear inside the container.", o("A mount.", { name: val("Name of a volume in spec.volumes."), mountPath: val("Path inside the container, e.g. /data."), readOnly: val("Mount read-only.", ["true", "false"]), subPath: val("Mount only this sub-path of the volume.") })),
+  securityContext: o("Security settings for this container.", { runAsNonRoot: val("Refuse to start as root.", ["true", "false"]), runAsUser: val("UID to run as.", null, { s: "number" }), readOnlyRootFilesystem: val("Make the image's filesystem read-only.", ["true", "false"]), allowPrivilegeEscalation: val("Allow setuid etc.", ["false", "true"]), capabilities: o("Linux capabilities.", { drop: arr("Capabilities to drop, e.g. ALL.", val("A capability.", ["ALL"])), add: arr("Capabilities to add.", val("A capability.")) }) })
+});
+const podSpec = o("What runs in each pod.", {
+  containers: arr("The app containers.", container),
+  initContainers: arr("Containers that run to completion before the app containers start.", container),
+  volumes: arr("Volumes the containers can mount.", o("A volume.", { name: val("Volume name (referenced by volumeMounts)."), persistentVolumeClaim: o("Use a PVC.", { claimName: val("PVC name.") }), configMap: o("Files from a ConfigMap.", { name: val("ConfigMap name.") }), secret: o("Files from a Secret.", { secretName: val("Secret name.") }), emptyDir: o("Scratch space that lives as long as the pod.", {}) })),
+  serviceAccountName: val("ServiceAccount (identity) the pod runs as."),
+  imagePullSecrets: arr("Secrets with registry credentials.", o("A secret.", { name: val("Secret name.") })),
+  restartPolicy: val("What to do when containers exit.", ["Always", "OnFailure", "Never"]),
+  nodeSelector: map("Only schedule on nodes with these labels."),
+  terminationGracePeriodSeconds: val("Seconds between SIGTERM and SIGKILL on shutdown.", null, { s: "number" }),
+  securityContext: o("Pod-wide security settings.", { runAsNonRoot: val("Refuse root.", ["true", "false"]), runAsUser: val("UID.", null, { s: "number" }), fsGroup: val("Group that owns mounted volumes.", null, { s: "number" }) }),
+  tolerations: arr("Allow scheduling onto tainted nodes.", o("A toleration.", { key: val("Taint key."), operator: val("Match operator.", ["Equal", "Exists"]), value: val("Taint value."), effect: val("Taint effect.", ["NoSchedule", "PreferNoSchedule", "NoExecute"]) })),
+  affinity: o("Advanced placement rules (node and pod affinity).", {})
+});
+const meta = o("Name, namespace, labels and annotations.", { name: val("Object name (lowercase, dashes)."), namespace: val("Namespace (default if omitted)."), labels: map("Key/value labels used by selectors."), annotations: map("Free-form metadata for tools.") });
+const template = o("The pod template: labels + pod spec.", { metadata: o("Pod metadata.", { labels: map("Must match the selector.") }), spec: podSpec });
+const selector = o("Which pods belong to this object.", { matchLabels: map("Labels the pods must have (must match template.metadata.labels).") });
+CI.k8sSpec = {
+  Deployment: o("Desired state of the Deployment.", { replicas: val("How many pods to run.", null, { s: "number" }), selector, template, strategy: o("How updates roll out.", { type: val("Update strategy.", ["RollingUpdate", "Recreate"]), rollingUpdate: o("Rolling update tuning.", { maxSurge: val("Extra pods allowed during an update (number or %)."), maxUnavailable: val("Pods allowed to be unavailable during an update.") }) }), revisionHistoryLimit: val("Old ReplicaSets to keep for rollbacks.", null, { s: "number" }), minReadySeconds: val("Seconds a new pod must be Ready before counting as available.", null, { s: "number" }) }),
+  StatefulSet: o("Desired state of the StatefulSet.", { serviceName: val("Headless Service that gives pods stable DNS names."), replicas: val("How many pods.", null, { s: "number" }), selector, template, volumeClaimTemplates: arr("A PVC per pod, created from this template.", o("A claim template.", { metadata: o("Claim name.", { name: val("Claim name prefix (claim = NAME-POD).") }), spec: o("Claim spec.", { accessModes: arr("Access modes.", val("Mode.", ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"])), storageClassName: val("StorageClass to use."), resources: o("Size.", { requests: o("Requested size.", { storage: val("Size, e.g. 1Gi.") }) }) }) })), podManagementPolicy: val("Start pods in order, or all at once.", ["OrderedReady", "Parallel"]) }),
+  Service: o("How to reach a set of pods.", { type: val("How the Service is exposed.", ["ClusterIP", "NodePort", "LoadBalancer", "ExternalName"]), selector: map("Send traffic to Ready pods with these labels."), ports: arr("Ports the Service exposes.", o("A port.", { name: val("Port name."), port: val("Port on the Service.", null, { s: "number" }), targetPort: val("Container port (number or name) traffic goes to."), protocol: val("Protocol.", ["TCP", "UDP"]), nodePort: val("Port on every node (NodePort type, 30000-32767).", null, { s: "number" }) })), clusterIP: val("Fixed IP, or None for a headless Service.", ["None"]) }),
+  Ingress: o("HTTP routing into the cluster.", { ingressClassName: val("Which ingress controller handles this.", ["nginx"]), rules: arr("Routing rules.", o("A rule.", { host: val("Host name to match, e.g. shop.catshop.example."), http: o("HTTP paths.", { paths: arr("Paths.", o("A path.", { path: val("URL path, e.g. /."), pathType: val("How the path matches.", ["Prefix", "Exact", "ImplementationSpecific"]), backend: o("Where to send it.", { service: o("A Service.", { name: val("Service name."), port: o("Service port.", { number: val("Port number.", null, { s: "number" }) }) }) }) })) }) })), tls: arr("TLS settings.", o("A TLS block.", { hosts: arr("Hosts covered.", val("A host.")), secretName: val("Secret with the certificate.") })) }),
+  HorizontalPodAutoscaler: o("Autoscaling settings.", { scaleTargetRef: o("What to scale.", { apiVersion: val("API of the target.", ["apps/v1"]), kind: val("Kind of the target.", ["Deployment", "StatefulSet"]), name: val("Name of the target.") }), minReplicas: val("Never fewer than this.", null, { s: "number" }), maxReplicas: val("Never more than this.", null, { s: "number" }), metrics: arr("What to scale on.", o("A metric.", { type: val("Metric type.", ["Resource", "Pods", "External"]), resource: o("A resource metric.", { name: val("Resource.", ["cpu", "memory"]), target: o("Target.", { type: val("Target type.", ["Utilization", "AverageValue"]), averageUtilization: val("Target % of the request.", null, { s: "number" }) }) }) })) }),
+  PersistentVolumeClaim: o("A request for storage.", { accessModes: arr("Access modes.", val("Mode.", ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"])), storageClassName: val("StorageClass (standard on kind).", ["standard"]), resources: o("Size.", { requests: o("Requested size.", { storage: val("e.g. 1Gi.") }) }) }),
+  Application: o("An Argo CD application: sync a Git path to a cluster.", { project: val("Argo CD project.", ["default"]), source: o("Where the manifests are.", { repoURL: val("Git repository URL."), targetRevision: val("Branch, tag or commit.", ["main", "HEAD"]), path: val("Folder inside the repo.") }), destination: o("Where to deploy.", { server: val("Cluster API URL.", ["https://kubernetes.default.svc"]), namespace: val("Namespace.") }), syncPolicy: o("Sync behaviour.", { automated: o("Sync automatically.", { prune: val("Delete resources removed from Git.", ["true", "false"]), selfHeal: val("Undo manual changes in the cluster.", ["true", "false"]) }) }) })
+};
+CI.k8sTop = {
+  apiVersion: val("API group/version for this kind.", ["v1", "apps/v1", "networking.k8s.io/v1", "autoscaling/v2", "rbac.authorization.k8s.io/v1", "argoproj.io/v1alpha1"]),
+  kind: val("The type of object.", ["Deployment", "Service", "ConfigMap", "Secret", "Ingress", "StatefulSet", "PersistentVolumeClaim", "HorizontalPodAutoscaler", "Namespace", "ServiceAccount", "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "Pod", "Application"]),
+  metadata: meta
+};
+CI.k8sExtra = {
+  ConfigMap: { data: map("Configuration keys and values (strings).") },
+  Secret: { type: val("Secret type.", ["Opaque", "kubernetes.io/tls", "kubernetes.io/dockerconfigjson"]), data: map("Base64-encoded values."), stringData: map("Plain values; Kubernetes encodes them for you.") },
+  Role: { rules: arr("What's allowed (in this namespace).", o("A rule.", { apiGroups: arr("API groups: \"\" for core, apps, batch…", val("A group.", ["\"\"", "apps", "batch", "networking.k8s.io"])), resources: arr("Resources.", val("A resource.", ["pods", "pods/log", "deployments", "services", "configmaps", "secrets"])), verbs: arr("Allowed actions.", val("A verb.", ["get", "list", "watch", "create", "update", "patch", "delete"])), resourceNames: arr("Limit to these names.", val("A name.")) })) },
+  RoleBinding: { roleRef: o("The Role or ClusterRole to grant.", { apiGroup: val("Always rbac.authorization.k8s.io.", ["rbac.authorization.k8s.io"]), kind: val("Role or ClusterRole.", ["Role", "ClusterRole"]), name: val("Its name.") }), subjects: arr("Who gets it.", o("A subject.", { kind: val("Subject kind.", ["ServiceAccount", "User", "Group"]), name: val("Name."), namespace: val("Namespace (ServiceAccounts).") })) }
+};
+CI.k8sExtra.ClusterRole = CI.k8sExtra.Role; CI.k8sExtra.ClusterRoleBinding = CI.k8sExtra.RoleBinding;
+CI.kindCluster = o("A kind cluster config.", { kind: val("Cluster.", ["Cluster"]), apiVersion: val("kind's config API.", ["kind.x-k8s.io/v1alpha4"]), name: val("Cluster name."), nodes: arr("Nodes (containers) in the cluster.", o("A node.", { role: val("Node role.", ["control-plane", "worker"]), extraPortMappings: arr("Expose node ports on your laptop.", o("A mapping.", { containerPort: val("Port on the node.", null, { s: "number" }), hostPort: val("Port on your laptop.", null, { s: "number" }), protocol: val("Protocol.", ["TCP"]) })) })) });
+
+/* ---------- Docker Compose ---------- */
+CI.compose = o("A Compose file.", {
+  name: val("Project name (default: the folder name)."),
+  services: map("The containers that make up the app.", o("A service.", {
+    image: val("Image to run.", ["postgres:16-alpine", "redis:7-alpine", "caddy:2", "nginx:1.27-alpine", "node:22-alpine"]),
+    build: o("Build the image from a Dockerfile (or just a path).", { context: val("Folder sent to the build."), dockerfile: val("Dockerfile path."), args: map("Build arguments.") }),
+    container_name: val("Fixed container name (makes scaling impossible)."),
+    command: val("Override the image's command."),
+    ports: arr("Publish ports: \"HOST:CONTAINER\" (only what outside must reach).", val("A mapping, e.g. \"8080:3000\".")),
+    expose: arr("Ports reachable by other services only (documentation).", val("A port.")),
+    environment: map("Environment variables."),
+    env_file: arr("Files with KEY=value lines.", val("A file, e.g. .env.")),
+    volumes: arr("Mounts: named volumes (data) or ./paths (config).", val("e.g. dbdata:/var/lib/postgresql/data")),
+    depends_on: map("Start after these services (with condition: service_healthy, wait for health).", o("A dependency.", { condition: val("What to wait for.", ["service_started", "service_healthy", "service_completed_successfully"]) })),
+    restart: val("Restart policy.", ["unless-stopped", "always", "on-failure", "no"]),
+    healthcheck: o("How Docker checks the service is healthy.", { test: val("Command, e.g. [\"CMD\", \"pg_isready\", \"-U\", \"postgres\"]."), interval: val("Time between checks, e.g. 10s."), timeout: val("Time before a check fails, e.g. 5s."), retries: val("Failures before unhealthy.", null, { s: "number" }), start_period: val("Grace period after start, e.g. 30s.") }),
+    networks: arr("Networks to join.", val("A network name.")),
+    user: val("User to run as, e.g. node or 1000:1000."),
+    working_dir: val("Working directory."),
+    labels: map("Labels."),
+    deploy: o("Resource limits and replicas.", { replicas: val("How many copies.", null, { s: "number" }), resources: o("Limits.", { limits: o("Ceilings.", { cpus: val("e.g. \"0.5\"."), memory: val("e.g. 512M.") }) }) })
+  })),
+  volumes: map("Named volumes (data that survives containers).", o("A volume.", {})),
+  networks: map("Networks (Compose makes a default one).", o("A network.", { driver: val("Driver.", ["bridge"]) }))
+});
+
+/* ---------- GitHub Actions ---------- */
+const step = o("A step.", {
+  name: val("Shown in the logs."),
+  uses: val("An action to run, pinned to a version.", ["actions/checkout@v5", "actions/setup-node@v5", "docker/login-action@v3", "docker/build-push-action@v6", "docker/setup-buildx-action@v3", "aquasecurity/trivy-action@0.28.0", "aws-actions/configure-aws-credentials@v4", "appleboy/ssh-action@v1"]),
+  with: map("Inputs for the action."),
+  run: val("Shell commands (use | for several lines)."),
+  env: map("Environment for this step."),
+  id: val("ID to reference outputs: steps.ID.outputs.X."),
+  if: val("Run only if this expression is true, e.g. github.ref == 'refs/heads/main'."),
+  "working-directory": val("Directory to run in."),
+  "continue-on-error": val("Don't fail the job if this step fails.", ["true", "false"])
+});
+CI.gha = o("A GitHub Actions workflow.", {
+  name: val("Workflow name."),
+  on: o("What triggers the workflow.", { push: o("On push.", { branches: arr("Branches.", val("A branch.", ["main"])), tags: arr("Tags, e.g. v*.", val("A pattern.")), paths: arr("Only when these paths change.", val("A glob.")) }), pull_request: o("On pull requests.", { branches: arr("Target branches.", val("A branch.", ["main"])) }), workflow_dispatch: o("Manual run button.", {}), schedule: arr("Cron schedules (UTC).", o("A schedule.", { cron: val("e.g. \"0 3 * * *\".") })) }),
+  permissions: o("Token permissions (least privilege).", { contents: val("Repo contents.", ["read", "write", "none"]), packages: val("GitHub Packages (ghcr.io).", ["read", "write", "none"]), "id-token": val("OIDC tokens (cloud login without keys).", ["write", "none"]), "pull-requests": val("Pull requests.", ["read", "write", "none"]) }),
+  env: map("Environment for every job."),
+  concurrency: o("Avoid overlapping runs.", { group: val("Runs in the same group queue/cancel."), "cancel-in-progress": val("Cancel the older run.", ["true", "false"]) }),
+  jobs: map("The jobs in this workflow.", o("A job.", {
+    name: val("Job name."),
+    "runs-on": val("Runner type.", ["ubuntu-latest", "ubuntu-24.04"]),
+    needs: val("Jobs that must finish first."),
+    if: val("Run only if this expression is true."),
+    environment: val("Deployment environment (approvals, secrets).", ["staging", "production"]),
+    permissions: o("Token permissions for this job.", { contents: val("", ["read", "write", "none"]), packages: val("", ["read", "write", "none"]), "id-token": val("", ["write", "none"]) }),
+    env: map("Environment for this job."),
+    "timeout-minutes": val("Cancel after this long.", null, { s: "number" }),
+    strategy: o("Matrix builds.", { matrix: map("Variables to combine."), "fail-fast": val("Stop others when one fails.", ["true", "false"]) }),
+    services: map("Side containers (databases for tests).", o("A service container.", { image: val("Image."), ports: arr("Ports.", val("A mapping.")), env: map("Environment.") })),
+    steps: arr("The steps, in order.", step)
+  }))
+});
+
+/* ---------- Ansible, Prometheus rules ---------- */
+const task = o("A task.", { name: val("What it does (shown in output)."), apt: o("Install packages (Debian/Ubuntu).", { name: val("Package(s)."), state: val("State.", ["present", "latest", "absent"]), update_cache: val("apt update first.", ["true", "false"]) }), copy: o("Copy a file.", { src: val("Local file."), dest: val("Destination path."), mode: val("Permissions, e.g. \"0644\"."), owner: val("Owner.") }), template: o("Render a Jinja2 template.", { src: val("Template file."), dest: val("Destination.") }), service: o("Manage a service.", { name: val("Service name."), state: val("State.", ["started", "stopped", "restarted", "reloaded"]), enabled: val("Start at boot.", ["true", "false"]) }), user: o("Manage a user.", { name: val("User name."), groups: val("Groups."), shell: val("Login shell.") }), file: o("Files and folders.", { path: val("Path."), state: val("State.", ["directory", "file", "absent", "link"]), mode: val("Permissions.") }), command: val("Run a command (not idempotent: prefer modules)."), shell: val("Run through a shell (not idempotent)."), become: val("Use sudo.", ["true", "false"]), notify: val("Handler to run if this changed."), when: val("Condition.") });
+CI.ansible = arr("A playbook: a list of plays.", o("A play.", { name: val("Play name."), hosts: val("Inventory group or host.", ["all", "web"]), become: val("Use sudo for every task.", ["true", "false"]), vars: map("Variables."), tasks: arr("Tasks, in order.", task), handlers: arr("Tasks that run when notified.", task) }));
+CI.promRules = o("Prometheus alerting rules.", { groups: arr("Rule groups.", o("A group.", { name: val("Group name."), rules: arr("Rules.", o("A rule.", { alert: val("Alert name, e.g. HighErrorRate."), expr: val("PromQL condition, e.g. rate(http_requests_total{status=~\"5..\"}[5m]) > 0.05."), for: val("How long it must be true before firing, e.g. 5m."), labels: o("Labels for routing.", { severity: val("Severity.", ["page", "critical", "warning", "info"]) }), annotations: o("Text for humans.", { summary: val("One line."), description: val("Details."), runbook_url: val("Link to the runbook.") }) })) })) });
+
+/* ---------- line-based formats ---------- */
+CI.lineKeys = {
+  dockerfile: [["FROM", "Base image (use a small, pinned one). FROM img AS name starts a stage."], ["RUN", "Run a command while building (creates a layer)."], ["COPY", "Copy files from the build context (or --from=stage)."], ["ADD", "Like COPY, plus URLs and auto-extracting tar files. Prefer COPY."], ["WORKDIR", "Set the working directory (creates it)."], ["ENV", "Set an environment variable for build and runtime."], ["ARG", "A build-time variable (docker build --build-arg)."], ["EXPOSE", "Document the port the app listens on."], ["USER", "Run as this user (not root!)."], ["CMD", "Default command, JSON form: [\"node\", \"server.js\"]."], ["ENTRYPOINT", "The executable that always runs."], ["HEALTHCHECK", "How Docker checks the container is healthy."], ["LABEL", "Metadata, e.g. org.opencontainers.image.source."], ["VOLUME", "Mark a path as a volume."]],
+  nginx: [["server", "A virtual server: server { listen ...; server_name ...; }"], ["listen", "Port (and options): listen 80; listen 443 ssl;"], ["server_name", "Host names this server answers."], ["location", "Settings for a URL path: location /api/ { ... }"], ["proxy_pass", "Forward to an upstream: proxy_pass http://127.0.0.1:3000;"], ["proxy_set_header", "Set a header for the upstream, e.g. Host $host."], ["proxy_read_timeout", "How long to wait for the upstream's response (default 60s)."], ["upstream", "A group of backend servers for load balancing."], ["root", "Folder to serve files from."], ["index", "Default file names."], ["try_files", "Try files in order, e.g. $uri /index.html."], ["return", "Return a status (and URL): return 301 https://$host$request_uri;"], ["include", "Include another file."], ["ssl_certificate", "Path to the certificate (fullchain)."], ["ssl_certificate_key", "Path to the private key."], ["add_header", "Add a response header."], ["client_max_body_size", "Max upload size, e.g. 10m."], ["gzip", "Compress responses: on/off."]],
+  caddy: [["reverse_proxy", "Forward requests: reverse_proxy web:3000"], ["respond", "Reply with fixed text: respond \"OK\" 200"], ["file_server", "Serve static files."], ["root", "Site root: root * /srv/www"], ["encode", "Compression: encode gzip zstd"], ["header", "Set response headers."], ["tls", "TLS options, e.g. an email for ACME."], ["redir", "Redirect: redir https://example.com{uri}"], ["handle", "Route a path to directives."], ["handle_path", "Like handle, and strips the path prefix."], ["log", "Enable access logging."]],
+  sshd: [["PermitRootLogin", "Allow root over SSH: no (recommended), prohibit-password, yes.", ["no", "prohibit-password", "yes"]], ["PasswordAuthentication", "Allow passwords (no = keys only).", ["no", "yes"]], ["PubkeyAuthentication", "Allow SSH keys.", ["yes", "no"]], ["KbdInteractiveAuthentication", "Keyboard-interactive auth (usually no).", ["no", "yes"]], ["Port", "Port sshd listens on (22)."], ["AllowUsers", "Only these users may log in."], ["MaxAuthTries", "Attempts per connection."], ["X11Forwarding", "Forward X11 (usually no).", ["no", "yes"]], ["ClientAliveInterval", "Seconds between keepalives."], ["Include", "Include other files (first value of a setting wins!)."]],
+  logrotate: [["daily", "Rotate every day."], ["weekly", "Rotate every week."], ["monthly", "Rotate every month."], ["rotate", "How many old files to keep, e.g. rotate 7."], ["size", "Rotate when bigger than this, e.g. size 100M."], ["compress", "gzip old files."], ["delaycompress", "Don't compress the newest old file."], ["missingok", "No error if the log is missing."], ["notifempty", "Don't rotate empty files."], ["copytruncate", "Copy then empty the file (the app keeps its handle)."], ["create", "Create a new file: create 0640 user group."], ["postrotate", "Commands after rotating (until endscript)."], ["endscript", "Ends a postrotate/prerotate block."], ["sharedscripts", "Run scripts once for all matched files."]]
+};
+CI.unitKeys = {
+  Unit: [["Description", "Human-readable name."], ["After", "Start after these units, e.g. network.target."], ["Requires", "Hard dependency."], ["Wants", "Soft dependency."]],
+  Service: [["Type", "How systemd knows it started.", ["simple", "exec", "forking", "oneshot", "notify"]], ["User", "Run as this user."], ["Group", "Run as this group."], ["WorkingDirectory", "Directory to start in."], ["ExecStart", "Command to run (absolute path!)."], ["ExecReload", "Command for systemctl reload."], ["Restart", "When to restart.", ["always", "on-failure", "no"]], ["RestartSec", "Seconds to wait before restarting."], ["Environment", "Variables: Environment=PORT=3000"], ["EnvironmentFile", "File with KEY=value lines (- prefix = optional)."], ["MemoryMax", "Hard memory limit, e.g. 512M."], ["CPUQuota", "CPU limit, e.g. 50%."], ["StandardOutput", "Where stdout goes.", ["journal", "null"]]],
+  Install: [["WantedBy", "Target that starts it at boot.", ["multi-user.target"]]],
+  Timer: [["OnCalendar", "When to run, e.g. daily or *-*-* 03:00:00."], ["Persistent", "Catch up on missed runs.", ["true", "false"]], ["Unit", "The service to start."]]
+};
+CI.hclKeys = [["resource", "Something Terraform creates and manages: resource \"TYPE\" \"NAME\" { }"], ["data", "Read existing infrastructure: data \"TYPE\" \"NAME\" { }"], ["variable", "An input: variable \"name\" { type = string, default = ... }"], ["output", "A value to show/share: output \"name\" { value = ... }"], ["provider", "Configure a provider (credentials, region)."], ["module", "Use a reusable module."], ["locals", "Named expressions to avoid repetition."], ["terraform", "Settings: required_providers, backend."]];
+CI.hclTypes = [["aws_instance", "An EC2 virtual machine.", ["ami", "instance_type", "count", "subnet_id", "vpc_security_group_ids", "key_name", "user_data", "tags"]], ["aws_security_group", "A firewall for instances.", ["name", "description", "vpc_id", "ingress", "egress", "tags"]], ["aws_lb", "An application/network load balancer.", ["name", "load_balancer_type", "subnets", "security_groups"]], ["aws_lb_target_group", "Targets behind a load balancer.", ["name", "port", "protocol", "vpc_id", "health_check"]], ["aws_lb_listener", "A port on a load balancer.", ["load_balancer_arn", "port", "protocol", "default_action"]], ["aws_lb_target_group_attachment", "Attach an instance to a target group.", ["target_group_arn", "target_id", "port"]], ["aws_s3_bucket", "An S3 bucket.", ["bucket", "tags"]], ["aws_dynamodb_table", "A DynamoDB table (often for state locks).", ["name", "billing_mode", "hash_key", "attribute"]], ["aws_vpc", "A virtual private network.", ["cidr_block", "tags"]], ["aws_subnet", "A subnet in a VPC.", ["vpc_id", "cidr_block", "availability_zone", "tags"]], ["aws_iam_role", "An IAM role.", ["name", "assume_role_policy"]]];
+
+/* ---------- snippets ---------- */
+CI.snippets = {
+  k8s: [
+    ["deployment", "Deployment", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ${1:app}\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: ${1:app}\n  template:\n    metadata:\n      labels:\n        app: ${1:app}\n    spec:\n      containers:\n        - name: ${1:app}\n          image: catshop:1.1\n          ports:\n            - containerPort: 3000\n          resources:\n            requests:\n              cpu: 100m\n              memory: 128Mi\n            limits:\n              memory: 256Mi\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 3000\n"],
+    ["service", "Service", "apiVersion: v1\nkind: Service\nmetadata:\n  name: ${1:app}\nspec:\n  selector:\n    app: ${1:app}\n  ports:\n    - port: 80\n      targetPort: 3000\n"],
+    ["configmap", "ConfigMap", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: ${1:app-config}\ndata:\n  LOG_LEVEL: info\n"],
+    ["secret", "Secret", "apiVersion: v1\nkind: Secret\nmetadata:\n  name: ${1:app-secret}\ntype: Opaque\nstringData:\n  PASSWORD: change-me\n"],
+    ["ingress", "Ingress", "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: ${1:app}\nspec:\n  ingressClassName: nginx\n  rules:\n    - host: shop.catshop.example\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: ${1:app}\n                port:\n                  number: 80\n"],
+    ["hpa", "HorizontalPodAutoscaler", "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: ${1:app}\nspec:\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: ${1:app}\n  minReplicas: 2\n  maxReplicas: 8\n  metrics:\n    - type: Resource\n      resource:\n        name: cpu\n        target:\n          type: Utilization\n          averageUtilization: 50\n"],
+    ["statefulset", "StatefulSet with a volume", "apiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: ${1:db}\nspec:\n  serviceName: ${1:db}\n  replicas: 1\n  selector:\n    matchLabels:\n      app: ${1:db}\n  template:\n    metadata:\n      labels:\n        app: ${1:db}\n    spec:\n      containers:\n        - name: ${1:db}\n          image: redis:7-alpine\n          volumeMounts:\n            - name: data\n              mountPath: /data\n  volumeClaimTemplates:\n    - metadata:\n        name: data\n      spec:\n        accessModes: [\"ReadWriteOnce\"]\n        resources:\n          requests:\n            storage: 1Gi\n"],
+    ["pvc", "PersistentVolumeClaim", "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: ${1:data}\nspec:\n  accessModes: [\"ReadWriteOnce\"]\n  resources:\n    requests:\n      storage: 1Gi\n"],
+    ["role", "Role", "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: ${1:deployer}\n  namespace: default\nrules:\n  - apiGroups: [\"apps\"]\n    resources: [\"deployments\"]\n    verbs: [\"get\", \"list\", \"patch\"]\n"],
+    ["rolebinding", "RoleBinding", "apiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: ${1:deployer}\n  namespace: default\nroleRef:\n  apiGroup: rbac.authorization.k8s.io\n  kind: Role\n  name: ${1:deployer}\nsubjects:\n  - kind: ServiceAccount\n    name: ${1:deployer}\n    namespace: default\n"]
+  ],
+  compose: [["compose", "Compose: app + Postgres", "services:\n  web:\n    image: ${1:catshop:1.1}\n    ports:\n      - \"8080:3000\"\n    environment:\n      DATABASE_URL: postgres://app:secret@db:5432/app\n    depends_on:\n      db:\n        condition: service_healthy\n    restart: unless-stopped\n\n  db:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_PASSWORD: secret\n      POSTGRES_DB: app\n    volumes:\n      - dbdata:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-U\", \"app\"]\n      interval: 5s\n      retries: 10\n    restart: unless-stopped\n\nvolumes:\n  dbdata:\n"], ["service", "A service", "  ${1:name}:\n    image: \n    restart: unless-stopped\n"]],
+  gha: [["workflow", "CI workflow", "name: ${1:CI}\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n"], ["checkout", "Checkout step", "- uses: actions/checkout@v5\n"], ["docker-build-push", "Build and push an image", "- uses: docker/login-action@v3\n  with:\n    registry: ghcr.io\n    username: ${{ github.actor }}\n    password: ${{ secrets.GITHUB_TOKEN }}\n- uses: docker/build-push-action@v6\n  with:\n    push: true\n    tags: ghcr.io/${{ github.repository }}:${{ github.sha }}\n"]],
+  dockerfile: [["node", "Node.js multi-stage, non-root", "FROM node:22-alpine AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\n\nFROM node:22-alpine\nWORKDIR /app\nCOPY --from=build /app .\nUSER node\nEXPOSE 3000\nHEALTHCHECK CMD wget -qO- http://localhost:3000/health || exit 1\nCMD [\"node\", \"server.js\"]\n"]],
+  nginx: [["server", "Reverse proxy server block", "server {\n    listen 80;\n    server_name ${1:example.com};\n\n    location / {\n        proxy_pass http://127.0.0.1:3000;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}\n"], ["upstream", "Load-balanced upstream", "upstream ${1:app} {\n    server 10.0.0.11:3000;\n    server 10.0.0.12:3000;\n}\n"]],
+  caddy: [["site", "Site with HTTPS + reverse proxy", "${1:shop.example} {\n\treverse_proxy web:3000\n}\n"]],
+  unit: [["service", "systemd service", "[Unit]\nDescription=${1:My app}\nAfter=network.target\n\n[Service]\nUser=deploy\nWorkingDirectory=/opt/app\nExecStart=/usr/bin/node /opt/app/server.js\nRestart=always\nEnvironment=PORT=3000\n\n[Install]\nWantedBy=multi-user.target\n"]],
+  hcl: [["instance", "aws_instance", "resource \"aws_instance\" \"${1:web}\" {\n  ami           = \"ami-0sim123ubuntu\"\n  instance_type = \"t3.micro\"\n\n  tags = {\n    Name = \"${1:web}\"\n  }\n}\n"], ["variable", "variable", "variable \"${1:name}\" {\n  type    = string\n  default = \"\"\n}\n"], ["output", "output", "output \"${1:name}\" {\n  value = \n}\n"]],
+  logrotate: [["logrotate", "logrotate block", "/var/log/${1:app}/*.log {\n    daily\n    rotate 7\n    compress\n    delaycompress\n    missingok\n    notifempty\n    copytruncate\n}\n"]],
+  ansible: [["playbook", "Playbook", "- name: ${1:Configure web servers}\n  hosts: all\n  become: true\n  tasks:\n    - name: Install nginx\n      apt:\n        name: nginx\n        state: present\n        update_cache: true\n    - name: Start nginx\n      service:\n        name: nginx\n        state: started\n        enabled: true\n"]],
+  prom: [["alert", "Alert rule", "groups:\n  - name: ${1:catshop}\n    rules:\n      - alert: HighErrorRate\n        expr: sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m])) > 0.05\n        for: 5m\n        labels:\n          severity: page\n        annotations:\n          summary: More than 5% of requests are failing\n"]]
+};
+}
+
+/* ===================== Academy: VS Code-style editor (`code .`) =====================
+   Explorer, tabs, syntax highlighting, schema-aware IntelliSense (Kubernetes, Compose, GitHub Actions,
+   Ansible, Prometheus rules, Dockerfile, nginx, Caddy, systemd, sshd, logrotate, Terraform), snippets,
+   a Problems panel from the simulator's parsers, Ctrl+P quick open and a status bar. No dependencies:
+   a transparent textarea sits on top of highlighted text, so typing, undo and selection stay native. */
+window.AcCode = (() => {
+  const CI = window.CodeIntel;
+  const E = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const LH = 20, PADX = 14, PADY = 10;
+  const LANGS = { k8s: "Kubernetes YAML", compose: "Docker Compose", gha: "GitHub Actions", ansible: "Ansible", prom: "Prometheus rules", kindcfg: "kind config", yaml: "YAML", dockerfile: "Dockerfile", hcl: "Terraform", nginx: "nginx", caddy: "Caddyfile", unit: "systemd unit", sshd: "sshd_config", logrotate: "logrotate", ini: "INI", shell: "Shell script", json: "JSON", text: "Plain text", markdown: "Markdown" };
+
+  /* ---------- language detection ---------- */
+  const langOf = (path, text) => {
+    const b = path.split("/").pop();
+    if (/Dockerfile/.test(b)) return "dockerfile";
+    if (/\.tf$/.test(b)) return "hcl";
+    if (/Caddyfile/.test(b)) return "caddy";
+    if (/\.service$|\.timer$/.test(b)) return "unit";
+    if (/sshd_config/.test(path)) return "sshd";
+    if (/logrotate/.test(path)) return "logrotate";
+    if (/nginx|sites-(available|enabled)|conf\.d/.test(path) || /\.conf$/.test(b) && /server\s*\{/.test(text)) return "nginx";
+    if (/\.sh$/.test(b) || /^#!.*sh/.test(text)) return "shell";
+    if (/\.json$/.test(b)) return "json";
+    if (/\.md$/.test(b)) return "markdown";
+    if (/inventory|\.ini$/.test(b)) return "ini";
+    if (/\.ya?ml$/.test(b)) {
+      if (/\.github\/workflows\//.test(path) || /^jobs:/m.test(text) && /^on:/m.test(text)) return "gha";
+      if (/^(docker-)?compose\.ya?ml$/.test(b) || /^services:/m.test(text)) return "compose";
+      if (/kind\.x-k8s\.io/.test(text) || /^kind\.ya?ml$/.test(b)) return "kindcfg";
+      if (/^groups:/m.test(text) || /(alerts?|rules)\.ya?ml$/.test(b)) return "prom";
+      if (/(playbook|site)\.ya?ml$/.test(b) || /^- (name|hosts):/m.test(text) && /hosts:/.test(text)) return "ansible";
+      if (/^(apiVersion|kind):/m.test(text) || /k8s|kube|manifests|helm|chart/.test(path) || !text.trim()) return "k8s";
+      return "yaml";
+    }
+    return "text";
+  };
+  const isYaml = l => ["k8s", "compose", "gha", "ansible", "prom", "kindcfg", "yaml"].includes(l);
+
+  /* ---------- syntax highlighting (per line, small state for YAML block scalars) ---------- */
+  const span = (c, t) => `<span class="t-${c}">${E(t)}</span>`;
+  const tokens = (line, rules) => { let out = "", rest = line; outer: while (rest.length) { for (const [re, c] of rules) { const m = rest.match(re); if (m && m[0].length) { out += c ? span(c, m[0]) : E(m[0]); rest = rest.slice(m[0].length); continue outer; } } out += E(rest[0]); rest = rest.slice(1); } return out; };
+  const STR = [[/^"(?:[^"\\]|\\.)*"?/, "str"], [/^'[^']*'?/, "str"]];
+  const yamlValue = v => tokens(v, [[/^\s+/, null], [/^#.*/, "com"], ...STR, [/^(true|false|null|yes|no|on|off)\b(?=\s|$|,|\])/i, "bool"], [/^-?\d+(\.\d+)?(?=\s|$|,|\]|[a-zA-Z]*$)[a-zA-Z]*/, "num"], [/^[|>][-+]?\s*$/, "op"], [/^[&*][\w-]+/, "anchor"], [/^[[\]{},]/, "punc"], [/^\$\{\{[^}]*\}\}/, "var"], [/^\$\{?\w+\}?/, "var"], [/^[^\s#,\]}]+/, "val"]]);
+  const hlLine = {
+    yaml(line, st) {
+      if (st.block !== null && (line.trim() === "" || line.match(/^\s*/)[0].length > st.block)) return span("str", line);
+      st.block = null;
+      if (/^\s*#/.test(line)) return span("com", line);
+      if (/^(---|\.\.\.)\s*$/.test(line)) return span("op", line);
+      const m = line.match(/^(\s*)((?:-\s+)*)(.*)$/); let out = E(m[1]) + (m[2] ? span("punc", m[2]) : ""); const rest = m[3];
+      const k = rest.match(/^("[^"]*"|'[^']*'|[^\s:#][^:#]*?)(\s*:)(?=\s|$)(.*)$/);
+      if (k) { out += span("key", k[1]) + span("punc", k[2]); if (/^\s*[|>][-+]?\s*$/.test(k[3])) st.block = m[1].length + m[2].length; out += yamlValue(k[3]); return out; }
+      return out + yamlValue(rest);
+    },
+    dockerfile: line => /^\s*#/.test(line) ? span("com", line) : tokens(line, [[/^\s*(FROM|RUN|COPY|ADD|WORKDIR|ENV|ARG|EXPOSE|USER|CMD|ENTRYPOINT|HEALTHCHECK|LABEL|VOLUME|SHELL|ONBUILD|STOPSIGNAL)\b/i, "kw"], [/^\s+/, null], [/^--[\w-]+(=\S+)?/, "attr"], ...STR, [/^\$\{?\w+\}?/, "var"], [/^\bAS\b/i, "kw"], [/^\d+\b/, "num"], [/^[[\],]/, "punc"], [/^[^\s"'$[\],]+/, null]]),
+    hcl: line => tokens(line, [[/^\s*(#|\/\/).*/, "com"], [/^\s+/, null], [/^(resource|data|variable|output|provider|module|locals|terraform|backend|required_providers|dynamic|for_each|count)\b/, "kw"], [/^"(?:[^"\\]|\\.)*"?/, "str"], [/^(true|false|null)\b/, "bool"], [/^\d+(\.\d+)?\b/, "num"], [/^[\w-]+(?=\s*=)/, "attr"], [/^(var|local|module|data|each|count|path)\.[\w.[\]*-]+/, "var"], [/^[{}[\]()=,.]/, "punc"], [/^[\w-]+/, null]]),
+    nginx: line => tokens(line, [[/^\s*#.*/, "com"], [/^\s+/, null], [/^[a-z_]+(?=\s|;|$)/, "kw"], ...STR, [/^\$\w+/, "var"], [/^\d+[smhkKmMgG]?\b/, "num"], [/^[{};]/, "punc"], [/^[^\s;{}"'$]+/, null]]),
+    caddy: line => tokens(line, [[/^\s*#.*/, "com"], [/^\s+/, null], [/^(reverse_proxy|respond|file_server|root|encode|header|tls|log|redir|handle_path|handle|route|basicauth|import|php_fastcgi)\b/, "kw"], ...STR, [/^\{[^}]*\}/, "var"], [/^\d+\b/, "num"], [/^[{}]/, "punc"], [/^[^\s{}"']+/, null]]),
+    ini: line => /^\s*[#;]/.test(line) ? span("com", line) : /^\s*\[.*\]\s*$/.test(line) ? span("kw", line) : tokens(line, [[/^\s*[\w.-]+(?=\s*=)/, "attr"], [/^\s*=\s*/, "punc"], [/^.+/, "val"]]),
+    sshd: line => /^\s*#/.test(line) ? span("com", line) : tokens(line, [[/^\s*\w+/, "attr"], [/^\s+/, null], [/^(yes|no|prohibit-password)\b/, "bool"], [/^\d+\b/, "num"], [/^.+/, "val"]]),
+    logrotate: line => /^\s*#/.test(line) ? span("com", line) : tokens(line, [[/^\s+/, null], [/^(daily|weekly|monthly|rotate|size|compress|delaycompress|missingok|notifempty|copytruncate|create|postrotate|endscript|sharedscripts|dateext)\b/, "kw"], [/^\d+[kMG]?\b/, "num"], [/^[{}]/, "punc"], [/^[^\s{}]+/, null]]),
+    shell: line => tokens(line, [[/^\s*#.*/, "com"], [/^\s+/, null], [/^(if|then|else|elif|fi|for|in|do|done|while|until|case|esac|function|return|exit|set|local|export)\b/, "kw"], ...STR, [/^\$\{?[\w@#?*]+\}?/, "var"], [/^\d+\b/, "num"], [/^(&&|\|\||[|;<>()[\]])/, "punc"], [/^[^\s"'$|;&<>()[\]]+/, null]]),
+    json: line => tokens(line, [[/^\s+/, null], [/^"(?:[^"\\]|\\.)*"(?=\s*:)/, "key"], [/^"(?:[^"\\]|\\.)*"?/, "str"], [/^(true|false|null)\b/, "bool"], [/^-?\d+(\.\d+)?/, "num"], [/^[{}[\]:,]/, "punc"]]),
+    markdown: line => /^#{1,6}\s/.test(line) ? span("kw", line) : /^\s*[-*]\s/.test(line) ? span("punc", line.match(/^\s*[-*]\s/)[0]) + E(line.replace(/^\s*[-*]\s/, "")) : E(line)
+  };
+  hlLine.unit = hlLine.ini;
+  const highlight = (lang, text, errLines) => {
+    const fn = isYaml(lang) ? hlLine.yaml : hlLine[lang]; const st = { block: null };
+    return text.split("\n").map((l, i) => `<div class="cx-l${errLines.has(i + 1) ? " err" : ""}">${(fn ? fn(l, st) : E(l)) || " "}</div>`).join("");
+  };
+
+  /* ---------- IntelliSense ---------- */
+  const yamlRoot = (lang, docText) => {
+    if (lang === "compose") return CI.compose; if (lang === "gha") return CI.gha; if (lang === "ansible") return CI.ansible; if (lang === "prom") return CI.promRules; if (lang === "kindcfg") return CI.kindCluster;
+    if (lang === "k8s") { const kind = (docText.match(/^kind:\s*(\w+)/m) || [])[1]; return { o: { ...CI.k8sTop, ...(CI.k8sSpec[kind] ? { spec: CI.k8sSpec[kind] } : {}), ...(CI.k8sExtra[kind] || {}) } }; }
+    return null;
+  };
+  const parseL = l => { const m = l.match(/^(\s*)((?:-\s+)*)(.*)$/); const dashes = (m[2].match(/-/g) || []).length; return { ind: m[1].length, dashes, dashCol: m[1].length + Math.max(0, m[2].length - (m[2].match(/-\s+$/) || [""])[0].length), keyCol: m[1].length + m[2].length, rest: m[3], key: (m[3].match(/^("[^"]*"|'[^']*'|[^\s:#][^:#]*?)\s*:(?=\s|$)/) || [])[1] }; };
+  // where is the cursor in the YAML tree? returns { path, col, siblings }
+  const yamlPath = (lines, L, col) => {
+    let start = 0; for (let i = L; i >= 0; i--) if (/^---\s*$/.test(lines[i])) { start = i + 1; break; }
+    const path = []; let cur = col; const sib = new Set();
+    const here = parseL(lines[L].slice(0, col));
+    if (here.dashes) { path.unshift("[]"); cur = here.ind + 2 * (here.dashes - 1); }
+    for (let i = L - 1; i >= start; i--) {
+      const l = lines[i]; if (!l.trim() || /^\s*#/.test(l)) continue;
+      const p = parseL(l);
+      if (p.keyCol === cur && p.key) { sib.add(p.key.replace(/^["']|["']$/g, "")); if (p.dashes) { path.unshift("[]"); cur = p.ind + 2 * (p.dashes - 1); } continue; }
+      if (p.keyCol < cur || (p.dashes && p.ind + 2 * (p.dashes - 1) < cur && p.keyCol > cur)) {
+        if (p.keyCol < cur && p.key) { path.unshift(p.key.replace(/^["']|["']$/g, "")); cur = p.keyCol; if (p.dashes) { path.unshift("[]"); cur = p.ind + 2 * (p.dashes - 1); } }
+        else if (p.keyCol < cur && !p.key && p.dashes) { cur = p.ind + 2 * (p.dashes - 1); }
+      }
+      if (cur === 0 && !p.dashes && p.keyCol === 0 && p.key && path.length && path[0] === p.key) break;
+    }
+    // siblings below the cursor at the same column
+    for (let i = L + 1; i < lines.length; i++) { const l = lines[i]; if (/^---\s*$/.test(l)) break; if (!l.trim()) continue; const p = parseL(l); if (p.keyCol < col && !(p.keyCol === col)) break; if (p.keyCol === col && p.key && !p.dashes) sib.add(p.key); }
+    return { path, siblings: sib, docStart: start };
+  };
+  const walk = (root, path) => { let n = root; for (const k of path) { if (!n) return null; if (k === "[]") { n = n.a || null; continue; } n = (n.o && n.o[k]) || n.m || null; } return n; };
+  const snippetsFor = lang => (CI.snippets[lang === "kindcfg" ? "k8s" : lang] || []).concat(lang === "yaml" ? [...CI.snippets.k8s, ...CI.snippets.compose, ...CI.snippets.gha] : []);
+  const kw = (label, doc, insert, kind = "key", values) => ({ label, doc, insert: insert ?? label, kind, values });
+  const complete = (lang, text, pos, force) => {
+    const before = text.slice(0, pos), L = before.split("\n").length - 1, lines = text.split("\n"), lineBefore = before.slice(before.lastIndexOf("\n") + 1), col = lineBefore.length;
+    const word = (lineBefore.match(/[\w.\-/@]*$/) || [""])[0];
+    const out = []; let from = pos - word.length;
+    if (isYaml(lang)) {
+      const docText = (() => { let s = 0, e = lines.length; for (let i = L; i >= 0; i--) if (/^---\s*$/.test(lines[i])) { s = i + 1; break; } for (let i = L + 1; i < lines.length; i++) if (/^---\s*$/.test(lines[i])) { e = i; break; } return lines.slice(s, e).join("\n"); })();
+      const root = yamlRoot(lang, docText);
+      const vm = lineBefore.match(/^(\s*)((?:-\s+)*)("[^"]*"|[^\s:#][^:#]*?)\s*:\s+(\S*)$/);
+      if (vm) {
+        if (!root) return null; const keyCol = vm[1].length + vm[2].length; const P = yamlPath(lines, L, keyCol); const parent = walk(root, P.path); const node = parent && ((parent.o && parent.o[vm[3]]) || parent.m);
+        if (!node || !node.v) return null; from = pos - vm[4].length;
+        node.v.forEach(v => out.push(kw(v, node.d, v, "value")));
+        return { from, items: rank(out, vm[4]), path: [...P.path, vm[3]] };
+      }
+      const km = lineBefore.match(/^(\s*)((?:-\s+)*)([\w.\-/"]*)$/);
+      if (!km) return null;
+      if (!word && !force && !/-\s$/.test(lineBefore)) return null;
+      const keyCol = km[1].length + km[2].length;
+      if (root) {
+        const P = yamlPath(lines, L, keyCol); const node = walk(root, P.path);
+        if (node && node.o) Object.entries(node.o).forEach(([k, n]) => { if (P.siblings.has(k)) return; const ind = " ".repeat(keyCol + 2); const ins = n.o || n.m ? `${k}:\n${ind}` : n.a ? `${k}:\n${ind}- ` : `${k}: `; out.push(kw(k, n.d, ins, "key", n.v)); });
+        if (keyCol === 0 && P.path.length === 0) snippetsFor(lang).forEach(([n, d, body]) => out.push({ label: n, doc: d, insert: body, kind: "snippet", preview: body }));
+        return { from, items: rank(out, word), path: P.path };
+      }
+      if (keyCol === 0) snippetsFor(lang).forEach(([n, d, body]) => out.push({ label: n, doc: d, insert: body, kind: "snippet", preview: body }));
+      return out.length ? { from, items: rank(out, word), path: [] } : null;
+    }
+    const atStart = /^\s*[\w-]*$/.test(lineBefore);
+    if (lang === "dockerfile") {
+      if (atStart) { CI.lineKeys.dockerfile.forEach(([k, d]) => out.push(kw(k, d, k + " ", "keyword"))); if (/^\s*$/.test(lineBefore.replace(/\w*$/, "")) && L === 0 || !text.trim()) snippetsFor("dockerfile").forEach(([n, d, b]) => out.push({ label: n, doc: d, insert: b, kind: "snippet", preview: b })); }
+      else if (/^\s*FROM\s+\S*$/i.test(lineBefore)) ["node:22-alpine", "node:22-slim", "gcr.io/distroless/nodejs22-debian12", "alpine:3.20", "postgres:16-alpine", "nginx:1.27-alpine", "caddy:2", "redis:7-alpine", "python:3.12-slim"].forEach(v => out.push(kw(v, "Base image.", v, "value")));
+      else if (/^\s*USER\s+\S*$/i.test(lineBefore)) ["node", "nonroot", "nobody", "1000"].forEach(v => out.push(kw(v, "Run as a non-root user.", v, "value")));
+    } else if (lang === "nginx" || lang === "caddy" || lang === "logrotate") {
+      if (atStart && (word || force)) { CI.lineKeys[lang].forEach(([k, d]) => out.push(kw(k, d, k + " ", "keyword"))); snippetsFor(lang).forEach(([n, d, b]) => out.push({ label: n, doc: d, insert: b, kind: "snippet", preview: b })); }
+    } else if (lang === "sshd") {
+      const vm = lineBefore.match(/^\s*(\w+)\s+(\S*)$/);
+      if (vm) { const e = CI.lineKeys.sshd.find(k => k[0].toLowerCase() === vm[1].toLowerCase()); if (e && e[2]) { from = pos - vm[2].length; e[2].forEach(v => out.push(kw(v, e[1], v, "value"))); return { from, items: rank(out, vm[2]) }; } }
+      else if (atStart && (word || force)) CI.lineKeys.sshd.forEach(([k, d]) => out.push(kw(k, d, k + " ", "keyword")));
+    } else if (lang === "unit" || lang === "ini") {
+      if (/^\s*\[\w*$/.test(lineBefore)) { from = pos - word.length; Object.keys(CI.unitKeys).forEach(s => out.push(kw(s, `[${s}] section`, s + "]", "keyword"))); }
+      else { let sec = null; for (let i = L; i >= 0; i--) { const m = lines[i].match(/^\s*\[(\w+)\]/); if (m) { sec = m[1]; break; } }
+        const vm = lineBefore.match(/^\s*(\w+)=(\S*)$/);
+        if (vm && sec && CI.unitKeys[sec]) { const e = CI.unitKeys[sec].find(k => k[0] === vm[1]); if (e && e[2]) { from = pos - vm[2].length; e[2].forEach(v => out.push(kw(v, e[1], v, "value"))); return { from, items: rank(out, vm[2]) }; } }
+        else if (atStart && sec && CI.unitKeys[sec] && (word || force)) CI.unitKeys[sec].forEach(([k, d]) => out.push(kw(k, d, k + "=", "key")));
+        else if (atStart && !sec && !text.trim().replace(/\w*$/, "")) snippetsFor("unit").forEach(([n, d, b]) => out.push({ label: n, doc: d, insert: b, kind: "snippet", preview: b }));
+      }
+    } else if (lang === "hcl") {
+      const tm = lineBefore.match(/^\s*(resource|data)\s+"([\w]*)$/);
+      if (tm) { from = pos - tm[2].length; CI.hclTypes.forEach(([t, d]) => out.push(kw(t, d, t, "value"))); return { from, items: rank(out, tm[2]) }; }
+      if (/^[\w]*$/.test(lineBefore) && (word || force)) { CI.hclKeys.forEach(([k, d]) => out.push(kw(k, d, k + " ", "keyword"))); snippetsFor("hcl").forEach(([n, d, b]) => out.push({ label: n, doc: d, insert: b, kind: "snippet", preview: b })); }
+      else if (/^\s+[\w]*$/.test(lineBefore) && (word || force)) { for (let i = L - 1; i >= 0; i--) { const m = lines[i].match(/^resource\s+"(\w+)"/); if (m) { const t = CI.hclTypes.find(x => x[0] === m[1]); if (t) t[2].forEach(a => out.push(kw(a, `Argument of ${m[1]}.`, a + " = ", "key"))); break; } if (/^\S/.test(lines[i])) break; } }
+    }
+    return out.length ? { from, items: rank(out, word), path: [] } : null;
+  };
+  const rank = (items, q) => { const ql = (q || "").toLowerCase().replace(/^"/, ""); const scored = items.map(it => { const l = it.label.toLowerCase(); const s = !ql ? 1 : l.startsWith(ql) ? 3 : l.includes(ql) ? 2 : 0; return [s, it]; }).filter(([s]) => s > 0); scored.sort((a, b) => b[0] - a[0] || (a[1].kind === "snippet") - (b[1].kind === "snippet") || a[1].label.localeCompare(b[1].label)); const seen = new Set(); return scored.map(x => x[1]).filter(it => !seen.has(it.label + it.kind) && seen.add(it.label + it.kind)); };
+
+  /* ---------- the editor ---------- */
+  const open = (ac, ed) => {
+    const w = ac.w, hostName = ed.host, host = w.hosts[hostName]; if (!host) return ac.openEditor({ ...ed, workspace: false, path: ed.file || ed.dir + "/untitled" });
+    const S = { files: [], active: -1, expanded: new Set([ed.dir]), closeArmed: false };
+    const lintFile = f => { const kind = ac.kindOf(f.path); const r = ac.lint(kind, f.text, f.path); const probs = []; if (r && !r.ok) probs.push({ line: r.line || 1, msg: r.msg.replace(/^✗\s*/, "") }); if (f.lang === "k8s" && (!r || r.ok)) { try { const y = Sim.parse.yaml(f.text); if (y.ok) (y.docs || [y.value]).forEach(d => { if (d && d.kind && typeof K !== "undefined") { const e = K.validate(d, f.path); if (e) probs.push({ line: 1, msg: e.replace(/^error:\s*/, "") }); } }); } catch (e) { /* ignore */ } } f.problems = probs; };
+    const root = h("div", { class: "ac-code", role: "dialog", "aria-label": "Code editor" });
+    const tree = h("div", { class: "cx-tree", role: "tree" });
+    const tabs = h("div", { class: "cx-tabs", role: "tablist" });
+    const crumbs = h("div", { class: "cx-crumbs" });
+    const gutter = h("div", { class: "cx-gutter", "aria-hidden": "true" });
+    const hl = h("div", { class: "cx-hl", "aria-hidden": "true" });
+    const curLine = h("div", { class: "cx-curline", "aria-hidden": "true" });
+    const ta = h("textarea", { class: "cx-ta", spellcheck: "false", autocapitalize: "off", autocomplete: "off", wrap: "off", "aria-label": "Code" });
+    const empty = h("div", { class: "cx-empty" }, h("b", {}, "No file open"), h("p", {}, "Pick a file in the explorer, press Ctrl+P to find one, or create a new file."));
+    const sug = h("div", { class: "cx-suggest", hidden: true, role: "listbox" });
+    const view = h("div", { class: "cx-view" }, curLine, hl, ta, sug);
+    const editorArea = h("div", { class: "cx-editor" }, gutter, view, empty);
+    const probList = h("div", { class: "cx-probs" }); const probHead = h("div", { class: "cx-panel-h" }, "Problems");
+    const st = { pos: h("span", {}), lang: h("span", {}), saved: h("span", {}), host: h("span", {}, `${hostName}:${ed.dir}`), path: h("span", { class: "cx-st-ctx" }) };
+    const title = h("div", { class: "cx-titlebar" }, h("span", { class: "cx-dots" }, "Code"), h("span", { class: "cx-title" }, `${Sim.basename(ed.dir) || "/"} — ${hostName}`), h("span", { class: "cx-title-btns" }, h("button", { type: "button", class: "cx-tbtn", title: "Save (Ctrl+S)", onclick: () => save() }, "Save"), h("button", { type: "button", class: "cx-tbtn cx-close", title: "Close the editor", onclick: () => close() }, "Close")));
+    const side = h("aside", { class: "cx-side" }, h("div", { class: "cx-side-h" }, h("span", {}, "Explorer"), h("span", {}, h("button", { type: "button", class: "cx-ibtn", title: "New file", onclick: () => newEntry(false) }, "+ File"), h("button", { type: "button", class: "cx-ibtn", title: "New folder", onclick: () => newEntry(true) }, "+ Folder"))), h("div", { class: "cx-folder" }, (Sim.basename(ed.dir) || "/").toUpperCase()), tree);
+    const main = h("section", { class: "cx-main" }, tabs, crumbs, editorArea, h("div", { class: "cx-panel" }, probHead, probList));
+    root.append(title, h("div", { class: "cx-body" }, side, main), h("div", { class: "cx-status" }, st.host, st.path, h("span", { class: "cx-sp" }), st.pos, h("span", {}, "Spaces: 2"), h("span", {}, "UTF-8"), st.lang, st.saved));
+    document.body.append(root); document.body.classList.add("ac-noscroll");
+    const charW = (() => { const s = h("span", { class: "cx-measure" }, "MMMMMMMMMM"); view.append(s); const wv = s.getBoundingClientRect().width / 10 || 8.1; s.remove(); return wv; })();
+
+    // explorer
+    const kids = dir => { const names = FS.ls(host, dir).filter(n => n !== ".git" && n !== "node_modules"); const full = names.map(n => (dir === "/" ? "" : dir) + "/" + n); return full.sort((a, b) => (FS.isDir(host, b) - FS.isDir(host, a)) || a.localeCompare(b)); };
+    const badge = p => { const l = langOf(p, ""); return { k8s: "Y", compose: "Y", gha: "Y", yaml: "Y", ansible: "Y", prom: "Y", kindcfg: "Y", dockerfile: "D", hcl: "TF", nginx: "N", caddy: "C", unit: "S", sshd: "S", shell: "$", json: "{}", markdown: "M", logrotate: "L", ini: "I" }[l] || "·"; };
+    const drawTree = () => {
+      tree.innerHTML = "";
+      const add = (dir, depth) => { if (depth > 6) return; let list; try { list = FS.can(host, ed.user, dir, 4) || ed.user === "root" ? kids(dir) : []; } catch (e) { list = []; }
+        for (const p of list.slice(0, 200)) {
+          const isD = FS.isDir(host, p), open = S.expanded.has(p), act = S.files[S.active] && S.files[S.active].path === p;
+          tree.append(h("div", { class: "cx-node" + (act ? " on" : "") + (isD ? " dir" : ""), role: "treeitem", style: `padding-left:${8 + depth * 14}px`, title: p, onclick: () => { if (isD) { open ? S.expanded.delete(p) : S.expanded.add(p); drawTree(); } else openFile(p); } },
+            h("span", { class: "cx-chev" }, isD ? (open ? "▾" : "▸") : ""), h("span", { class: "cx-badge b-" + (isD ? "dir" : badge(p).replace(/\W/g, "x")) }, isD ? "" : badge(p)), h("span", { class: "cx-name" }, Sim.basename(p))));
+          if (isD && open) add(p, depth + 1);
+        } };
+      add(ed.dir, 0);
+      if (!tree.children.length) tree.append(h("div", { class: "cx-hint" }, "This folder is empty. Use + File to create one."));
+    };
+    const newEntry = isDir => {
+      const sel = S.files[S.active]; const base = sel ? Sim.dirname(sel.path) : ed.dir;
+      const inp = h("input", { class: "cx-newin", placeholder: isDir ? "folder name" : "file name, e.g. deployment.yaml", spellcheck: "false" });
+      const row = h("div", { class: "cx-newrow" }, inp); tree.prepend(row); inp.focus();
+      const done = ok => { const v = inp.value.trim(); row.remove(); if (!ok || !v) return; const p = Sim.norm(base + "/" + v);
+        if (isDir) { if (!FS.can(host, ed.user, Sim.dirname(p), 2) && ed.user !== "root") { status(`Permission denied creating ${p} (open with sudo code .)`, true); return; } FS.mkdir(host, p, { o: ed.user, g: ed.user }); S.expanded.add(p); drawTree(); return; }
+        if (FS.get(host, p)) { openFile(p); return; } FS.mkdir(host, Sim.dirname(p), { o: ed.user, g: ed.user }); const r = Sim.writeFileAs(w, hostName, p, "", { user: ed.user }); if (!r.ok) { status(r.err, true); return; } S.expanded.add(Sim.dirname(p)); openFile(p); drawTree(); };
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); done(true); } else if (e.key === "Escape") { e.preventDefault(); done(false); } });
+      inp.addEventListener("blur", () => done(!!inp.value.trim()));
+    };
+
+    // files and tabs
+    const openFile = (p, text) => {
+      let i = S.files.findIndex(f => f.path === p);
+      if (i < 0) { const c = FS.read(host, p); if (c != null && !FS.can(host, ed.user, p, 4) && ed.user !== "root") { status(`Permission denied: ${p}`, true); return; } const t = text ?? (c ?? ""); S.files.push({ path: p, text: t, saved: c ?? "", lang: langOf(p, t), scroll: 0, sel: 0 }); i = S.files.length - 1; lintFile(S.files[i]); }
+      switchTo(i);
+    };
+    const cur = () => S.files[S.active];
+    const switchTo = i => { const f0 = cur(); if (f0) { f0.text = ta.value; f0.scroll = ta.scrollTop; f0.sel = ta.selectionStart; } S.active = i; const f = cur(); S.closeArmed = false;
+      if (f) { ta.value = f.text; ta.scrollTop = f.scroll; ta.setSelectionRange(f.sel, f.sel); f.lang = langOf(f.path, f.text); }
+      drawTabs(); drawTree(); render(); setTimeout(() => ta.focus(), 0); };
+    const drawTabs = () => { tabs.innerHTML = ""; S.files.forEach((f, i) => { const dirty = f.text !== f.saved; tabs.append(h("div", { class: "cx-tab" + (i === S.active ? " on" : ""), role: "tab", title: f.path, onclick: () => switchTo(i) }, h("span", { class: "cx-badge b-" + badge(f.path).replace(/\W/g, "x") }, badge(f.path)), h("span", {}, Sim.basename(f.path)), h("button", { type: "button", class: "cx-tabx" + (dirty ? " dirty" : ""), title: dirty ? "Unsaved changes" : "Close", onclick: e => { e.stopPropagation(); closeTab(i); } }, dirty ? "●" : "×"))); }); };
+    const closeTab = i => { const f = S.files[i]; if (f.text !== f.saved && S.closeArmed !== f.path) { S.closeArmed = f.path; status(`${Sim.basename(f.path)} has unsaved changes. Ctrl+S to save, or click × again to discard.`, true); return; } S.files.splice(i, 1); S.active = Math.min(S.active, S.files.length - 1); if (i < S.active) S.active--; S.closeArmed = false; if (S.active >= 0) { const f2 = cur(); ta.value = f2.text; } drawTabs(); drawTree(); render(); };
+
+    // rendering
+    const render = () => {
+      const f = cur(); empty.hidden = !!f; view.hidden = gutter.hidden = !f;
+      if (!f) { crumbs.textContent = ""; st.lang.textContent = ""; st.pos.textContent = ""; st.path.textContent = ""; drawProblems(); return; }
+      f.text = ta.value; const errs = new Set(f.problems.map(p => p.line));
+      hl.innerHTML = highlight(f.lang, f.text, errs);
+      const n = f.text.split("\n").length; gutter.innerHTML = Array.from({ length: n }, (_, i) => `<div class="${errs.has(i + 1) ? "err" : ""}">${i + 1}</div>`).join("");
+      sync(); drawTabs(); drawProblems();
+      st.lang.textContent = LANGS[f.lang] || f.lang;
+      st.saved.textContent = f.text === f.saved ? "Saved" : "Unsaved"; st.saved.className = f.text === f.saved ? "" : "cx-unsaved";
+      crumbs.innerHTML = [...f.path.replace(ed.dir, Sim.basename(ed.dir) || "").split("/").filter(Boolean)].map(E).join(" <span>›</span> ");
+    };
+    const sync = () => { const t = ta.scrollTop, l = ta.scrollLeft; hl.style.transform = `translate(${-l}px,${-t}px)`; gutter.style.transform = ""; gutter.scrollTop = t; const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; curLine.style.top = `${PADY + line * LH - t}px`; st.pos.textContent = `Ln ${line + 1}, Col ${col + 1}`;
+      const f = cur(); if (f && isYaml(f.lang)) { const lines = ta.value.split("\n"); const lb = lines[line].slice(0, col); const p = parseL(lb); const P = yamlPath(lines, line, p.key ? p.keyCol : Math.min(col, p.keyCol)); const k = parseL(lines[line]).key; st.path.textContent = [...P.path, ...(k ? [k] : [])].filter(x => x !== "[]").join(" › "); } else st.path.textContent = ""; };
+    const drawProblems = () => { probList.innerHTML = ""; let total = 0; S.files.forEach(f => f.problems.forEach(p => { total++; probList.append(h("div", { class: "cx-prob", onclick: () => { switchTo(S.files.indexOf(f)); goLine(p.line); } }, h("span", { class: "cx-prob-x" }, "✕"), h("span", {}, p.msg), h("span", { class: "cx-prob-loc" }, `${Sim.basename(f.path)} [Ln ${p.line}]`))); })); if (!total) probList.append(h("div", { class: "cx-ok" }, cur() ? `No problems in ${S.files.length} open file${S.files.length === 1 ? "" : "s"}.` : "")); probHead.textContent = `Problems ${total ? "(" + total + ")" : ""}`; };
+    const goLine = n => { const lines = ta.value.split("\n"); const off = lines.slice(0, n - 1).join("\n").length + (n > 1 ? 1 : 0); ta.focus(); ta.setSelectionRange(off, off); ta.scrollTop = Math.max(0, (n - 5) * LH); sync(); };
+    const status = (msg, bad) => { st.saved.textContent = msg; st.saved.className = bad ? "cx-unsaved" : "cx-okmsg"; };
+
+    // suggestions
+    let SG = null;
+    const caretXY = () => { const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; return { x: PADX + col * charW - ta.scrollLeft, y: PADY + (line + 1) * LH - ta.scrollTop }; };
+    const showSuggest = force => {
+      const f = cur(); if (!f) return hideSuggest(); const r = complete(f.lang, ta.value, ta.selectionStart, force);
+      if (!r || !r.items.length) return hideSuggest();
+      SG = { ...r, sel: 0 }; drawSuggest();
+    };
+    const drawSuggest = () => {
+      const { x, y } = caretXY(); sug.hidden = false; sug.style.left = Math.max(4, Math.min(x, view.clientWidth - 560)) + "px"; sug.style.top = Math.min(y + 2, view.clientHeight - 40) + "px";
+      const it = SG.items[SG.sel];
+      sug.innerHTML = "";
+      const list = h("div", { class: "cx-sg-list" }, SG.items.slice(0, 60).map((x2, i) => h("div", { class: "cx-sg-item" + (i === SG.sel ? " on" : ""), role: "option", onmousedown: e => { e.preventDefault(); SG.sel = i; accept(); } }, h("span", { class: "cx-sg-k k-" + x2.kind }, { key: "K", value: "V", snippet: "S", keyword: "K" }[x2.kind] || "·"), h("span", { class: "cx-sg-l" }, x2.label), h("span", { class: "cx-sg-d" }, x2.kind === "snippet" ? "snippet" : x2.kind === "value" ? "value" : ""))));
+      const doc = h("div", { class: "cx-sg-doc" }, h("b", {}, it.label), h("p", {}, it.doc || ""), it.values ? h("p", { class: "cx-sg-vals" }, "Values: " + it.values.join(", ")) : null, it.preview ? h("pre", {}, it.preview.replace(/\$\{\d+:([^}]*)\}/g, "$1").split("\n").slice(0, 14).join("\n")) : null);
+      sug.append(list, doc);
+      const on = list.children[SG.sel]; if (on) on.scrollIntoView({ block: "nearest" });
+    };
+    const hideSuggest = () => { SG = null; sug.hidden = true; };
+    let inserting = false, link = null;
+    const followLink = () => {
+      if (!link) return; const p0 = link.starts[0], caret = ta.selectionStart;
+      const word = (ta.value.slice(p0).match(/^[\w.\-]*/) || [""])[0];
+      if (caret < p0 || caret > p0 + word.length) { link = null; return; }
+      if (word.length === link.len && link.starts.slice(1).every(st0 => ta.value.substr(st0, word.length) === word)) return;
+      const delta = word.length - link.len; let v = ta.value; const ns = [p0]; let shift = delta;
+      for (const st0 of link.starts.slice(1)) { const at = st0 + shift; v = v.slice(0, at) + word + v.slice(at + link.len); ns.push(at); shift += delta; }
+      const top = ta.scrollTop; ta.value = v; ta.setSelectionRange(caret, caret); ta.scrollTop = top; link = { starts: ns, len: word.length };
+    };
+    const accept = () => {
+      if (!SG) return; const it = SG.items[SG.sel]; let ins = it.insert; const from = SG.from; inserting = true;
+      // re-indent multi-line inserts to the current line's indentation
+      const lineStart = ta.value.lastIndexOf("\n", from - 1) + 1; const ind = ta.value.slice(lineStart, from).match(/^\s*/)[0];
+      if (it.kind === "snippet" && ind) ins = ins.split("\n").map((l, i) => (i === 0 || !l ? l : ind + l)).join("\n");
+      let selStart = null, selEnd = null; const ph = ins.match(/\$\{1:([^}]*)\}/);
+      const plain = ins.replace(/\$\{\d+:([^}]*)\}/g, "$1");
+      if (ph) { selStart = from + ins.indexOf(ph[0]); selEnd = selStart + ph[1].length; }
+      const end = ta.selectionStart; ta.setSelectionRange(from, end);
+      const ok = document.execCommand("insertText", false, plain);
+      if (!ok || ta.value.slice(from, from + plain.length) !== plain) { ta.value = ta.value.slice(0, from) + plain + ta.value.slice(end); ta.setSelectionRange(from + plain.length, from + plain.length); }
+      if (selStart != null) {
+        ta.setSelectionRange(selStart, selEnd);
+        // linked placeholders: every ${1:x} changes together, like VS Code
+        const starts = []; let acc = 0, rest = ins; for (;;) { const m = rest.match(/\$\{(\d+):([^}]*)\}/); if (!m) break; const at = from + acc + m.index; if (m[1] === "1") starts.push(at); acc += m.index + m[2].length; rest = rest.slice(m.index + m[0].length); }
+        link = starts.length > 1 ? { starts, len: ph[1].length } : null;
+      }
+      inserting = false;
+      const reopen = it.kind === "key" && it.values; hideSuggest(); onEdit(); if (reopen) setTimeout(() => showSuggest(true), 0);
+    };
+
+    // editing behaviour
+    const onEdit = () => { const f = cur(); if (!f) return; f.text = ta.value; clearTimeout(S.lt); S.lt = setTimeout(() => { lintFile(f); render(); }, 180); render(); };
+    const indentOf = l => l.match(/^\s*/)[0];
+    ta.addEventListener("input", e => { if (!inserting && link) followLink(); onEdit(); if (inserting) return; const ch = e.data || ""; if (/[\w./-]/.test(ch) || (ch === " " && /:\s$/.test(ta.value.slice(0, ta.selectionStart).split("\n").pop())) || (ch === " " && /^\s*-\s$/.test(ta.value.slice(0, ta.selectionStart).split("\n").pop()))) showSuggest(false); else if (ch && !/[\w]/.test(ch)) hideSuggest(); });
+    ta.addEventListener("scroll", () => { sync(); if (SG) drawSuggest(); });
+    ["click", "keyup"].forEach(ev => ta.addEventListener(ev, e => { sync(); if (ev === "click") { hideSuggest(); link = null; } if (ev === "keyup" && /Arrow(Left|Right)|Home|End/.test(e.key)) hideSuggest(); }));
+    ta.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== ta) hideSuggest(); }, 120));
+    ta.addEventListener("keydown", e => {
+      const f = cur(); if (!f) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (SG) {
+        if (e.key === "ArrowDown") { e.preventDefault(); SG.sel = (SG.sel + 1) % SG.items.length; drawSuggest(); return; }
+        if (e.key === "ArrowUp") { e.preventDefault(); SG.sel = (SG.sel - 1 + SG.items.length) % SG.items.length; drawSuggest(); return; }
+        if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); accept(); return; }
+        if (e.key === "Escape") { e.preventDefault(); hideSuggest(); return; }
+      }
+      if (link && (e.key === "Escape" || e.key === "Enter" || e.key === "Tab")) { link = null; if (e.key !== "Enter") { e.preventDefault(); return; } }
+      if (mod && e.key === " ") { e.preventDefault(); showSuggest(true); return; }
+      if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); return; }
+      if (mod && e.key.toLowerCase() === "p") { e.preventDefault(); quickOpen(); return; }
+      if (mod && e.key === "/") { e.preventDefault(); toggleComment(); return; }
+      const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
+      if (e.key === "Tab") {
+        e.preventDefault(); const ls = v.lastIndexOf("\n", s - 1) + 1;
+        if (s !== en && v.slice(s, en).includes("\n")) { const le = en; const block = v.slice(ls, le); const nb = e.shiftKey ? block.replace(/^ {1,2}/gm, "") : block.replace(/^/gm, "  "); ta.setSelectionRange(ls, le); document.execCommand("insertText", false, nb); ta.setSelectionRange(ls, ls + nb.length); }
+        else if (e.shiftKey) { const l = v.slice(ls).match(/^ {1,2}/); if (l) { ta.setSelectionRange(ls, ls + l[0].length); document.execCommand("insertText", false, ""); } }
+        else document.execCommand("insertText", false, f.lang === "caddy" ? "\t" : "  ");
+        onEdit(); return;
+      }
+      if (e.key === "Enter" && !mod) {
+        e.preventDefault(); const ls = v.lastIndexOf("\n", s - 1) + 1; const line = v.slice(ls, s); let ind = indentOf(line);
+        const p = parseL(line);
+        if (isYaml(f.lang)) { if (p.dashes && p.key) ind = " ".repeat(p.keyCol); if (/:\s*$/.test(line) || /:\s*[|>][-+]?\s*$/.test(line)) ind += "  "; }
+        else if (/[{[(]\s*$/.test(line)) ind += f.lang === "caddy" ? "\t" : "  ";
+        document.execCommand("insertText", false, "\n" + ind); onEdit(); return;
+      }
+      if (e.key === "}" && /^\s+$/.test(v.slice(v.lastIndexOf("\n", s - 1) + 1, s))) { e.preventDefault(); const ls = v.lastIndexOf("\n", s - 1) + 1; const cutTo = Math.max(ls, s - 2); ta.setSelectionRange(cutTo, s); document.execCommand("insertText", false, "}"); onEdit(); return; }
+    });
+    const toggleComment = () => { const f = cur(); const c = f.lang === "json" ? null : "#"; if (!c) return; const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd; const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", en); if (le < 0) le = v.length; const block = v.slice(ls, le); const all = block.split("\n").filter(l => l.trim()).every(l => /^\s*#/.test(l)); const nb = block.split("\n").map(l => !l.trim() ? l : all ? l.replace(/^(\s*)#\s?/, "$1") : l.replace(/^(\s*)/, "$1# ")).join("\n"); ta.setSelectionRange(ls, le); document.execCommand("insertText", false, nb); onEdit(); };
+
+    // save, quick open, close
+    const save = () => { const f = cur(); if (!f) return; f.text = ta.value; w.editor = { host: hostName, path: f.path, user: ed.user }; const r = Sim.writeFileAs(w, hostName, f.path, f.text, { user: ed.user }); w.editor = null;
+      if (!r.ok) { status(r.err, true); Sfx.play("bad"); return; } f.text = FS.read(host, f.path) ?? f.text; if (ta.value !== f.text && f.text === ta.value + "\n") { /* writeFileAs adds a final newline */ const pos = ta.selectionStart; ta.value = f.text; ta.setSelectionRange(pos, pos); } f.saved = f.text; lintFile(f); render(); status(`Saved ${Sim.basename(f.path)}`); Sfx.play("pop");
+      ac.print([`\x1b[2m[code] saved ${f.path}\x1b[0m`]); if (w.say && w.say.length) ac.print(w.say.splice(0)); ac.after(); };
+    const quickOpen = () => {
+      const all = []; const walkDir = (d, depth) => { if (depth > 6 || all.length > 400) return; for (const p of kids(d)) { if (FS.isDir(host, p)) walkDir(p, depth + 1); else all.push(p); } }; walkDir(ed.dir, 0);
+      const list = h("div", { class: "cx-qo-list" }); const inp = h("input", { class: "cx-qo-in", placeholder: "Search files by name", spellcheck: "false" }); let sel = 0, items = all;
+      const draw = () => { const q = inp.value.toLowerCase(); items = all.filter(p => p.toLowerCase().includes(q)).slice(0, 30); sel = Math.min(sel, Math.max(0, items.length - 1)); list.innerHTML = ""; items.forEach((p, i) => list.append(h("div", { class: "cx-qo-item" + (i === sel ? " on" : ""), onmousedown: e => { e.preventDefault(); pick(p); } }, h("span", { class: "cx-badge b-" + badge(p).replace(/\W/g, "x") }, badge(p)), h("b", {}, Sim.basename(p)), h("span", {}, p.replace(ed.dir + "/", ""))))); if (!items.length) list.append(h("div", { class: "cx-hint" }, "No matching files")); };
+      const box = h("div", { class: "cx-qo" }, inp, list); root.append(box); draw(); inp.focus();
+      const pick = p => { box.remove(); openFile(p); };
+      inp.addEventListener("input", () => { sel = 0; draw(); });
+      inp.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, items.length - 1); draw(); } else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); } else if (e.key === "Enter") { e.preventDefault(); if (items[sel]) pick(items[sel]); } else if (e.key === "Escape") { e.preventDefault(); box.remove(); ta.focus(); } });
+      inp.addEventListener("blur", () => setTimeout(() => box.remove(), 150));
+    };
+    const close = () => { const f0 = cur(); if (f0) f0.text = ta.value; const dirty = S.files.filter(f => f.text !== f.saved); if (dirty.length && !S.closeAll) { S.closeAll = true; status(`${dirty.length} file${dirty.length > 1 ? "s have" : " has"} unsaved changes. Save, or click Close again to discard.`, true); return; } root.remove(); document.body.classList.remove("ac-noscroll"); w.editor = null; ac.after(); ac.input && ac.input.focus({ preventScroll: true }); };
+    root.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && e.target !== ta) { e.preventDefault(); quickOpen(); } });
+
+    drawTree();
+    if (ed.file) openFile(ed.file); else render();
+    if (!ed.file) setTimeout(() => (tree.querySelector(".cx-node") || root).focus && tree.querySelector(".cx-node"), 0);
+    return { close, openFile, ta, complete: (force) => showSuggest(force) };
+  };
+  return { open, complete, langOf, highlight, yamlPath };
+})();
+
 /* ===================== ACADEMY (UI) =====================
    A thin layer over the simulator (src/sim-*.js): a mission picker, the mission panel, a terminal,
    an editor, and live views of the world (infrastructure map, pipelines, cluster, metrics).
@@ -17564,6 +18217,7 @@ const Academy = {
     return r.ok ? { ok: true, msg: `✓ Valid ${name}` } : { ok: false, msg: `✗ ${r.error}`, line: r.line };
   },
   openEditor(ed, prefill) {
+    if (ed.workspace && window.AcCode) { this.codeEd = AcCode.open(this, ed); return; }
     const w = this.w; w.editor = ed;
     const host = ed.ctr ? Sim.ctrHost(w, ed.host || Sim.frame(w).host, ed.ctr) : ed.host ? w.hosts[ed.host] : Sim.frameHost(w, Sim.frame(w));
     const path = ed.path.startsWith("/") ? ed.path : Sim.resolvePath(Sim.frame(w), ed.path);
@@ -17991,7 +18645,14 @@ const App = {
     return lv.pos === 0 || !!Store.data.openAll[t.id] || !!this.status(t.idx[lv.pos - 1]) || !!this.status(i);
   },
   currentIdx(t = this.track) { for (const i of t.idx) if (!this.status(i)) return i; return -1; },
+  // switching screens: the new screen fades and slides in (synchronous, so callers can rely on it)
   show(name, trackId) {
+    const prev = this.screen;
+    this._show(name, trackId);
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prev && prev !== name && !reduce) { const el = $("#screen-" + name); el.classList.remove("screen-in"); void el.offsetWidth; el.classList.add("screen-in"); }
+  },
+  _show(name, trackId) {
     if (trackId) this.track = trackById(trackId) || this.track;
     this.screen = name;
     for (const s of SCREENS) $("#screen-" + s).hidden = s !== name;
