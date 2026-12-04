@@ -158,10 +158,10 @@ window.AcCode = (() => {
   /* ---------- the editor ---------- */
   const open = (ac, ed) => {
     const w = ac.w, hostName = ed.host, host = w.hosts[hostName]; if (!host) return ac.openEditor({ ...ed, workspace: false, path: ed.file || ed.dir + "/untitled" });
-    const S = { files: [], active: -1, expanded: new Set([ed.dir]), closeArmed: false };
+    const S = { files: [], active: -1, expanded: new Set([ed.dir]), closeArmed: false, sel: null };
     const lintFile = f => { const kind = ac.kindOf(f.path); const r = ac.lint(kind, f.text, f.path); const probs = []; if (r && !r.ok) probs.push({ line: r.line || 1, msg: r.msg.replace(/^✗\s*/, "") }); if (f.lang === "k8s" && (!r || r.ok)) { try { const y = Sim.parse.yaml(f.text); if (y.ok) (y.docs || [y.value]).forEach(d => { if (d && d.kind && typeof K !== "undefined") { const e = K.validate(d, f.path); if (e) probs.push({ line: 1, msg: e.replace(/^error:\s*/, "") }); } }); } catch (e) { /* ignore */ } } f.problems = probs; };
     const root = h("div", { class: "ac-code", role: "dialog", "aria-label": "Code editor" });
-    const tree = h("div", { class: "cx-tree", role: "tree" });
+    const tree = h("div", { class: "cx-tree", role: "tree", tabindex: "0", "aria-label": "Files. Delete removes the selected file" });
     const tabs = h("div", { class: "cx-tabs", role: "tablist" });
     const crumbs = h("div", { class: "cx-crumbs" });
     const gutter = h("div", { class: "cx-gutter", "aria-hidden": "true" });
@@ -192,13 +192,45 @@ window.AcCode = (() => {
       const add = (dir, depth) => { if (depth > 6) return; let list; try { list = FS.can(host, ed.user, dir, 4) || ed.user === "root" ? kids(dir) : []; } catch (e) { list = []; }
         for (const p of list.slice(0, 200)) {
           const isD = FS.isDir(host, p), open = S.expanded.has(p), act = S.files[S.active] && S.files[S.active].path === p;
-          tree.append(h("div", { class: "cx-node" + (act ? " on" : "") + (isD ? " dir" : ""), role: "treeitem", style: `padding-left:${8 + depth * 14}px`, title: p, onclick: () => { if (isD) { open ? S.expanded.delete(p) : S.expanded.add(p); drawTree(); } else openFile(p); } },
+          tree.append(h("div", { class: "cx-node" + (act ? " on" : "") + (isD ? " dir" : "") + (S.sel === p ? " sel" : ""), role: "treeitem", "aria-selected": S.sel === p ? "true" : "false", style: `padding-left:${8 + depth * 14}px`, title: p, oncontextmenu: e => { e.preventDefault(); S.sel = p; drawTree(); askDelete(p); }, onclick: () => { S.sel = p; if (isD) { open ? S.expanded.delete(p) : S.expanded.add(p); drawTree(); } else { openFile(p); setTimeout(() => tree.focus(), 0); } } },
             h("span", { class: "cx-chev" }, isD ? (open ? "▾" : "▸") : ""), h("span", { class: "cx-badge b-" + (isD ? "dir" : badge(p).replace(/\W/g, "x")) }, isD ? "" : badge(p)), h("span", { class: "cx-name" }, Sim.basename(p))));
           if (isD && open) add(p, depth + 1);
         } };
       add(ed.dir, 0);
       if (!tree.children.length) tree.append(h("div", { class: "cx-hint" }, "This folder is empty. Use + File to create one."));
     };
+    // delete: select a file or folder in the explorer, press Delete (or right-click), confirm
+    const askDelete = p => {
+      if (!p || !FS.get(host, p, false) || root.querySelector(".cx-confirm")) return;
+      const isD = FS.isDir(host, p), name = Sim.basename(p);
+      const inside = isD ? Object.keys(host.fs).filter(k => k.startsWith(p + "/")).length : 0;
+      const yes = h("button", { type: "button", class: "cx-tbtn danger" }, "Delete"), no = h("button", { type: "button", class: "cx-tbtn" }, "Cancel");
+      const box = h("div", { class: "cx-confirm", role: "alertdialog", "aria-modal": "true", "aria-label": "Confirm delete" },
+        h("div", { class: "cx-confirm-box" }, h("b", {}, `Are you sure you want to delete '${name}'${isD ? " and its contents" : ""}?`),
+          h("p", {}, isD && inside ? `The folder holds ${inside} item${inside === 1 ? "" : "s"}. ` : "", "This can't be undone: like ", h("code", {}, isD ? "rm -r" : "rm"), ", there is no recycle bin on a server."),
+          h("div", { class: "cx-confirm-btns" }, no, yes)));
+      const end = ok => { box.remove(); if (ok) doDelete(p); else tree.focus(); };
+      yes.onclick = () => end(true); no.onclick = () => end(false);
+      box.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); end(false); } else if (e.key === "Enter") { e.preventDefault(); end(document.activeElement !== no); } else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === yes ? no : yes).focus(); } });
+      box.addEventListener("mousedown", e => { if (e.target === box) end(false); });
+      root.append(box); yes.focus();
+    };
+    const doDelete = p => {
+      if (ed.user !== "root" && !FS.can(host, ed.user, Sim.dirname(p), 2)) { status(`Permission denied: can't delete ${p} (open the folder with sudo code .)`, true); Sfx.play("bad"); tree.focus(); return; }
+      FS.rm(host, p); Sim.onDelete && Sim.onDelete(w, host, p);
+      const gone = f => f.path === p || f.path.startsWith(p + "/");
+      for (let i = S.files.length - 1; i >= 0; i--) if (gone(S.files[i])) { S.files.splice(i, 1); if (i < S.active || (i === S.active && S.active >= S.files.length)) S.active--; }
+      S.active = Math.min(Math.max(S.active, S.files.length ? 0 : -1), S.files.length - 1);
+      if (cur()) ta.value = cur().text;
+      S.expanded.delete(p); S.sel = null;
+      drawTabs(); drawTree(); render(); status(`Deleted ${Sim.basename(p)}`); Sfx.play("pop"); tree.focus();
+    };
+    tree.addEventListener("keydown", e => {
+      if (e.target !== tree) return;
+      if (e.key === "Delete" || (e.key === "Backspace" && (e.metaKey || e.ctrlKey))) { e.preventDefault(); askDelete(S.sel); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const nodes = [...tree.querySelectorAll(".cx-node")].map(n => n.title); const i = nodes.indexOf(S.sel); S.sel = nodes[Math.max(0, Math.min(nodes.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] || null; drawTree(); }
+      else if (e.key === "Enter" && S.sel) { e.preventDefault(); if (FS.isDir(host, S.sel)) { S.expanded.has(S.sel) ? S.expanded.delete(S.sel) : S.expanded.add(S.sel); drawTree(); } else openFile(S.sel); }
+    });
     const newEntry = isDir => {
       const sel = S.files[S.active]; const base = sel ? Sim.dirname(sel.path) : ed.dir;
       const inp = h("input", { class: "cx-newin", placeholder: isDir ? "folder name" : "file name, e.g. deployment.yaml", spellcheck: "false" });

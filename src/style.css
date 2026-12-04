@@ -2027,3 +2027,18 @@ body.ac-noscroll .build-stamp{display:none}
 .ac-cmdline+.ac-cmdline{margin-top:6px;padding-top:6px;border-top:1px dashed var(--a-line)}
 .ac-cmdline .ac-copybtn{flex:none;opacity:.55}
 .ac-cmdtab tr:hover .ac-copybtn{opacity:1}
+/* code editor: explorer selection and delete confirmation */
+.cx-tree:focus{outline:none}
+.cx-node.sel{background:#37373d}
+.cx-tree:focus .cx-node.sel{background:#04395e;outline:1px solid #007fd4;outline-offset:-1px;color:#fff}
+.cx-confirm{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding-top:90px;background:rgba(0,0,0,.35);animation:cxFade .12s ease-out}
+.cx-confirm-box{width:min(420px,90%);background:#252526;border:1px solid #454545;border-radius:8px;padding:18px 18px 14px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.cx-confirm-box b{display:block;color:#fff;font-size:14px;margin-bottom:8px;word-break:break-word}
+.cx-confirm-box p{margin:0 0 16px;color:#bbb;font-size:12.5px;line-height:1.5}
+.ac-code .cx-confirm-box code{background:#333;color:#e0e0e0;border:0;font-size:12px;padding:1px 5px;border-radius:3px;font-family:ui-monospace,monospace}
+.cx-confirm-btns{display:flex;justify-content:flex-end;gap:8px}
+.cx-confirm-btns .cx-tbtn{padding:5px 14px}
+.cx-tbtn.danger{background:#c42b1c;border-color:#c42b1c;color:#fff}
+.cx-tbtn.danger:hover{background:#d83b2b}
+.cx-tbtn:focus-visible{outline:2px solid #007fd4;outline-offset:1px}
+@keyframes cxFade{from{opacity:0}to{opacity:1}}
