@@ -149,7 +149,7 @@ const Academy = {
       this.nowMini, this.out, this.helpEl, this.grip,
       h("button", { type: "button", class: "ac-restore", onclick: stop(() => this.setWin("normal")) }, "Terminal minimised. Your session is still running. ", h("u", {}, "Open it")));
     this.viewsEl = h("section", { class: "ac-card ac-views" });
-    const wrap = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
+    const wrap = this.playEl = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
     this.renderPanel(); this.renderViews(); this.applyWin();
     this.log.innerHTML = ""; this.prog.lines.slice(-400).forEach(l => this.log.append(this.lineEl(l)));
     this.setPrompt();
@@ -166,10 +166,11 @@ const Academy = {
       more);
     return h("div", { class: "ac-page" }, this.topEl, wrap);
   },
-  md: s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"),
+  // inline markdown: `code`, **bold**, *italic* (never inside code)
+  md: s => esc(s).split(/(`[^`]+`)/).map(part => part.startsWith("`") && part.endsWith("`") && part.length > 1 ? `<code>${part.slice(1, -1)}</code>` : part.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)!?]|$)/g, "$1<em>$2</em>")).join(""),
   // lesson text: paragraphs, "- " bullets, `code`, **bold**
   prose(text) { return text.split(/\n\n+/).map(block => { const ls = block.split("\n"); if (ls.every(l => /^- /.test(l))) return `<ul>${ls.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; if (ls.some(l => /^- /.test(l))) { const first = ls.filter(l => !/^- /.test(l)); const items = ls.filter(l => /^- /.test(l)); return `<p>${this.md(first.join(" "))}</p><ul>${items.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; } if (/^\d\. /.test(block)) return `<ol>${block.split(/\s(?=\d\. )/).map(s => `<li>${this.md(s.replace(/^\d\. /, ""))}</li>`).join("")}</ol>`; return `<p>${this.md(block.replace(/\n/g, " "))}</p>`; }).join(""); },
-  setTab(t) { this.tab = t; if (t === "practice") { const m = Sim.mission(this.cur); (this.prog.read = this.prog.read || {})[m.id] = 1; this.save(); } this.renderPanel(); this.panel.scrollTop = 0; if (t === "practice") this.input.focus({ preventScroll: true }); },
+  setTab(t) { this.tab = t; if (t === "practice") { const m = Sim.mission(this.cur); (this.prog.read = this.prog.read || {})[m.id] = 1; this.save(); } this.renderPanel(); this.panel.scrollTop = 0; if (t === "practice") { this.input.focus({ preventScroll: true }); this.scrollTerm(); } else { const top = this.panel.getBoundingClientRect().top + window.scrollY - 12; if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" }); } },
   renderPanel() {
     const m = Sim.mission(this.cur); if (!m || !this.panel) return;
     const p = this.panel; p.innerHTML = "";
@@ -188,14 +189,14 @@ const Academy = {
         h("div", { class: "ac-ph-meta" }, L ? h("span", {}, `⏱ ${L.min} min`) : null, h("span", {}, `${m.tasks.length} tasks`), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "✓ Completed" : `${this.missionXp(m)} XP`)))), tabs,
       this.pbarEl = h("div", { class: "ac-pbar", role: "progressbar", "aria-label": "Mission progress" }, h("i")));
     const body = h("div", { class: "ac-pbody" }); p.append(body);
+    if (this.playEl) this.playEl.classList.toggle("reading", (this.tab === "learn" && !!L) || (this.tab === "notes" && !!N));
     if (this.tab === "notes" && N) { this.renderNotes(body, m); this.renderNow(); this.renderTasks(false); return; }
     if (this.tab === "learn" && L) {
-      body.append(h("p", { class: "ac-goal" }, h("span", {}, "Goal"), L.goal));
-      L.sections.forEach(([t, text]) => body.append(h("section", { class: "ac-lesson" }, h("h2", {}, t), h("div", { html: this.prose(text) }))));
-      body.append(h("section", { class: "ac-lesson" }, h("h2", {}, "Commands you'll use"),
-        h("dl", { class: "ac-cmds" }, L.cmds.map(([c, d]) => [h("dt", {}, h("code", {}, c)), h("dd", {}, d)]))));
-      body.append(h("div", { class: "ac-pfoot" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising →"),
-        N ? h("button", { class: "ac-link", type: "button", onclick: () => this.setTab("notes") }, "Quick notes for revision") : null));
+      const secs = L.sections.map(([t, text], k) => ({ id: `ac-sec-${k}`, label: t, el: h("section", { class: "ac-sec", id: `ac-sec-${k}` }, h("div", { class: "ac-sec-h" }, h("span", { class: "ac-sec-n" }, String(k + 1)), h("h2", {}, t)), h("div", { class: "ac-prose", html: this.prose(text) })) }));
+      const cmds = { id: "ac-sec-cmds", label: "Commands you'll use", el: h("section", { class: "ac-sec", id: "ac-sec-cmds" }, h("div", { class: "ac-sec-h" }, h("span", { class: "ac-sec-n" }, "⌘"), h("h2", {}, "Commands you'll use")), this.cmdTable(L.cmds)) };
+      const intro = h("div", { class: "ac-read-intro" }, h("p", { class: "ac-read-goal" }, h("span", {}, "By the end you'll be able to"), L.goal), h("p", { class: "ac-read-meta" }, `⏱ ${L.min} min read · ${L.sections.length} sections · then practise in the terminal`));
+      const end = h("section", { class: "ac-read-end" }, h("div", {}, h("b", {}, "Ready to try it?"), h("span", {}, " Everything you just read, in a real-feeling terminal.")), h("div", { class: "ac-read-end-btns" }, h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Start practising →"), N ? h("button", { class: "ac-btn", type: "button", onclick: () => this.setTab("notes") }, "📒 Revise with notes") : null));
+      this.readingLayout(body, [...secs, cmds], intro, end, h("button", { class: "ac-btn primary small ac-toc-cta", type: "button", onclick: () => this.setTab("practice") }, "Start practising →"));
       this.renderNow(); this.renderTasks(false); return;
     }
     if (done && !this.finishedNow(m)) body.append(h("p", { class: "ac-replay" }, "Practising again. You've completed this mission before, so no extra XP this time."));
@@ -226,19 +227,46 @@ const Academy = {
     this.renderTasks(false);
   },
   /* ---------- notes: plain-English revision notes, downloadable ---------- */
+  // two-column reading layout: a sticky "On this page" list with progress, and the article
+  readingLayout(body, secs, intro, end, cta) {
+    const toc = h("nav", { class: "ac-toc", "aria-label": "On this page" }, h("div", { class: "ac-toc-k" }, "On this page"),
+      h("div", { class: "ac-toc-bar", "aria-hidden": "true" }, h("i")),
+      h("ol", {}, secs.map(sx => h("li", {}, h("a", { href: "#" + sx.id, "data-sec": sx.id, onclick: e => { e.preventDefault(); const el = document.getElementById(sx.id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16, behavior: "smooth" }); } }, sx.label)))), cta || null);
+    const article = h("article", { class: "ac-article" }, intro || null, ...secs.map(sx => sx.el), end || null);
+    body.append(h("div", { class: "ac-read" }, toc, article));
+    // highlight the section in view and fill the progress bar
+    if (this.readObs) this.readObs.disconnect(); if (this.readScroll) window.removeEventListener("scroll", this.readScroll);
+    const links = [...toc.querySelectorAll("a")];
+    const mark = id => links.forEach(a => a.classList.toggle("on", a.dataset.sec === id));
+    this.readObs = new IntersectionObserver(es => { const vis = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (vis) mark(vis.target.id); }, { rootMargin: "-10% 0px -60% 0px" });
+    secs.forEach(sx => this.readObs.observe(sx.el));
+    mark(secs[0] && secs[0].id);
+    const bar = toc.querySelector(".ac-toc-bar i");
+    this.readScroll = () => { if (!article.isConnected) { window.removeEventListener("scroll", this.readScroll); return; } const r = article.getBoundingClientRect(); const pct = Math.max(0, Math.min(1, (window.innerHeight * 0.6 - r.top) / Math.max(1, r.height - window.innerHeight * 0.3))); bar.style.width = Math.round(pct * 100) + "%"; };
+    window.addEventListener("scroll", this.readScroll, { passive: true }); this.readScroll();
+  },
+  cmdTable(cmds) {
+    return h("table", { class: "ac-cmdtab" }, h("tbody", {}, cmds.map(([c, d]) => h("tr", {},
+      h("td", {}, h("code", {}, c)), h("td", {}, d),
+      h("td", { class: "ac-copy" }, h("button", { type: "button", class: "ac-copybtn", title: "Copy", "aria-label": `Copy ${c}`, onclick: e => { const b = e.currentTarget; (navigator.clipboard ? navigator.clipboard.writeText(c.replace(/ \[sim\]$/, "")) : Promise.reject()).then(() => { b.textContent = "✓"; setTimeout(() => (b.textContent = "⧉"), 1200); }).catch(() => {}); } }, "⧉"))))));
+  },
   renderNotes(body, m) {
     const N = Sim.notes[m.id], L = Sim.lessons[m.id];
-    body.append(
-      h("div", { class: "ac-notes-bar" },
-        h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.downloadNotes([m], `${m.id}-notes.md`) }, "⬇ Download"),
-        h("button", { class: "ac-btn small", type: "button", onclick: () => this.printNotes([m]) }, "🖨 Print / PDF"),
-        h("button", { class: "ac-link", type: "button", onclick: () => this.downloadNotes(Sim.missions, "devops-quest-notes.md") }, "⬇ Notes for every mission")),
-      h("section", { class: "ac-note-tldr" }, h("span", {}, "In one line"), h("p", { html: this.md(N.tldr) })),
-      N.like ? h("section", { class: "ac-note-like" }, h("span", {}, "🧠 Think of it like this"), h("p", { html: this.md(N.like) })) : null,
-      h("section", { class: "ac-note-sec" }, h("h2", {}, "Key points"), h("ul", { class: "ac-note-points" }, N.points.map(t => h("li", { html: this.md(t) })))),
-      h("section", { class: "ac-note-sec" }, h("h2", {}, "Words to know"), h("dl", { class: "ac-note-words" }, N.words.map(([w, d]) => [h("dt", {}, w), h("dd", { html: this.md(d) })]))),
-      L ? h("section", { class: "ac-note-sec" }, h("h2", {}, "Cheat sheet"), h("table", { class: "ac-note-cmds" }, h("tbody", {}, L.cmds.map(([c, d]) => h("tr", {}, h("td", {}, h("code", {}, c)), h("td", {}, d)))))) : null,
-      N.watch && N.watch.length ? h("section", { class: "ac-note-watch" }, h("h2", {}, "⚠️ Watch out"), h("ul", {}, N.watch.map(t => h("li", { html: this.md(t) })))) : null);
+    const sec = (id, label, cls, ...kids) => ({ id, label, el: h("section", { class: "ac-sec " + (cls || ""), id }, ...kids) });
+    const head = (n, t) => h("div", { class: "ac-sec-h" }, h("span", { class: "ac-sec-n" }, n), h("h2", {}, t));
+    const secs = [
+      sec("ac-n-tldr", "In one line", "ac-note-tldr", h("span", { class: "ac-note-k" }, "In one line"), h("p", { html: this.md(N.tldr) })),
+      N.like ? sec("ac-n-like", "Think of it like this", "ac-note-like", h("span", { class: "ac-note-k" }, "🧠 Think of it like this"), h("p", { html: this.md(N.like) })) : null,
+      sec("ac-n-points", "Key points", "", head("1", "Key points"), h("ol", { class: "ac-note-points" }, N.points.map(t => h("li", { html: this.md(t) })))),
+      sec("ac-n-words", "Words to know", "", head("2", "Words to know"), h("div", { class: "ac-word-grid" }, N.words.map(([wd, d]) => h("div", { class: "ac-word" }, h("b", {}, wd), h("span", { html: this.md(d) }))))),
+      L ? sec("ac-n-cmds", "Cheat sheet", "", head("3", "Cheat sheet"), this.cmdTable(L.cmds)) : null,
+      N.watch && N.watch.length ? sec("ac-n-watch", "Watch out", "ac-note-watch", h("span", { class: "ac-note-k" }, "⚠️ Watch out"), h("ul", {}, N.watch.map(t => h("li", { html: this.md(t) })))) : null
+    ].filter(Boolean);
+    const intro = h("div", { class: "ac-notes-bar" }, h("span", { class: "ac-read-meta" }, "Quick revision notes, in plain English"), h("span", { class: "ac-notes-btns" },
+      h("button", { class: "ac-btn small", type: "button", onclick: () => this.downloadNotes([m], `${m.id}-notes.md`) }, "⬇ Download"),
+      h("button", { class: "ac-btn small", type: "button", onclick: () => this.printNotes([m]) }, "🖨 Print / PDF")));
+    const end = h("section", { class: "ac-read-end" }, h("div", {}, h("b", {}, "Want the full story?"), h("span", {}, " The lesson explains the why behind each point.")), h("div", { class: "ac-read-end-btns" }, h("button", { class: "ac-btn", type: "button", onclick: () => this.setTab("learn") }, "📖 Read the lesson"), h("button", { class: "ac-btn primary", type: "button", onclick: () => this.setTab("practice") }, "Practise →")));
+    this.readingLayout(body, secs, intro, end, h("button", { class: "ac-link ac-toc-cta", type: "button", onclick: () => this.downloadNotes(Sim.missions, "devops-quest-notes.md") }, "⬇ Notes for every mission"));
   },
   notesMd(ms) {
     const plain = t => String(t);
