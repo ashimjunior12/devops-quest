@@ -2107,3 +2107,47 @@ body.ac-noscroll .build-stamp{display:none}
 .rv-skills li.done{color:var(--a-ok)}
 @keyframes rvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rv-debrief{animation:none}}
+/* stage reviews: goals with their own hint and solution */
+.rv-how{list-style:none;margin:2px 0 12px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;counter-reset:rvhow}
+.rv-how li{counter-increment:rvhow;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;background:var(--a-subtle);border:1px solid var(--a-line);border-radius:9px;padding:7px 4px;font-size:.74rem;color:var(--a-soft)}
+.rv-how li::before{content:counter(rvhow);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--a-accent);color:#fff;font:800 .72rem var(--a-sans);margin-bottom:3px}
+.rv-how b{font-size:.84rem;color:var(--a-ink)}
+.rv-where{margin-top:10px;padding-top:9px;border-top:1px solid var(--a-line)}
+.rv-where-k{font:800 .68rem var(--a-sans);letter-spacing:.07em;text-transform:uppercase;color:var(--a-faint);margin-bottom:4px}
+.rv-where .rv-env{margin:0;padding:0;border:0}
+.rv-goals-note{font-size:.8rem;color:var(--a-soft);margin:-2px 0 8px}
+.rv-goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rv-goal{border:1px solid var(--a-line);border-radius:11px;background:#fff;transition:border-color .2s,background .2s,box-shadow .2s}
+.rv-goal.open{border-color:hsl(var(--hue) 50% 78%);box-shadow:0 4px 14px -10px hsl(var(--hue) 60% 40%)}
+.rv-goal.ok{background:var(--a-ok-bg);border-color:#bbe5c8}
+.rv-goal.bad{border-color:#f3cdcd}
+.rv-goal-row{display:flex;gap:10px;align-items:flex-start;padding:10px 11px}
+.rv-goal-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 .78rem var(--a-sans);background:hsl(var(--hue) 70% 95%);color:hsl(var(--hue) 55% 38%);border:1px solid hsl(var(--hue) 50% 85%)}
+.rv-goal.ok .rv-goal-n{background:var(--a-ok);color:#fff;border-color:transparent}
+.rv-goal.bad .rv-goal-n{background:var(--a-bad-bg);color:var(--a-bad);border-color:#f3cdcd}
+.rv-goal-main{flex:1;min-width:0}
+.rv-goal-t{font-size:.9rem;line-height:1.45;color:var(--a-ink)}
+.rv-goal-state{display:inline-block;margin-top:4px;font:700 .72rem var(--a-sans);border-radius:99px;padding:1px 8px;background:var(--a-bad-bg);color:var(--a-bad)}
+.rv-goal.ok .rv-goal-state{background:#d7f5e1;color:var(--a-ok)}
+.rv-goal-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.rv-gbtn{background:#fff;border:1px solid var(--a-line);border-radius:7px;padding:4px 10px;font:700 .78rem var(--a-sans);color:var(--a-soft);cursor:pointer}
+.rv-gbtn:hover{border-color:var(--a-accent);color:var(--a-accent)}
+.rv-gbtn.on{background:var(--a-accent-2);border-color:var(--a-accent);color:var(--a-accent)}
+.rv-gbtn:focus-visible{outline:2px solid var(--a-accent);outline-offset:2px}
+.rv-hintbox{margin:0 11px 11px 45px;padding:9px 11px;border-radius:9px;background:#fffbea;border:1px solid #f5e3a3;font-size:.85rem;line-height:1.5;color:#4a3d0a;animation:rvIn .2s ease-out both}
+.rv-hintbox::before{content:"Hint";display:block;font:800 .66rem var(--a-sans);letter-spacing:.07em;text-transform:uppercase;color:#a16207;margin-bottom:2px}
+.rv-fixbox{margin:0 11px 11px 45px;padding:9px 11px;border-radius:9px;background:var(--a-subtle);border:1px solid var(--a-line);animation:rvIn .2s ease-out both}
+.rv-fix-where{margin:0 0 6px;font-size:.8rem;color:var(--a-soft)}
+.rv-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.rv-steps li{font-size:.78rem;color:var(--a-faint)}
+.rv-step{display:block;width:100%;text-align:left;background:#151b2c;color:#e6e9f2;border:1px solid #151b2c;border-radius:6px;padding:5px 8px;font:500 .78rem ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;white-space:pre-wrap;word-break:break-word}
+.rv-step:hover{background:#252d45}
+.rv-step.edit{background:#fff;color:var(--a-accent);border-color:hsl(var(--hue) 50% 80%);font-family:var(--a-sans);font-weight:700}
+.rv-fix-tip{margin:7px 0 0;font-size:.74rem;color:var(--a-faint)}
+.rv-checkbar>div:first-child{font-size:.84rem;color:var(--a-soft)}
+.rv-checkbar>div:first-child b{color:var(--a-ink)}
+.rv-checkbar-r{display:flex;align-items:center;gap:10px}
+.ac-q .rv-gbtn{margin-top:8px}
+.ac-q .rv-hintbox{margin:8px 0 0}
+.rv-tk-body p{margin:0 0 6px}
+.rv-tk-list{margin:4px 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:4px}
