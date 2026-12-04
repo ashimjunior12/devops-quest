@@ -1924,7 +1924,7 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-04 09:28</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-04 09:50</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -8797,6 +8797,13 @@ Sim.man.ipcalc = "ipcalc - calculate IP network settings\n\n  ipcalc 10.0.1.0/24
   };
 }
 
+/* ---------- container IPs are only unique per Docker host: look in the caller's own host first ---------- */
+{
+  const conn0 = Net.connect;
+  Net.connect = (w, from, ip, port) => { const prev = Net._preferDocker; Net._preferDocker = from && from.kind === "ctr" ? from.dockerHost : from && from.docker ? from.name : null; try { return conn0(w, from, ip, port); } finally { Net._preferDocker = prev; } };
+  Net.finders.unshift((w, ip) => { const hn = Net._preferDocker; const h = hn && w.hosts[hn]; if (!h || !h.docker) return null; for (const c of Object.values(h.docker.ctrs)) if (c.state === "running" && Object.values(c.ips || {}).includes(ip)) return { kind: "ctr", host: c, id: Sim.mapId(w, c) }; return null; });
+}
+
 /* ===================== Academy simulator: Kubernetes, deeper =====================
    Resource requests (the scheduler refuses pods that don't fit: Insufficient cpu/memory) and memory limits
    (OOMKilled, exit code 137), kubectl top with real numbers, kubectl run, load-generator pods, the
@@ -9063,6 +9070,157 @@ Sim.tickers.push({ name: "k8s-extra", run(w) { if (!w.k8s) return; for (const c 
       x.print(`horizontalpodautoscaler.autoscaling/${name} autoscaled`); return 0;
     }
     return kc0(x, a);
+  };
+}
+
+/* ===================== Academy simulator: security =====================
+   aws iam create-access-key, git log -p / -S and git grep (secrets hide in history), and Kubernetes RBAC:
+   Roles, ClusterRoles, (Cluster)RoleBindings, ServiceAccounts, kubectl auth can-i, and --as enforcement. */
+
+/* ---------- aws iam create-access-key ---------- */
+{
+  const aws0 = Sim.cmds.aws;
+  Sim.cmds.aws = (x, a) => {
+    if (a[0] === "iam" && a[1] === "create-access-key") {
+      const A = Sim.aws.ensure(x.w); const i = a.indexOf("--user-name"); const name = i >= 0 ? a[i + 1] : (a.find(s => s.startsWith("--user-name=")) || "").split("=")[1];
+      const u = name && A.iam.users[name];
+      if (!u) { x.error(`\nAn error occurred (NoSuchEntity) when calling the CreateAccessKey operation: The user with name ${name} cannot be found.`); return 254; }
+      if (u.keys.length >= 2) { x.error("\nAn error occurred (LimitExceeded) when calling the CreateAccessKey operation: Cannot exceed quota for AccessKeysPerUser: 2"); return 254; }
+      const id = "AKIASIM" + Sim.hex(x.w, 13).toUpperCase(), secret = Sim.b64(x.w, 40).replace(/[+/]/g, "x");
+      u.keys.push({ id, secret, status: "Active", created: x.w.tick, lastUsed: null, lastService: null });
+      x.print(JSON.stringify({ AccessKey: { UserName: name, AccessKeyId: id, Status: "Active", SecretAccessKey: secret, CreateDate: Sim.iso(Sim.now(x.w)) } }, null, 4));
+      return 0;
+    }
+    return aws0(x, a);
+  };
+}
+
+/* ---------- git: history search ---------- */
+{
+  const G = Sim.git, git0 = Sim.cmds.git;
+  Sim.cmds.git = (x, a) => {
+    const [cmd, ...r] = a; const found = cmd && G.repoAt(x.h, x.f.cwd);
+    if (!found) return git0(x, a);
+    const { r: repo } = found, store = repo.commits;
+    const chain = () => [...G.ancestors(store, G.head(repo))].map(s => store[s]).sort((p, q) => (q.t - p.t) || ((q.n || 0) - (p.n || 0)));
+    if (cmd === "log" && (r.includes("-p") || r.includes("--patch") || r.some(s => s.startsWith("-S") || s.startsWith("-G")))) {
+      const sArg = r.find(s => s.startsWith("-S") || s.startsWith("-G")); const needle = sArg ? (sArg.length > 2 ? sArg.slice(2) : r[r.indexOf(sArg) + 1]) : null;
+      const showPatch = r.includes("-p") || r.includes("--patch"), one = r.includes("--oneline");
+      for (const c of chain()) {
+        const before = G.snap(store, c.parent), after = c.files;
+        if (needle) { const count = f => Object.values(f).reduce((t, v) => t + (String(v).split(needle).length - 1), 0); if (count(before) === count(after)) continue; }
+        if (one) x.print(`${C.yellow(c.sha.slice(0, 7))} ${c.msg}`); else x.print(`${C.yellow("commit " + c.sha)}\nAuthor: ${c.author} <${c.author}@catshop.example>\nDate:   ${Sim.fmtDate(SIM_BASE + c.t * SIM_TICK_MS).replace(" UTC", " +0000")}\n\n    ${c.msg}\n`);
+        if (showPatch) G.printDiff(x, before, after);
+      }
+      return 0;
+    }
+    if (cmd === "grep") {
+      const [f, ops] = flags(r); const pat = ops[0]; if (!pat) { x.error("usage: git grep [<options>] <pattern> [<rev>...]"); return 129; }
+      const revs = ops.slice(1); let re; try { re = new RegExp(pat, f.i ? "i" : ""); } catch (e) { re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); }
+      const targets = revs.length ? revs.map(rv => [rv, G.resolve(repo, rv)]).filter(([, s]) => s && store[s]) : [[null, null]];
+      let hit = false;
+      for (const [rv, sha] of targets) {
+        const files = sha ? store[sha].files : G.tree(x.h, found.dir);
+        for (const [p, c] of Object.entries(files)) String(c).split("\n").forEach((ln, i) => { if (re.test(ln)) { hit = true; x.print(`${rv ? C.magenta ? rv + ":" : rv + ":" : ""}${C.cyan ? C.cyan(p) : p}${f.n ? ":" + C.green(String(i + 1)) : ""}:${ln}`); } });
+      }
+      return hit ? 0 : 1;
+    }
+    if (cmd === "rev-list" && r.includes("--all")) { const set = new Set(); for (const s of Object.values(repo.branches)) G.ancestors(store, s).forEach(v => set.add(v)); [...set].map(s => store[s]).sort((p, q) => q.t - p.t).forEach(c => x.print(c.sha)); return 0; }
+    return git0(x, a);
+  };
+}
+
+/* ---------- Kubernetes RBAC ---------- */
+Object.assign(K.api, { Role: "rbac.authorization.k8s.io/v1", RoleBinding: "rbac.authorization.k8s.io/v1", ClusterRole: "rbac.authorization.k8s.io/v1", ClusterRoleBinding: "rbac.authorization.k8s.io/v1" });
+Object.assign(K.kinds, { role: "Role", roles: "Role", rolebinding: "RoleBinding", rolebindings: "RoleBinding", clusterrole: "ClusterRole", clusterroles: "ClusterRole", clusterrolebinding: "ClusterRoleBinding", clusterrolebindings: "ClusterRoleBinding", sa: "ServiceAccount", serviceaccount: "ServiceAccount", serviceaccounts: "ServiceAccount" });
+K.CLUSTER_NS = "default";
+K.builtinRoles = {
+  "cluster-admin": [{ apiGroups: ["*"], resources: ["*"], verbs: ["*"] }],
+  admin: [{ apiGroups: ["*"], resources: ["*"], verbs: ["*"] }],
+  edit: [{ apiGroups: ["", "apps", "autoscaling", "batch", "networking.k8s.io"], resources: ["pods", "pods/log", "pods/exec", "services", "endpoints", "configmaps", "secrets", "deployments", "deployments/scale", "replicasets", "statefulsets", "horizontalpodautoscalers", "jobs", "ingresses", "persistentvolumeclaims", "serviceaccounts"], verbs: ["get", "list", "watch", "create", "update", "patch", "delete"] }],
+  view: [{ apiGroups: ["", "apps", "autoscaling", "batch", "networking.k8s.io"], resources: ["pods", "pods/log", "services", "endpoints", "configmaps", "deployments", "replicasets", "statefulsets", "horizontalpodautoscalers", "jobs", "ingresses", "persistentvolumeclaims", "serviceaccounts"], verbs: ["get", "list", "watch"] }]
+};
+K.groupOf = res => /^(deployments|replicasets|statefulsets|daemonsets)(\/|$)/.test(res) ? "apps" : /^horizontalpodautoscalers/.test(res) ? "autoscaling" : /^ingresses/.test(res) ? "networking.k8s.io" : /^(roles|rolebindings|clusterroles|clusterrolebindings)/.test(res) ? "rbac.authorization.k8s.io" : /^jobs|^cronjobs/.test(res) ? "batch" : "";
+K.plural = kind => ({ Pod: "pods", Service: "services", Deployment: "deployments", ReplicaSet: "replicasets", StatefulSet: "statefulsets", ConfigMap: "configmaps", Secret: "secrets", Namespace: "namespaces", Endpoints: "endpoints", Ingress: "ingresses", HorizontalPodAutoscaler: "horizontalpodautoscalers", PersistentVolumeClaim: "persistentvolumeclaims", PersistentVolume: "persistentvolumes", ServiceAccount: "serviceaccounts", Role: "roles", RoleBinding: "rolebindings", ClusterRole: "clusterroles", ClusterRoleBinding: "clusterrolebindings", Event: "events", Node: "nodes" }[kind] || kind.toLowerCase() + "s");
+K.rulesOf = (c, ref, ns) => { if (ref.kind === "ClusterRole") { const o = K.get(c, "ClusterRole", K.CLUSTER_NS, ref.name); return o ? o.rules || [] : K.builtinRoles[ref.name] || []; } const o = K.get(c, "Role", ns, ref.name); return o ? o.rules || [] : []; };
+K.subjMatch = (s, subj) => { const m = subj.match(/^system:serviceaccount:([^:]+):(.+)$/); if (m) return s.kind === "ServiceAccount" && s.name === m[2] && (s.namespace || "") === m[1]; return (s.kind === "User" || s.kind === "Group") && s.name === subj; };
+K.can = (c, subj, verb, res, ns, name) => {
+  if (!subj) return true;
+  const group = K.groupOf(res); const ok = rules => rules.some(r => (r.verbs || []).some(v => v === "*" || v === verb) && (r.resources || []).some(x => x === "*" || x === res) && (r.apiGroups || [""]).some(g => g === "*" || g === group) && (!r.resourceNames || !name || r.resourceNames.includes(name)));
+  for (const b of K.list(c, "ClusterRoleBinding", "*")) if ((b.subjects || []).some(s => K.subjMatch(s, subj)) && ok(K.rulesOf(c, b.roleRef, ns))) return true;
+  if (ns) for (const b of K.list(c, "RoleBinding", ns)) if ((b.subjects || []).some(s => K.subjMatch(s, subj)) && ok(K.rulesOf(c, b.roleRef, ns))) return true;
+  return false;
+};
+K.forbid = (subj, verb, res, ns, name) => { const [r0, sub] = res.split("/"); const g = K.groupOf(res); return `Error from server (Forbidden): ${name ? `${r0} "${name}"` : r0} is forbidden: User "${subj}" cannot ${verb} resource "${r0}"${sub ? ` (subresource "${sub}")` : ""} in API group "${g}"${ns ? ` in the namespace "${ns}"` : " at the cluster scope"}`; };
+{
+  const kc0 = Sim.cmds.kubectl;
+  const nsIn = a => { const i = a.findIndex(s => s === "-n" || s === "--namespace"); if (i >= 0) return a[i + 1]; const e = a.find(s => s.startsWith("--namespace=") || s.startsWith("-n=")); return e ? e.split("=")[1] : "default"; };
+  const resOf = t => { const k = K.kinds[(t || "").split("/")[0].toLowerCase()]; return k ? K.plural(k) : (t || "").toLowerCase(); };
+  Sim.cmds.kubectl = (x, a) => {
+    const c = K.cur(x.w);
+    const asI = a.findIndex(s => s === "--as" || s.startsWith("--as="));
+    const subj = asI >= 0 ? (a[asI].includes("=") ? a[asI].split("=").slice(1).join("=") : a[asI + 1]) : null;
+    const rest = asI >= 0 ? a.filter((_, i) => i !== asI && !(i === asI + 1 && !a[asI].includes("="))) : a;
+    const ops = rest.filter((s, i) => !s.startsWith("-") && !(i > 0 && /^(-n|--namespace|-o|--output|-f|--filename|-l|--selector|-c|--container|--image|--replicas|--port|--type|--from-literal|--tail|--name)$/.test(rest[i - 1])));
+    const verb = ops[0], ns = nsIn(rest);
+    if (!c) return kc0(x, rest);
+    if (verb === "auth" && ops[1] === "can-i") {
+      if (rest.includes("--list")) {
+        const rules = []; const add = (rs, scope) => rs.forEach(r => rules.push({ ...r, scope }));
+        for (const b of K.list(c, "ClusterRoleBinding", "*")) if (!subj || (b.subjects || []).some(s => K.subjMatch(s, subj))) add(K.rulesOf(c, b.roleRef, ns), "cluster");
+        for (const b of K.list(c, "RoleBinding", ns)) if (!subj || (b.subjects || []).some(s => K.subjMatch(s, subj))) add(K.rulesOf(c, b.roleRef, ns), ns);
+        if (!subj) add(K.builtinRoles["cluster-admin"], "cluster");
+        x.print(Sim.table([["Resources", "Non-Resource URLs", "Resource Names", "Verbs"], ...rules.map(r => [(r.resources || []).map(z => z === "*" ? "*.*" : `${z}${(r.apiGroups || [""]).filter(g => g).length ? "." + r.apiGroups.filter(g => g)[0] : ""}`).join(", "), "[]", `[${(r.resourceNames || []).join(" ")}]`, `[${(r.verbs || []).join(" ")}]`])]));
+        return 0;
+      }
+      const v = ops[2], res = resOf(ops[3]), name = (ops[3] || "").includes("/") ? ops[3].split("/")[1] : ops[4];
+      if (!v || !ops[3]) { x.error("error: you must specify two arguments: verb resource or a resource with a subresource"); return 1; }
+      const yes = K.can(c, subj, v, res, ns, name); x.print(yes ? "yes" : "no"); return yes ? 0 : 1;
+    }
+    if (verb === "create" && ["serviceaccount", "sa", "role", "rolebinding", "clusterrole", "clusterrolebinding"].includes(ops[1])) {
+      if (subj && !K.can(c, subj, "create", resOf(ops[1]), ns)) { x.error(K.forbid(subj, "create", resOf(ops[1]), ns)); return 1; }
+      const name = ops[2]; if (!name) { x.error(`error: exactly one NAME is required, got 0`); return 1; }
+      const val = k => { const e = rest.find(s => s.startsWith(`--${k}=`)); return e ? e.split("=").slice(1).join("=") : rest.includes(`--${k}`) ? rest[rest.indexOf(`--${k}`) + 1] : null; };
+      const all = k => rest.flatMap((s, i) => s.startsWith(`--${k}=`) ? [s.split("=").slice(1).join("=")] : s === `--${k}` ? [rest[i + 1]] : []).flatMap(v => v.split(","));
+      let obj, res;
+      if (ops[1] === "serviceaccount" || ops[1] === "sa") { obj = { apiVersion: "v1", kind: "ServiceAccount", metadata: { name, namespace: ns } }; res = "serviceaccount"; }
+      else if (ops[1] === "role" || ops[1] === "clusterrole") {
+        const verbs = all("verb"), resources = all("resource"); if (!verbs.length || !resources.length) { x.error("error: at least one verb and one resource must be specified"); return 1; }
+        const byGroup = {}; resources.forEach(r0 => { const rn = resOf(r0.split(".")[0]) + (r0.includes("/") ? "/" + r0.split("/")[1] : ""); const g = K.groupOf(rn); (byGroup[g] = byGroup[g] || []).push(rn); });
+        const names = all("resource-name");
+        obj = { apiVersion: "rbac.authorization.k8s.io/v1", kind: ops[1] === "role" ? "Role" : "ClusterRole", metadata: { name, namespace: ops[1] === "role" ? ns : K.CLUSTER_NS }, rules: Object.entries(byGroup).map(([g, rs]) => ({ apiGroups: [g], resources: rs, verbs, ...(names.length ? { resourceNames: names } : {}) })) };
+        res = ops[1] === "role" ? "role.rbac.authorization.k8s.io" : "clusterrole.rbac.authorization.k8s.io";
+      } else {
+        const role = val("role"), crole = val("clusterrole"); if (!role && !crole) { x.error("error: exactly one of clusterrole or role must be specified"); return 1; }
+        const subjects = [...all("serviceaccount").map(sa => { const [n1, n2] = sa.split(":"); return { kind: "ServiceAccount", name: n2, namespace: n1 }; }), ...all("user").map(u => ({ kind: "User", apiGroup: "rbac.authorization.k8s.io", name: u }))];
+        obj = { apiVersion: "rbac.authorization.k8s.io/v1", kind: ops[1] === "rolebinding" ? "RoleBinding" : "ClusterRoleBinding", metadata: { name, namespace: ops[1] === "rolebinding" ? ns : K.CLUSTER_NS }, roleRef: { apiGroup: "rbac.authorization.k8s.io", kind: role ? "Role" : "ClusterRole", name: role || crole }, subjects };
+        res = ops[1] === "rolebinding" ? "rolebinding.rbac.authorization.k8s.io" : "clusterrolebinding.rbac.authorization.k8s.io";
+      }
+      if (K.get(c, obj.kind, obj.metadata.namespace, name)) { x.error(`error: failed to create ${obj.kind.toLowerCase()}: ${K.plural(obj.kind)}.rbac.authorization.k8s.io "${name}" already exists`); return 1; }
+      const r = K.applyObj(x.w, c, obj, obj.metadata.namespace); if (r.err) { x.error(r.err); return 1; }
+      x.print(`${res}/${name} created`); return 0;
+    }
+    if (subj) {
+      // enforce RBAC for the command being run as someone else
+      const t = ops[1] || "", res0 = resOf(t), name = t.includes("/") ? t.split("/")[1] : ops[2];
+      const map = { get: name ? "get" : "list", describe: "get", delete: "delete", logs: "get", exec: "create", scale: "patch", rollout: (ops[1] === "status" || ops[1] === "history") ? "get" : "patch", set: "patch", edit: "patch", patch: "patch", label: "patch", apply: "create", create: "create", top: "list" };
+      const v = map[verb];
+      const res = verb === "logs" ? "pods/log" : verb === "exec" ? "pods/exec" : verb === "scale" ? resOf(t) + "/scale" : verb === "rollout" ? resOf(ops[2] || "") : verb === "set" ? resOf(ops[2] || "") : verb === "top" ? "pods" : res0;
+      if (v && res && !K.can(c, subj, v, res.replace(/\/scale$/, "/scale"), ns, name) && !(res.endsWith("/scale") && K.can(c, subj, v, res.replace("/scale", ""), ns, name))) { x.error(K.forbid(subj, v, res, ns, name)); return 1; }
+    }
+    return kc0(x, rest);
+  };
+}
+{
+  const pg0 = K.printGet;
+  K.printGet = (x, c, kind, list, f) => {
+    if (!["Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding", "ServiceAccount"].includes(kind) || (f.o && f.o !== "wide")) return pg0(x, c, kind, list, f);
+    const w = x.w; if (kind === "ClusterRole" && !list.some(o => o.metadata.name === "cluster-admin")) list = [...Object.keys(K.builtinRoles).map(n => ({ kind, metadata: { name: n, creationTimestamp: 0 } })), ...list];
+    if (!list.length) { x.print(`No resources found in ${f.n || "default"} namespace.`); return; }
+    const rows = kind === "ServiceAccount" ? [["NAME", "SECRETS", "AGE"], ...list.map(o => [o.metadata.name, 0, K.age(w, o.metadata.creationTimestamp || 0)])]
+      : /Binding/.test(kind) ? [["NAME", "ROLE", "AGE"], ...list.map(o => [o.metadata.name, `${o.roleRef.kind}/${o.roleRef.name}`, K.age(w, o.metadata.creationTimestamp || 0)])]
+      : [["NAME", "CREATED AT"], ...list.map(o => [o.metadata.name, Sim.iso(SIM_BASE + (o.metadata.creationTimestamp || 0) * SIM_TICK_MS)])];
+    x.print(Sim.table(rows));
   };
 }
 
@@ -10638,6 +10796,185 @@ M({
 // the autoscaler from "Autoscaling under load" would keep resizing catshop in later missions: tidy it away
 { const sm0 = Sim.startMission; Sim.startMission = (w, id) => { if (id !== "s8-hpa" && w.k8s && w.k8s.clusters.catshop) { const c = w.k8s.clusters.catshop; const h = K.get(c, "HorizontalPodAutoscaler", "default", "catshop"); if (h) K.del(c, h); K.list(c, "Pod", "*").filter(p => p.status.proc && p.status.proc.kind === "loadgen").forEach(p => K.del(c, p)); if (h && w.flags.hpaSetup) { const d = K.get(c, "Deployment", "default", "catshop"); const ct = d && d.spec.template.spec.containers[0]; if (ct && ct.resources) { delete ct.resources; } } } return sm0(w, id); }; }
 
+/* ===================== Academy missions: Phase 4, security and game days =====================
+   Least privilege for CI with Kubernetes RBAC, a leaked key in Git history, a green pipeline that shipped
+   nothing, and writing a blameless postmortem. */
+{
+  const E = Sim.ensure;
+  const after = (afterId, m) => { const i = Sim.missions.findIndex(q => q.id === afterId); let j = i + 1; while (Sim.missions[j] && Sim.missions[j].phase4) j++; Sim.missions.splice(i >= 0 ? j : Sim.missions.length, 0, m); m.phase4 = true; return m; };
+  const tickAt = (dayOffset, hh, mm = 0) => Math.round((Date.UTC(2026, 11, 2 + dayOffset, hh, mm) - SIM_BASE) / SIM_TICK_MS);
+  const quiet = (w, frame, line) => { const x = Sim.ctx(w, frame, { user: frame.user }); try { Sim.runList(x, Sim.parseLine(line)); } catch (e) { /* setup */ } w.pending = null; return x; };
+  const cl = w => w.k8s && w.k8s.clusters.catshop;
+  const SA = "system:serviceaccount:ci:deployer";
+
+  /* ================= Least privilege for CI (RBAC) ================= */
+  const RBAC_SETUP = "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: ci\n---\napiVersion: v1\nkind: Namespace\nmetadata:\n  name: shop\n---\napiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: deployer\n  namespace: ci\n---\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRoleBinding\nmetadata:\n  name: deployer-admin\nroleRef:\n  apiGroup: rbac.authorization.k8s.io\n  kind: ClusterRole\n  name: cluster-admin\nsubjects:\n  - kind: ServiceAccount\n    name: deployer\n    namespace: ci\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: shop\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: web\n          image: catshop:1.1\n---\napiVersion: v1\nkind: Secret\nmetadata:\n  name: db-password\n  namespace: shop\nstringData:\n  password: hunter2-but-longer\n";
+  after("s8-storage", {
+    id: "s8-rbac", stage: 8, icon: "🪪", title: "Least privilege for CI", xp: 140,
+    story: "CI deploys to the cluster as the ServiceAccount `deployer` in the `ci` namespace. Someone bound it to **cluster-admin** \"to make it work\", so a leaked CI token could read every secret and delete everything. Cut it down: CI should only be able to update the `web` Deployment's rollout in the `shop` namespace and look at its pods.",
+    why: "RBAC decides who can do what in a cluster. Least privilege limits the blast radius: when (not if) a CI token leaks, the attacker gets one namespace's deployments, not the keys to everything. `kubectl auth can-i` lets you prove what an identity can and can't do.",
+    setup(w) {
+      const c = E.kind(w);
+      if (!K.get(c, "Namespace", "", "ci")) for (const d of Parse.yaml(RBAC_SETUP).docs) if (d) K.applyObj(w, c, d, d.metadata.namespace || "default");
+      return `CI's identity is \`${SA}\`. Try \`kubectl auth can-i --list --as=${SA}\`.`;
+    },
+    tasks: [
+      { id: "audit", text: "See how much the deployer can do right now", check: (w, H) => H.ran(/kubectl\b.*auth\s+can-i\b.*--as[= ]system:serviceaccount:ci:deployer/) || H.out(/kubectl\b.*auth\s+can-i\b.*--as[= ]system:serviceaccount:ci:deployer/, /yes/) },
+      { id: "role", text: "Create a Role in `shop` that can get, list, watch, update and patch Deployments, and get/list Pods", check: w => { const c = cl(w); if (!c) return false; const roles = K.list(c, "Role", "shop"); const can = (rs, v, res) => rs.some(r => (r.verbs || []).some(x => x === v || x === "*") && (r.resources || []).some(x => x === res || x === "*") && (r.apiGroups || [""]).some(g => g === K.groupOf(res) || g === "*")); return roles.some(r => { const rs = r.rules || []; return ["get", "list", "patch", "update"].every(v => can(rs, v, "deployments")) && can(rs, "list", "pods") && !can(rs, "get", "secrets") && !can(rs, "delete", "deployments"); }); } },
+      { id: "bind", text: "Bind it to the deployer with a RoleBinding, and remove the cluster-admin binding", check: w => { const c = cl(w); if (!c) return false; const C2 = (v, r, ns) => K.can(c, SA, v, r, ns); return C2("patch", "deployments", "shop") && C2("list", "pods", "shop") && !C2("get", "secrets", "shop") && !C2("delete", "deployments", "shop") && !C2("patch", "deployments", "default") && !C2("list", "pods", "kube-system"); } },
+      { id: "prove", text: "Prove it as the deployer: restarting the web rollout in `shop` works, reading secrets is forbidden", check: (w, H) => { const L = H.logs(); return L.some(l => /--as[= ]system:serviceaccount:ci:deployer/.test(l.cmd) && /\bshop\b/.test(l.cmd) && ((/rollout\s+restart/.test(l.cmd) && l.code === 0) || (/auth\s+can-i\s+(patch|update)\s+deploy/.test(l.cmd) && /^yes/m.test(l.out)))) && L.some(l => /--as[= ]system:serviceaccount:ci:deployer/.test(l.cmd) && /secrets?/.test(l.cmd) && (/Forbidden/.test(l.out) || /^no/m.test(l.out))); } }
+    ],
+    quiz: { q: "Which object gives a Role's permissions to a ServiceAccount?", a: /^(a\s+)?role ?binding$/i, why: "A Role lists what's allowed in one namespace; a RoleBinding grants it to subjects (users, groups, ServiceAccounts). ClusterRole and ClusterRoleBinding do the same cluster-wide." },
+    hints: [`\`kubectl auth can-i --list --as=${SA}\` lists everything; \`kubectl auth can-i delete secrets -n shop --as=${SA}\` answers one question. \`kubectl get clusterrolebindings\` shows deployer-admin.`, "`kubectl create role deployer -n shop --verb=get,list,watch,update,patch --resource=deployments,pods` then `kubectl create rolebinding deployer -n shop --role=deployer --serviceaccount=ci:deployer`. Remove the old one with `kubectl delete clusterrolebinding deployer-admin`.", `Test: \`kubectl rollout restart deployment/web -n shop --as=${SA}\` (works) and \`kubectl get secrets -n shop --as=${SA}\` (Forbidden).`],
+    solution: [`kubectl auth can-i --list --as=${SA}`, `kubectl auth can-i delete secrets -n shop --as=${SA}`, "kubectl get clusterrolebindings", "kubectl create role deployer -n shop --verb=get,list,watch,update,patch --resource=deployments,pods", "kubectl create rolebinding deployer -n shop --role=deployer --serviceaccount=ci:deployer", "kubectl delete clusterrolebinding deployer-admin", `kubectl auth can-i patch deployments -n shop --as=${SA}`, `kubectl rollout restart deployment/web -n shop --as=${SA}`, `kubectl get secrets -n shop --as=${SA}`, `kubectl get pods -n kube-system --as=${SA}`, { answer: "RoleBinding" }]
+  });
+
+  /* ================= Game day: a key in the repo ================= */
+  const LEAK_ID = "AKIASIMLEAKED7Q2XNB", LEAK_SECRET = "wJalrSimEXAMPLEleakedKEY/K7MDENGbPxRfiCY";
+  const keyOf = w => { const A = w.aws; const u = A && A.iam.users["shop-uploader"]; return u ? u.keys : []; };
+  after("s11-tls", {
+    id: "s11-leak", stage: 11, icon: "🔑", title: "Game day: a key in the repo", xp: 160,
+    story: "An automated email from the code host: \"a secret matching an AWS access key was found in you/shop-tools\". The current code looks clean, so the key must be somewhere in the history. Find it, find out whether anyone used it, replace it without breaking the upload job, kill the old key, and make it harder to happen again.",
+    why: "Leaked credentials are one of the most common ways companies get breached, and bots scan public repos for keys within minutes. Deleting the line doesn't help: it's still in history and in every clone. The only fix is to rotate: issue a new key and revoke the old one.",
+    setup(w) {
+      E.home(w); const lap = w.hosts.laptop, dir = "/home/dev/shop-tools"; lap.repos = lap.repos || {};
+      const A = Sim.aws.ensure(w);
+      if (!A.iam.users["shop-uploader"]) A.iam.users["shop-uploader"] = { name: "shop-uploader", policies: [], created: tickAt(-90, 10), keys: [{ id: LEAK_ID, secret: LEAK_SECRET, status: "Active", created: tickAt(-40, 10), lastUsed: tickAt(0, 3, 12), lastService: "s3" }] };
+      if (!lap.repos[dir]) {
+        const repo = lap.repos[dir] = { branch: "main", branches: { main: null }, commits: {}, staged: {} }; const G = Sim.git; let t = tickAt(-41, 9);
+        const c = (files, msg, author) => { const sha = G.commit(w, repo, files, msg, author); repo.commits[sha].t = (t += 7000); return sha; };
+        const readme = "# shop-tools\nScripts the CatShop team uses: product photo upload, price export.\n";
+        c({ "README.md": readme }, "Initial commit", "sam");
+        c({ "README.md": readme, "upload.sh": `#!/bin/bash\n# upload product photos to S3\nexport AWS_ACCESS_KEY_ID=${LEAK_ID}\nexport AWS_SECRET_ACCESS_KEY=${LEAK_SECRET}\naws s3 sync ./photos s3://catshop-product-photos/\n` }, "Add photo upload script", "alex");
+        c({ "README.md": readme, "upload.sh": "#!/bin/bash\n# upload product photos to S3 (credentials come from the environment)\naws s3 sync ./photos s3://catshop-product-photos/\n", "export-prices.sh": "#!/bin/bash\ncurl -s https://catshop.example/api/toys > prices.json\n" }, "Read credentials from the environment, add price export", "alex");
+        G.checkoutFiles(lap, dir, {}, G.snap(repo.commits, repo.branches.main)); Object.keys(lap.fs).filter(k => k.startsWith(dir)).forEach(k => { lap.fs[k].o = "dev"; lap.fs[k].g = "dev"; });
+        FS.write(lap, "/home/dev/secret-alert.txt", `From: Code Host Security <noreply@codehost.example>\nSubject: [you/shop-tools] Secret detected: AWS access key\n\nA secret matching the pattern of an AWS Access Key ID was pushed to you/shop-tools.\nKey ID prefix: AKIASIM...\nRepository is public. Rotate the credential immediately.\n`, { o: "dev" });
+        Sim.ensureGh(w).secrets = Sim.ensureGh(w).secrets || {};
+      }
+      return "Read `~/secret-alert.txt`, then look in `~/shop-tools`.";
+    },
+    tasks: [
+      { id: "find", text: "Find the leaked key in the repository's history", check: (w, H) => H.out(/git\s+(log|show|grep|rev-list)/, new RegExp(LEAK_ID)) },
+      { id: "used", text: "Check whether the key has been used, when, and for which service", check: (w, H) => H.out(/aws\s+iam\s+get-access-key-last-used/, /LastUsedDate/) },
+      { id: "rotate", text: "Create a new key for `shop-uploader` and store it as the repo's CI secrets", check: (w, H) => { const ks = keyOf(w); const nk = ks.find(k => k.id !== LEAK_ID && k.status === "Active"); const gh = w.gh || {}; return !!nk && H.logs().some(l => /gh\s+secret\s+set\s+AWS_ACCESS_KEY_ID/.test(l.cmd) && l.code === 0) && H.logs().some(l => /gh\s+secret\s+set\s+AWS_SECRET_ACCESS_KEY/.test(l.cmd) && l.code === 0) && !!(gh.secrets || {}).AWS_SECRET_ACCESS_KEY; } },
+      { id: "revoke", text: "Deactivate, then delete, the leaked key", check: (w, H) => !keyOf(w).some(k => k.id === LEAK_ID) && H.ran(/aws\s+iam\s+update-access-key\b.*Inactive/) },
+      { id: "prevent", text: "Make it harder next time: ignore `.env` files in the repo and commit that", check: w => { const r = w.hosts.laptop.repos && w.hosts.laptop.repos["/home/dev/shop-tools"]; if (!r) return false; const gi = (r.commits[r.branches.main].files || {})[".gitignore"] || ""; return /^\.env\b/m.test(gi) || /^\*\.env\b/m.test(gi); } }
+    ],
+    quiz: { q: "A secret was pushed to a public repo. Is deleting the commit or the line enough? (yes/no)", a: /^no?$/i, why: "No. It's in every clone and fork, in caches and in bots' databases within minutes. Always rotate: create a new credential, switch to it, then revoke the old one." },
+    hints: ["`git log -p` shows every change, including removed lines; `git log -S AKIA -p` finds commits that added or removed that text. `git grep AKIA $(git rev-list --all)` searches every commit.", "`aws iam get-access-key-last-used --access-key-id <id>` shows when and where it was used. `aws iam create-access-key --user-name shop-uploader` makes the new key; store both parts with `gh secret set AWS_ACCESS_KEY_ID` and `gh secret set AWS_SECRET_ACCESS_KEY` (they read the value from stdin: `echo VALUE | gh secret set NAME`).", "`aws iam update-access-key --user-name shop-uploader --access-key-id <old> --status Inactive`, check nothing broke, then `aws iam delete-access-key --user-name shop-uploader --access-key-id <old>`. Finally `echo .env >> .gitignore`, `git add .gitignore`, `git commit -m ...`."],
+    solution: ["cat secret-alert.txt", "cd shop-tools", "git log --oneline", "git log -S AKIA -p", `aws iam get-access-key-last-used --access-key-id ${LEAK_ID}`, "aws iam list-access-keys --user-name shop-uploader", "aws iam create-access-key --user-name shop-uploader", { run: w => { const k = keyOf(w).find(q => q.id !== LEAK_ID); return `echo ${k ? k.id : "NEWKEY"} | gh secret set AWS_ACCESS_KEY_ID`; } }, { run: w => { const k = keyOf(w).find(q => q.id !== LEAK_ID); return `echo ${k ? k.secret : "NEWSECRET"} | gh secret set AWS_SECRET_ACCESS_KEY`; } }, `aws iam update-access-key --user-name shop-uploader --access-key-id ${LEAK_ID} --status Inactive`, `aws iam delete-access-key --user-name shop-uploader --access-key-id ${LEAK_ID}`, "echo .env >> .gitignore", "git add .gitignore", "git commit -m 'Never commit .env files'", { answer: "no" }]
+  });
+
+  /* ================= Game day: green pipeline, old version ================= */
+  const REPO = "ghcr.io/catshop/storefront";
+  const prodFrame = () => ({ host: "shop-prod", user: "deploy", cwd: "/srv/storefront", env: { HOME: "/home/deploy", USER: "deploy", PATH: "/usr/bin:/bin" } });
+  const COMPOSE = `services:\n  web:\n    image: ${REPO}:latest\n    ports:\n      - "80:3000"\n    restart: unless-stopped\n`;
+  const DEPLOY_SH = "#!/bin/bash\n# run by CI after it pushes a new image\nset -euo pipefail\ncd /srv/storefront\ndocker compose up -d\necho \"deploy finished\"\n";
+  const liveVersion = w => { const r = Sim.net.request(w, { host: "laptop" }, "http://shop-prod/health", { quiet: true }); try { return JSON.parse(r.body).version; } catch (e) { return null; } };
+  after("s11-leak", {
+    id: "s11-oldver", stage: 11, icon: "🟢", title: "Game day: green pipeline, old version", xp: 160,
+    story: "The release of storefront **2.4** went out an hour ago. CI is all green: build ✓, push ✓, deploy ✓. But customers still see the old checkout, and the health endpoint on shop-prod says something surprising. Find out what's really running, why the deploy didn't change it, and fix the deploy so this can't happen silently again.",
+    why: "\"The pipeline says success\" only means every step exited with 0. If the deploy step doesn't actually change what runs, everything is green and nothing shipped. Mutable tags like `latest` plus a missing pull is the classic way it happens.",
+    setup(w) {
+      E.home(w); let h = w.hosts["shop-prod"];
+      if (!h) {
+        h = E.vm(w, "shop-prod", { ip: "203.0.113.90", priv: "10.0.0.90", label: "shop-prod" });
+        E.deployUser(w, h); E.etcHosts(w, w.hosts.laptop, "shop-prod", "203.0.113.90"); E.pkg(w, h, "docker"); h.users.deploy.groups.push("docker");
+        Sim.docker.init(w, h);
+        const build = ver => { FS.mkdir(h, "/home/deploy/build", { o: "deploy" }); for (const [p, c] of Object.entries(Sim.catshopFiles())) FS.write(h, `/home/deploy/build/${p}`, c, { o: "deploy" }); FS.write(h, "/home/deploy/build/Dockerfile", `FROM node:22-alpine\nWORKDIR /app\nCOPY . .\nENV APP_VERSION=${ver}\nCMD ["node", "server.js"]\n`, { o: "deploy" }); quiet(w, { ...prodFrame(), cwd: "/home/deploy/build" }, `docker build -t ${REPO}:${ver} .`); const img = Sim.docker.findImage(h.docker, `${REPO}:${ver}`); return img; };
+        const v23 = build("2.3"); Sim.registry.push(w, REPO, "2.3", v23); Sim.registry.push(w, REPO, "latest", v23); w.registry.repos[REPO].private = false;
+        FS.write(h, "/srv/storefront/compose.yaml", COMPOSE, { o: "deploy" }); FS.write(h, "/srv/storefront/deploy.sh", DEPLOY_SH, { o: "deploy", m: 0o755 });
+        h.docker.tags = Object.fromEntries(Object.entries(h.docker.tags).filter(([k]) => !k.endsWith(":2.3"))); h.docker.tags[Sim.docker.normRef(`${REPO}:latest`)] = v23.id;
+        quiet(w, prodFrame(), "docker compose up -d");
+        const v24 = build("2.4"); Sim.registry.push(w, REPO, "2.4", v24); Sim.registry.push(w, REPO, "latest", v24);
+        delete h.docker.images[v24.id]; h.docker.tags = Object.fromEntries(Object.entries(h.docker.tags).filter(([k]) => !k.endsWith(":2.4"))); h.docker.tags[Sim.docker.normRef(`${REPO}:latest`)] = v23.id;
+        quiet(w, prodFrame(), "./deploy.sh");
+        FS.write(h, "/srv/storefront/deploy.log", `${Sim.iso(Sim.now(w) - 3600000)} CI run #812 (commit 4be91c2): build ok\n${Sim.iso(Sim.now(w) - 3550000)} pushed ${REPO}:2.4 and ${REPO}:latest\n${Sim.iso(Sim.now(w) - 3500000)} ssh deploy@shop-prod ./deploy.sh\n${Sim.iso(Sim.now(w) - 3490000)} deploy finished (exit 0)\n`, { o: "deploy" });
+      }
+      return "`curl -s http://shop-prod/health` from your laptop, then `ssh deploy@shop-prod` (the app lives in /srv/storefront).";
+    },
+    tasks: [
+      { id: "live", text: "Find out which version is really live", check: (w, H) => H.out(/curl\b.*shop-prod.*health|curl\b.*localhost.*health/, /"version":"2\.3"/) },
+      { id: "shipped", text: "Find out which version CI says it shipped", check: (w, H) => H.out(/deploy\.log|gh\s+run/, /2\.4/) },
+      { id: "why", text: "Find out why the server is still running the old image", check: (w, H) => H.logs().some(l => l.host === "shop-prod" && /docker\s+(images|image\s+ls|inspect|compose\s+images)|cat\s+.*deploy\.sh|cat\s+.*compose\.yaml/.test(l.cmd)) && H.logs().some(l => l.host === "shop-prod" && /cat\s+.*deploy\.sh/.test(l.cmd)) },
+      { id: "fix", text: "Fix the deploy for good: pin the exact version tag and pull before starting, then deploy 2.4", check: w => { const h = w.hosts["shop-prod"]; if (!h) return false; const comp = FS.read(h, "/srv/storefront/compose.yaml") || "", sh = FS.read(h, "/srv/storefront/deploy.sh") || ""; return /storefront:(2\.4|\$\{?\w+)/.test(comp) && !/storefront:latest/.test(comp) && /docker\s+compose\s+pull|up\s+-d\s+--pull\s+always|--pull=always/.test(sh) && liveVersion(w) === "2.4"; } }
+    ],
+    quiz: { q: "Why is deploying `:latest` risky?", a: /mutable|change|moves|which version|not pinned|unpinned|can point|different image|cached|old/i, why: "A tag like latest is mutable: it points at different images over time, and a server with a cached copy keeps the old one. A pinned tag (or digest) says exactly what runs, makes deploys repeatable, and makes rollback a one-word change." },
+    hints: ["`curl -s http://shop-prod/health` shows the version. On shop-prod, `cat deploy.log` shows what CI pushed and ran.", "`docker images` shows which image the server has for `:latest`, and when it was created. `cat deploy.sh`: `docker compose up -d` only (re)creates containers if the config changed; it doesn't fetch a newer image for a tag you already have.", "Edit `compose.yaml` to use `storefront:${TAG}` or `storefront:2.4`, and make `deploy.sh` run `docker compose pull` before `docker compose up -d`. Run `./deploy.sh` and check the health endpoint again."],
+    solution: ["curl -s http://shop-prod/health", "ssh deploy@shop-prod", "cd /srv/storefront", "cat deploy.log", "cat deploy.sh", "cat compose.yaml", "docker images", "nano compose.yaml", { edit: "/srv/storefront/compose.yaml", text: COMPOSE.replace(":latest", ":2.4") }, "nano deploy.sh", { edit: "/srv/storefront/deploy.sh", text: DEPLOY_SH.replace("docker compose up -d", "docker compose pull\ndocker compose up -d") }, "./deploy.sh", "curl -s localhost/health", "exit", "curl -s http://shop-prod/health", { answer: "latest is mutable, so you can't tell which version runs" }]
+  });
+
+  /* ================= Write the postmortem ================= */
+  const PM_DIR = "/home/dev/incidents/2026-12-01-checkout";
+  const TIMELINE = "2026-12-01 03:02 deploy: hotfix 2.2.1 rolled out (skipped staging, 'tiny change')\n2026-12-01 03:12 alert: CheckoutErrorRate > 5% for 5m (paged on-call: Priya)\n2026-12-01 03:19 priya: ack. checkout returns 500 for all card payments\n2026-12-01 03:31 priya: logs show 'TypeError: cannot read properties of undefined (reading \"currency\")' in payment.js\n2026-12-01 03:40 priya: suspect hotfix 2.2.1, starting rollback to 2.2.0\n2026-12-01 03:58 priya: rollback done, error rate back to 0.1%. monitoring\n2026-12-01 04:30 priya: resolved. checkout normal for 30 minutes\n2026-12-01 09:10 sam: the hotfix renamed a field the payment provider still sends; no test covers card payments\n";
+  const PM_TEMPLATE = "# Postmortem: <title>\n\n## Summary\n\n## Impact\n\n## Timeline (UTC)\n\n## Root cause\n\n## What went well\n\n## What went wrong\n\n## Action items\n\n";
+  const PM_SOLUTION = "# Postmortem: card checkout failed after hotfix 2.2.1\n\n## Summary\nHotfix 2.2.1 renamed a field that the payment provider still sends, so every card payment failed with a 500 error until we rolled back to 2.2.0.\n\n## Impact\n- Card checkout was down for 46 minutes (03:12 to 03:58 UTC).\n- 298 checkout requests failed; affected customers saw an error and were not charged.\n\n## Timeline (UTC)\n- 03:02 Hotfix 2.2.1 deployed straight to production, skipping staging.\n- 03:12 CheckoutErrorRate alert fired and paged the on-call engineer.\n- 03:19 Alert acknowledged; all card payments returning 500.\n- 03:31 Logs show a TypeError reading \"currency\" in payment.js.\n- 03:40 Rollback to 2.2.0 started.\n- 03:58 Rollback finished; error rate back to normal.\n- 04:30 Incident resolved after 30 minutes of normal traffic.\n\n## Root cause\nThe hotfix renamed a field in the payment response handling, but the provider still sends the old name, so the code read an undefined value. No automated test covers a card payment, and the hotfix skipped staging, so nothing caught it before production.\n\n## What went well\n- The error-rate alert fired within 10 minutes and paged the right person.\n- Rolling back to the previous release was quick and safe.\n\n## What went wrong\n- The hotfix skipped staging and the smoke tests.\n- It took 28 minutes from the first error log to starting the rollback.\n\n## Action items\n- [ ] Add an automated test that runs a card payment against the provider sandbox (owner: Sam, due 2026-12-08)\n- [ ] Make the pipeline refuse production deploys that skipped staging, hotfixes included (owner: Priya, due 2026-12-10)\n- [ ] Add a runbook step: roll back first when errors start right after a deploy (owner: Alex, due 2026-12-05)\n";
+  const section = (t, name) => { const m = t.match(new RegExp(`^##\\s+${name}[^\\n]*\\n([\\s\\S]*?)(?=^##\\s|$(?![\\s\\S]))`, "mi")); return m ? m[1].trim() : null; };
+  const pm = w => FS.read(w.hosts.laptop, PM_DIR + "/postmortem.md") || "";
+  after("s11-baddeploy", {
+    id: "s11-postmortem", stage: 11, icon: "📝", title: "Write the postmortem", xp: 150,
+    story: "Last night card checkout broke for most of an hour. Service is back, and now the team needs to learn from it. The on-call notes and the access log are in `~/incidents/2026-12-01-checkout`. Work out the real impact from the data and write a blameless postmortem that leads to changes, not to finger-pointing.",
+    why: "Incidents are expensive; the postmortem is how you get your money's worth. A good one is factual (timeline and impact in numbers), finds causes in the system rather than in people, and ends with a few concrete action items that have owners. Writing them well is a core senior skill.",
+    setup(w) {
+      E.home(w); const lap = w.hosts.laptop;
+      if (!FS.get(lap, PM_DIR + "/timeline.log")) {
+        FS.write(lap, PM_DIR + "/timeline.log", TIMELINE, { o: "dev" });
+        const lines = []; let n = 0;
+        for (let mm = 0; mm < 90; mm++) { const h2 = 2 + Math.floor((50 + mm) / 60), m2 = (50 + mm) % 60; const ts = `01/Dec/2026:${p2(h2)}:${p2(m2)}`; const down = (h2 === 3 && m2 >= 12 && m2 < 58); const per = mm % 3 === 0 ? 8 : 6; for (let k = 0; k < per; k++) { const fail = down && !(k === 0 && m2 % 2 === 0 && n % 13 === 0); lines.push(`198.51.100.${10 + (k * 7 + mm) % 80} - - [${ts}:${p2(k * 7 % 60)} +0000] "POST /api/checkout HTTP/1.1" ${fail ? 500 : 200} ${fail ? 41 : 512} "-" "Mozilla/5.0"`); if (fail) n++; } }
+        FS.write(lap, PM_DIR + "/checkout-access.log", lines.join("\n") + "\n", { o: "dev" });
+        FS.write(lap, PM_DIR + "/postmortem-template.md", PM_TEMPLATE, { o: "dev" });
+        w.flags.pmFailed = n;
+      }
+      E.cd(w, PM_DIR);
+      return "Read `timeline.log`, count the failures in `checkout-access.log`, then write `postmortem.md` (a template is next to it).";
+    },
+    tasks: [
+      { id: "read", text: "Read the on-call timeline", check: (w, H) => H.ran(/\b(cat|less|more|head|tail)\b.*timeline\.log/) },
+      { id: "impact", text: "Measure the impact from the access log: how many checkouts failed", check: (w, H) => H.logs().some(l => /checkout-access\.log/.test(l.cmd) && /\b(500|5\[0-9\]|>= ?500|~ ?\/\^5)/.test(l.cmd) && (l.out.trim().split("\n").pop() || "").trim() === String(w.flags.pmFailed)) },
+      { id: "sections", text: "Write `postmortem.md` with Summary, Impact, Timeline, Root cause, What went well, What went wrong and Action items", check: w => { const t = pm(w); return ["Summary", "Impact", "Timeline", "Root cause", "What went well", "What went wrong", "Action items"].every(s => (section(t, s) || "").length > 15); } },
+      { id: "facts", text: "Put the facts in: the outage length in minutes, the failed count, and at least 5 timestamped timeline entries", check: w => { const t = pm(w); const imp = section(t, "Impact") || "", tl = section(t, "Timeline") || ""; return new RegExp(`\\b${w.flags.pmFailed}\\b`).test(imp) && /\b46\s*(min|minutes)\b/i.test(imp) && (tl.match(/\b\d{1,2}:\d{2}\b/g) || []).length >= 5; } },
+      { id: "actions", text: "End with at least 3 action items, each with an owner, and keep it blameless", check: w => { const t = pm(w); const ai = section(t, "Action items") || ""; const items = ai.split("\n").filter(l => /^\s*[-*]\s/.test(l)); return items.length >= 3 && items.every(l => /owner\s*:|\(@?\w+\)|—\s*\w+|owner\b/i.test(l)) && !/\b(fault|blame|careless|stupid|incompetent|should have known|idiot)\b/i.test(t); } }
+    ],
+    quiz: { q: "For how many minutes was card checkout down (from the alert to the rollback finishing)?", a: /^46(\s*min(utes)?)?$/i, why: "03:12 (alert) to 03:58 (rollback done) is 46 minutes. Measuring from when it broke (03:02 deploy) gives 56: say which you used. Numbers make impact concrete and comparable between incidents." },
+    hints: ["`cat timeline.log` gives the story. Count failures with `grep '\" 500 ' checkout-access.log | wc -l` or `awk '$9 == 500' checkout-access.log | wc -l`.", "Start from the template: `cp postmortem-template.md postmortem.md`, then `nano postmortem.md`. Use `## ` headings exactly as in the template. In Impact, write the duration in minutes (03:12 to 03:58) and the failed count.", "Blameless means describing what the *system* allowed (a hotfix could skip staging; no test covered card payments), not who messed up. Action items: `- [ ] what (owner: Name, due DATE)`, at least three."],
+    solution: ["cat timeline.log", "head -3 checkout-access.log", "awk '$9 == 500' checkout-access.log | wc -l", "cp postmortem-template.md postmortem.md", "nano postmortem.md", { edit: PM_DIR + "/postmortem.md", text: PM_SOLUTION }, "cat postmortem.md", { answer: "46" }]
+  });
+}
+
+/* ================= Capstone: launch day ================= */
+{
+  const E = Sim.ensure;
+  const IP = "203.0.113.95", HOST = "launch1", DOMAIN = "store.catshop.example";
+  const COMPOSE = VPS_COMPOSE; const CADDY = VPS_CADDY.replace("catshop.example", DOMAIN);
+  const ctr = (w, svc) => { const h = w.hosts[HOST]; return h && h.docker ? Object.values(h.docker.ctrs).find(c => c.svc === svc && c.state === "running") : null; };
+  const CRON = `# nightly database backup, logged, 14 days kept\n0 3 * * * docker compose -f /srv/shop/compose.yaml exec -T db pg_dump -U catshop catshop > /home/deploy/backups/shop-$(date +\\%F).sql 2>> /home/deploy/backups/backup.log\n30 3 * * * find /home/deploy/backups -name '*.sql' -mtime +14 -delete\n`;
+  const i = Sim.missions.findIndex(m => m.id === "s11-postmortem");
+  Sim.missions.splice(i + 1, 0, {
+    id: "s11-capstone", stage: 11, icon: "🚀", title: "Capstone: launch day", xp: 300, phase4: true,
+    story: `CatShop is launching a new storefront at \`${DOMAIN}\` on a brand-new server, **${HOST}**, and you're the engineer on it. Nobody will hold your hand this time: the welcome email is in \`~/launch/README.txt\`. By the end of the day the server must be locked down, the stack running behind HTTPS, the domain live, and the database backed up every night. Everything here is something you've done in an earlier mission.`,
+    why: "Real work is never one tool at a time. This is the whole job in miniature: secure access, a firewall, containers, a reverse proxy with TLS, DNS, and backups you can trust. If you can do this from a blank server, you can run a small production service.",
+    setup(w) {
+      E.home(w); let h = w.hosts[HOST];
+      if (!h) {
+        h = E.vm(w, HOST, { ip: IP, priv: "10.0.2.95", vnet: "nimbus-ams1", label: `${HOST} (launch server)`, memMb: 2048, diskGb: 40, rootPw: "launch-day-2026" });
+        E.devKey(w); E.etcHosts(w, w.hosts.laptop, HOST, IP); E.registryImage(w); E.zone(w); E.cron(w, h);
+        FS.write(w.hosts.laptop, "/home/dev/launch/README.txt", `Welcome to Nimbus Cloud!\n\n  Server:    ${HOST}\n  Public IP: ${IP}\n  Login:     root\n  Password:  launch-day-2026\n\nLaunch checklist from the team:\n  1. Log in with SSH keys only. Work as a user called deploy (with sudo), not root.\n  2. No root logins, no passwords over SSH. Firewall: only SSH, HTTP and HTTPS.\n  3. Run the stack with Docker Compose in /srv/shop: caddy + web (ghcr.io/you/catshop) + db (postgres).\n     Registry token (read-only): ${GHCR_TOKEN}\n  4. Point ${DOMAIN} at the server. It must answer over HTTPS.\n  5. Back up the database every night with cron, keep 14 days, and log the job's output.\n`, { o: "dev" });
+      }
+      return `Read \`~/launch/README.txt\`. The server is ${HOST} (${IP}).`;
+    },
+    tasks: [
+      { id: "access", text: "Log in with your key and set up a `deploy` user with sudo that you can SSH into", check: w => { const h = w.hosts[HOST]; if (!h || !h.users.deploy) return false; const pub = (FS.read(w.hosts.laptop, "/home/dev/.ssh/id_ed25519.pub") || "").split(" ")[1]; return h.users.deploy.groups.includes("sudo") && !!pub && (FS.read(h, "/home/deploy/.ssh/authorized_keys") || "").includes(pub); } },
+      { id: "harden", text: "Lock it down: no root or password logins over SSH (in effect), and a firewall allowing only 22, 80 and 443", check: w => { const h = w.hosts[HOST]; if (!h) return false; const e = (h.sshdActive) || Sim.sshd.eff(h); const eff = Sim.sshd.eff(h); const A = p => Sim.fw.allows(h, p, "192.168.1.23"); return /^no$/i.test(eff.permitrootlogin) && /^no$/i.test(eff.passwordauthentication) && /^no$/i.test(String(e.permitrootlogin || eff.permitrootlogin)) && h.ufw.on && A(22) && A(80) && A(443) && !A(5432) && !A(3000) && !A(8080); } },
+      { id: "stack", text: "Run caddy, web and db with Docker Compose in `/srv/shop`", check: w => ["caddy", "web", "db"].every(s => ctr(w, s)) },
+      { id: "live", text: `Point \`${DOMAIN}\` at ${HOST} and prove it answers over HTTPS from your laptop`, check: (w, H) => E.zone(w).records.some(r => r.name === "store" && r.type === "A" && r.value === IP) && H.logs().some(l => l.host === "laptop" && new RegExp(`curl\\b.*https://${DOMAIN.replace(/\./g, "\\.")}`).test(l.cmd) && /"status":"ok"/.test(l.out)) },
+      { id: "backup", text: "Back up the database every night with cron (logged, 14 days kept), and see the first backup land", check: (w, H) => { const h = w.hosts[HOST]; if (!h) return false; const ct = ((h.crontabs || {}).deploy || "") + ((h.crontabs || {}).root || ""); const run = (w.cronRuns || []).some(r => r.host === HOST && /pg_dump/.test(r.cmd) && r.code === 0 && r.t >= H.t0); const files = Object.keys(h.fs).filter(k => /\.sql$/.test(k) && h.fs[k].t === "f" && (h.fs[k].c || "").length > 20); return /pg_dump/.test(ct) && /-mtime\s+\+1[34]\b/.test(ct) && /2>>|>>|2>&1/.test(ct) && run && files.length > 0; } }
+    ],
+    quiz: { q: "Which three TCP ports should the launch server accept from the internet?", a: /^(22\D+80\D+443|22\D+443\D+80|80\D+443\D+22|80\D+22\D+443|443\D+80\D+22|443\D+22\D+80)$/, why: "22 for SSH (ideally limited further), 80 for HTTP (Caddy uses it for certificates and redirects), 443 for HTTPS. The database and the app's own port stay private on the Compose network." },
+    hints: ["Start like Keys to the kingdom and Lock the door: `ssh-copy-id root@launch1`, `adduser deploy`, `usermod -aG sudo deploy`, copy your key to deploy (`rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy` as root, or `ssh-copy-id deploy@launch1`). Then `sshd_config` and the file in `sshd_config.d` (check with `sshd -T`), `systemctl reload ssh`, and `ufw allow OpenSSH`, `ufw allow 80,443/tcp`, `ufw enable`.", "Like the Self-hosting mission: install `docker.io docker-compose-plugin`, add deploy to the docker group, log in to ghcr.io with `--password-stdin`, write compose.yaml and a Caddyfile for store.catshop.example in /srv/shop, `docker compose up -d`. Then `dnsctl add catshop.example A store 203.0.113.95` [sim].", "Backups: as deploy, `mkdir -p ~/backups` and a crontab line like `0 3 * * * docker compose -f /srv/shop/compose.yaml exec -T db pg_dump -U catshop catshop > /home/deploy/backups/shop-$(date +\\%F).sql 2>> /home/deploy/backups/backup.log`, plus a `find ... -mtime +14 -delete` line. `timewarp 03:31` [sim] and check."],
+    solution: ["cat launch/README.txt", "ssh-copy-id root@launch1", "yes", "launch-day-2026", "ssh root@launch1", "adduser deploy", "deploy-Pa55", "deploy-Pa55", "usermod -aG sudo deploy", "mkdir -p /home/deploy/.ssh", "cp /root/.ssh/authorized_keys /home/deploy/.ssh/", "chown -R deploy:deploy /home/deploy/.ssh", "chmod 700 /home/deploy/.ssh", "nano /etc/ssh/sshd_config", { edit: "/etc/ssh/sshd_config", text: SSHD_HARDENED }, "nano /etc/ssh/sshd_config.d/50-cloud-init.conf", { edit: "/etc/ssh/sshd_config.d/50-cloud-init.conf", text: "PasswordAuthentication no\n" }, "sshd -T | grep -i -E 'permitrootlogin|passwordauthentication'", "sshd -t", "systemctl reload ssh", "ufw allow OpenSSH", "ufw allow 80/tcp", "ufw allow 443/tcp", "ufw enable", "y", "ufw status", "exit", "ssh deploy@launch1", "sudo apt update", "sudo apt install -y docker.io docker-compose-plugin", "sudo usermod -aG docker deploy", "exit", "ssh deploy@launch1", `echo ${GHCR_TOKEN} | docker login ghcr.io -u you --password-stdin`, "sudo mkdir -p /srv/shop", "sudo chown deploy:deploy /srv/shop", "cd /srv/shop", "nano compose.yaml", { edit: "/srv/shop/compose.yaml", text: COMPOSE }, "nano Caddyfile", { edit: "/srv/shop/Caddyfile", text: CADDY }, "docker compose up -d", "docker compose ps", "mkdir -p /home/deploy/backups", "nano /home/deploy/mycron", { edit: "/home/deploy/mycron", text: CRON }, "crontab /home/deploy/mycron", "exit", `dnsctl add catshop.example A store ${IP}`, "sleep 30", `curl -s https://${DOMAIN}/health`, "timewarp 03:31", "ssh deploy@launch1", "ls -l /home/deploy/backups", "exit", { answer: "22, 80, 443" }]
+  });
+}
+
 /* ===================== Academy lessons =====================
    One short lesson per mission: the concepts and the "why", read before (or instead of) jumping into the
    terminal. Plain data so tests can check every mission has one. Text supports `code`, **bold**,
@@ -11796,6 +12133,130 @@ Object.assign(Sim.notes, {
     ],
     words: [["PV", "PersistentVolume: a real piece of storage"], ["PVC", "PersistentVolumeClaim: a request for storage"], ["StorageClass", "how volumes are created"], ["StatefulSet", "runs pods with stable names and their own volumes"], ["Reclaim policy", "what happens to the disk when the claim is deleted"]],
     watch: ["A Deployment with one shared volume and several replicas can corrupt data.", "Back up volumes: a PVC is not a backup."]
+  }
+});
+
+/* ===================== Academy lessons + notes: Phase 4, security and game days ===================== */
+Object.assign(Sim.lessons, {
+  "s8-rbac": { min: 10, goal: "Give a CI identity exactly the Kubernetes permissions it needs, and prove it.", sections: [
+    ["Who is asking?", "Every request to the Kubernetes API comes from an identity: a **user** (people, via certificates or your cloud's login) or a **ServiceAccount** (programs: CI, controllers, pods). A ServiceAccount's full name is `system:serviceaccount:NAMESPACE:NAME`. RBAC (role-based access control) then decides whether that identity may do that verb on that resource."],
+    ["Roles and bindings", "- A **Role** lists rules in one namespace: which `verbs` (get, list, watch, create, update, patch, delete) on which `resources` (pods, deployments, secrets…) in which `apiGroups` (`\"\"` for core, `apps` for deployments)\n- A **ClusterRole** is the same, cluster-wide (or reusable in many namespaces)\n- A **RoleBinding** grants a Role (or ClusterRole) to subjects *in one namespace*\n- A **ClusterRoleBinding** grants a ClusterRole *everywhere*\n\nPermissions only add up; there is no \"deny\". Built-in ClusterRoles: `view`, `edit`, `admin`, `cluster-admin`."],
+    ["Least privilege for CI", "A deploy pipeline usually needs: `get/list/patch/update` on its Deployments, `get/list` on pods (to watch the rollout), maybe `create` on Jobs, in **one namespace**. It does not need secrets, other namespaces, nodes, or RBAC itself. Binding CI to `cluster-admin` means a leaked CI token owns the cluster.\n\n`kubectl create role deployer -n shop --verb=get,list,watch,update,patch --resource=deployments,pods` and `kubectl create rolebinding deployer -n shop --role=deployer --serviceaccount=ci:deployer`."],
+    ["Proving it", "`kubectl auth can-i VERB RESOURCE -n NS --as=system:serviceaccount:ci:deployer` answers yes or no; `--list` shows everything an identity can do. Test both directions: what must work, and what must be forbidden. Running a real command with `--as` shows the exact Forbidden error you'd see in CI."],
+    ["In the real world", "Audit regularly: `kubectl get clusterrolebindings -o wide` and look for cluster-admin. In cloud clusters, map cloud identities to Kubernetes users (EKS access entries, GKE IAM). Prefer short-lived tokens (OIDC from CI) over long-lived ServiceAccount token secrets. Tools like `rakkess` or `kubectl-who-can` help answer \"who can read secrets?\"."]
+  ], cmds: [["kubectl auth can-i VERB RES -n NS --as=SUBJECT", "can this identity do that?"], ["kubectl auth can-i --list --as=SUBJECT", "everything it can do"], ["kubectl create role NAME --verb=... --resource=... -n NS", "a namespaced role"], ["kubectl create rolebinding NAME --role=R --serviceaccount=NS:SA -n NS", "grant it"], ["kubectl get clusterrolebindings", "find cluster-wide grants"], ["kubectl delete clusterrolebinding NAME", "remove one"]] },
+  "s11-leak": { min: 10, goal: "Respond to a leaked credential: find it, assess it, rotate it, revoke it, and prevent the next one.", sections: [
+    ["Why leaks are urgent", "Public repositories are scanned by bots continuously; a cloud key pushed to GitHub is often abused within minutes (crypto mining, data theft). Treat any pushed secret as compromised, even if the repo is private and even if you deleted it a second later: it lives on in history, clones, forks and caches."],
+    ["Finding secrets in history", "The current files can look clean while history still has the key:\n\n- `git log -p` shows every change, including removed lines\n- `git log -S 'AKIA' -p` lists only commits that added or removed that string\n- `git grep PATTERN $(git rev-list --all)` searches every commit\n\nScanners like **gitleaks** and **trufflehog** do this automatically, in CI and as pre-commit hooks."],
+    ["Assess, then rotate", "1. **Assess**: when and how was it used? For AWS, `aws iam get-access-key-last-used` and CloudTrail logs\n2. **Rotate**: create a new credential and switch every consumer (CI secrets, servers) to it\n3. **Revoke**: deactivate the old key first (easy to undo if something breaks), then delete it\n4. **Investigate**: if it was used by someone else, it's a security incident: what did they access?\n\nRewriting Git history (git filter-repo) is optional clean-up; it never replaces rotation."],
+    ["Stop it happening again", "- Keep secrets out of code: environment variables, a secret store (CI secrets, Vault, AWS Secrets Manager), `.env` files in `.gitignore`\n- Prefer short-lived credentials (OIDC from CI, instance roles) so there's nothing long-lived to leak\n- Run a secret scanner as a pre-commit hook and in CI, and enable your code host's push protection"]
+  ], cmds: [["git log -S 'AKIA' -p", "commits that added/removed a string"], ["git grep PATTERN $(git rev-list --all)", "search every commit"], ["aws iam get-access-key-last-used --access-key-id ID", "was it used?"], ["aws iam create-access-key --user-name U", "new key"], ["echo VALUE | gh secret set NAME", "store a CI secret"], ["aws iam update-access-key ... --status Inactive · delete-access-key", "revoke"]] },
+  "s11-oldver": { min: 9, goal: "Verify what's really running, and make deploys pin and pull exact versions.", sections: [
+    ["Green isn't the same as shipped", "A pipeline is green when every step exits with 0. A deploy step that runs `docker compose up -d` without fetching the new image exits 0 and changes nothing. Always verify the outcome: ask the running app its version (a `/health` or `/version` endpoint), not just the pipeline."],
+    ["Mutable tags", "A tag like `latest` is just a pointer you can move. The server keeps its cached copy of `latest` until something explicitly pulls again, so \"latest\" can mean different images on different machines. `docker compose up -d` only recreates containers when the configuration changes; with the same tag string, nothing changed."],
+    ["Pin and pull", "- Deploy an **exact version**: `storefront:2.4`, the Git SHA, or a digest (`@sha256:…`)\n- **Pull** before starting: `docker compose pull && docker compose up -d` (or `up -d --pull always`)\n- In Kubernetes, change the image tag in the Deployment (a new tag triggers a rollout); avoid `latest` with `imagePullPolicy: IfNotPresent`\n\nRollback then becomes changing one tag back."],
+    ["Verify after deploy", "Make the pipeline check the result: after deploying, `curl` the health endpoint and fail the job if the version isn't the one you built. A deploy that can't prove it worked should go red."]
+  ], cmds: [["curl -s URL/health", "what's really running"], ["docker images · docker compose images", "which image the server has"], ["image: repo:2.4 (not :latest)", "pin the version"], ["docker compose pull && docker compose up -d", "fetch, then (re)start"], ["docker inspect --format '{{.Image}}' CTR", "the exact image of a container"]] },
+  "s11-postmortem": { min: 9, goal: "Write a factual, blameless postmortem with measured impact and owned action items.", sections: [
+    ["Why write postmortems", "Every incident teaches something, but only if it's written down and acted on. A postmortem (or incident review) records what happened, why, and what will change, so the same thing doesn't happen again and the whole team learns from one team's bad night."],
+    ["Blameless", "People act sensibly given what they know and what the system lets them do. \"Alex pushed a bad hotfix\" teaches nothing; \"a hotfix could reach production without staging or a card-payment test\" points at something you can fix. Blame makes people hide mistakes; blameless reviews make them share. Write about decisions and systems, not about who."],
+    ["The structure", "- **Summary**: two sentences anyone can read\n- **Impact**: who was affected, how many, for how long, in numbers (measure it from logs and metrics)\n- **Timeline**: timestamped facts from detection to resolution (UTC)\n- **Root cause and contributing factors**: why it happened, and why it wasn't caught\n- **What went well / what went wrong**: alerting, communication, tooling\n- **Action items**: a few concrete changes, each with an owner and a date"],
+    ["Measuring impact", "Use data, not memory. Count failed requests in the access log for the incident window, compare error rates in metrics, check how many orders, sign-ins or pages were affected. Say how you measured (\"from the alert at 03:12 to the rollback at 03:58\"). Numbers let you compare incidents and justify the fixes."],
+    ["Action items that matter", "Good action items prevent the problem class, not just this instance: \"add a card-payment test to CI\", \"block production deploys that skipped staging\", \"alert on checkout errors, not just CPU\". Three good ones beat twenty vague ones. Track them like any other work, and check later that they were done."]
+  ], cmds: [["cat timeline.log", "the on-call story"], ["awk '$9 == 500' access.log | wc -l", "count failures"], ["## Summary / Impact / Timeline / Root cause / Action items", "the sections"], ["- [ ] what (owner: Name, due DATE)", "an action item"]] }
+});
+
+Object.assign(Sim.notes, {
+  "s8-rbac": {
+    tldr: "RBAC says who can do what in Kubernetes. A Role lists permissions in a namespace; a RoleBinding gives them to a user or ServiceAccount. Give CI only what it needs, and prove it with `kubectl auth can-i`.",
+    like: "A Role is a key card's access list (which doors). A RoleBinding is handing that card to a person. cluster-admin is the master key: never give it to a robot.",
+    points: [
+      "Programs use ServiceAccounts: `system:serviceaccount:NAMESPACE:NAME`.",
+      "Role = verbs (get, list, patch…) on resources (pods, deployments…) in one namespace.",
+      "RoleBinding gives a Role to subjects in that namespace.",
+      "ClusterRole / ClusterRoleBinding do the same cluster-wide.",
+      "Permissions only add up; there is no deny rule.",
+      "`kubectl auth can-i VERB RESOURCE -n NS --as=SUBJECT` answers yes or no.",
+      "`--list` shows everything an identity can do.",
+      "Test both: what must work, and what must be Forbidden."
+    ],
+    words: [["RBAC", "role-based access control"], ["ServiceAccount", "an identity for programs"], ["Role", "a list of allowed actions"], ["RoleBinding", "who gets a Role"], ["cluster-admin", "permission to do everything"]],
+    watch: ["A ClusterRoleBinding to cluster-admin for CI gives a leaked token the whole cluster.", "Secrets are readable by anyone with `get secrets`."]
+  },
+  "s11-leak": {
+    tldr: "A pushed secret is compromised, even if you delete it. Find it in history, check if it was used, create a new one, switch to it, then revoke the old one.",
+    like: "If you lose your house key, wiping your fingerprints off the door doesn't help: you change the lock.",
+    points: [
+      "Bots scan public repos for keys within minutes.",
+      "Deleting the line leaves the secret in Git history and every clone.",
+      "`git log -S 'AKIA' -p` finds the commits that added or removed it.",
+      "Check use: `aws iam get-access-key-last-used`.",
+      "Rotate: create a new key, update every place that uses it (CI secrets).",
+      "Revoke: deactivate the old key first, then delete it.",
+      "Keep secrets out of code: env vars, secret stores, `.env` in `.gitignore`.",
+      "Use secret scanners (gitleaks) in CI and as a pre-commit hook."
+    ],
+    words: [["Rotate", "replace a credential with a new one"], ["Revoke", "make a credential stop working"], ["Secret scanner", "a tool that finds keys in code"], ["Git history", "every past version, kept forever"]],
+    watch: ["Never revoke first and rotate later: you'll break the jobs that use it.", "A private repo is not a safe place for secrets either."]
+  },
+  "s11-oldver": {
+    tldr: "Green pipeline doesn't mean new code is live. `:latest` plus no pull keeps the old image. Pin exact versions, pull before starting, and check the running version after deploys.",
+    like: "Asking a shop for \"the latest newspaper\" when they still have yesterday's on the shelf: you get yesterday's.",
+    points: [
+      "A green step just means it exited with 0.",
+      "Check what's really running: the app's `/health` or `/version`.",
+      "`latest` is a moving pointer; servers keep their cached copy.",
+      "`docker compose up -d` doesn't fetch newer images for the same tag.",
+      "Pin versions: `image: repo:2.4` (or a Git SHA, or a digest).",
+      "Pull first: `docker compose pull && docker compose up -d`.",
+      "Make the pipeline verify the version after deploying.",
+      "With pinned tags, rollback is changing one tag back."
+    ],
+    words: [["Tag", "a name pointing at an image"], ["Mutable", "can change to point somewhere else"], ["Digest", "an image's unchangeable fingerprint (sha256)"], ["Pin", "use one exact version"]],
+    watch: ["`latest` in production makes \"which version is running?\" hard to answer."]
+  },
+  "s11-postmortem": {
+    tldr: "A postmortem records what happened, the impact in numbers, why it happened, and a few owned actions to prevent it, without blaming people.",
+    like: "Like an air-crash investigation: the goal is safer planes, not punishing the pilot.",
+    points: [
+      "Blameless: describe what the system allowed, not who made a mistake.",
+      "Summary: two plain sentences.",
+      "Impact: who, how many, how long, measured from data.",
+      "Timeline: timestamped facts, in UTC.",
+      "Root cause: why it happened and why nothing caught it.",
+      "What went well and what went wrong.",
+      "Action items: few, concrete, each with an owner and a date.",
+      "Follow up: check the actions were done."
+    ],
+    words: [["Postmortem", "a written review after an incident"], ["Blameless", "focused on systems, not people"], ["Impact", "how users and the business were affected"], ["Action item", "a change someone owns"]],
+    watch: ["\"Be more careful\" is not an action item.", "Guessing numbers instead of measuring them."]
+  }
+});
+
+Object.assign(Sim.lessons, {
+  "s11-capstone": { min: 12, goal: "Take a blank server to a secure, monitored, backed-up production service, on your own.", sections: [
+    ["The launch checklist", "Every new service goes through the same steps, in this order:\n\n1. **Access**: SSH keys, a personal user with sudo, root and passwords switched off\n2. **Firewall**: deny by default, allow only what users need (22, 80, 443)\n3. **Runtime**: Docker and Compose (or systemd services), the app pulled from a registry with a read-only token\n4. **Front door**: a reverse proxy with automatic HTTPS (Caddy, or nginx + certbot)\n5. **DNS**: point the name at the server, mind the TTL\n6. **Backups**: scheduled, logged, retained, and restored at least once\n7. **Verify**: test from outside, like a user would"],
+    ["Order matters", "Lock down access before anything else, but never lock yourself out: keep your current session open, test a new login before closing it, and allow SSH in the firewall *before* enabling it. Point DNS last, once the server answers correctly by IP, so users never see a half-built site, and so the certificate authority can reach port 80 when Caddy asks for a certificate."],
+    ["Verify like a user", "From your laptop, not the server: `curl -sv https://store.catshop.example/health` checks DNS, TLS and the app in one go. Then check what must be blocked: `nc -zv launch1 5432` should time out. Read the logs once (`docker compose logs`, `journalctl -u ssh`) so you know what normal looks like."],
+    ["What \"done\" means", "A service is production-ready when someone else could run it: the config lives in Git (compose.yaml, Caddyfile, crontab), there's a short README with how to deploy, roll back and restore, backups are tested, and alerts tell you when it's down before customers do. Next steps after this capstone: put the server in Terraform, configure it with Ansible, and deploy from CI."]
+  ], cmds: [["ssh-copy-id · adduser · usermod -aG sudo", "access"], ["sshd -T · systemctl reload ssh", "SSH settings in effect"], ["ufw allow OpenSSH · ufw allow 80,443/tcp · ufw enable", "firewall"], ["docker compose up -d · docker compose ps", "the stack"], ["dnsctl add ZONE A NAME IP [sim]", "DNS"], ["crontab file · timewarp [sim]", "scheduled backups"]] }
+});
+Object.assign(Sim.notes, {
+  "s11-capstone": {
+    tldr: "Launching a service: secure access, a firewall, the app stack, HTTPS, DNS, and tested backups, then verify everything from outside.",
+    like: "Opening a new shop: change the locks, fit the alarm, stock the shelves, put up the sign, then check the front door works from the street.",
+    points: [
+      "Keys only; work as a sudo user; no root or password logins.",
+      "Firewall: deny by default; allow 22, 80 and 443.",
+      "Allow SSH before enabling the firewall; keep a session open while testing.",
+      "Run the app, database and proxy with Docker Compose.",
+      "Caddy gets HTTPS certificates automatically once DNS points at the server.",
+      "Point DNS last, once the server works.",
+      "Back up nightly with cron, log it, keep N days, and test a restore.",
+      "Verify from your laptop like a user: DNS, TLS, app, and blocked ports."
+    ],
+    words: [["Production-ready", "safe, observable and recoverable"], ["Hardening", "removing ways in that you don't need"], ["Runbook", "written steps for deploy, rollback and restore"]],
+    watch: ["Locking yourself out (firewall or sshd) before testing a second login.", "Untested backups."]
   }
 });
 

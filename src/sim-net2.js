@@ -130,3 +130,10 @@ Sim.man.ipcalc = "ipcalc - calculate IP network settings\n\n  ipcalc 10.0.1.0/24
     return code;
   };
 }
+
+/* ---------- container IPs are only unique per Docker host: look in the caller's own host first ---------- */
+{
+  const conn0 = Net.connect;
+  Net.connect = (w, from, ip, port) => { const prev = Net._preferDocker; Net._preferDocker = from && from.kind === "ctr" ? from.dockerHost : from && from.docker ? from.name : null; try { return conn0(w, from, ip, port); } finally { Net._preferDocker = prev; } };
+  Net.finders.unshift((w, ip) => { const hn = Net._preferDocker; const h = hn && w.hosts[hn]; if (!h || !h.docker) return null; for (const c of Object.values(h.docker.ctrs)) if (c.state === "running" && Object.values(c.ips || {}).includes(ip)) return { kind: "ctr", host: c, id: Sim.mapId(w, c) }; return null; });
+}
