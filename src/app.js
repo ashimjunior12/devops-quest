@@ -197,7 +197,7 @@ const App = {
     const prev = this.screen;
     this._show(name, trackId);
     const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prev && prev !== name && !reduce) { const el = $("#screen-" + name); el.classList.remove("screen-in"); void el.offsetWidth; el.classList.add("screen-in"); }
+    if (prev && prev !== name && !reduce) { const el = $("#screen-" + name); el.classList.remove("screen-in"); void el.offsetWidth; el.classList.add("screen-in"); el.addEventListener("animationend", () => el.classList.remove("screen-in"), { once: true }); }
   },
   _show(name, trackId) {
     if (trackId) this.track = trackById(trackId) || this.track;
