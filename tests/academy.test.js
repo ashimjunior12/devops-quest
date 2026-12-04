@@ -127,3 +127,7 @@ test("every mission has a troubleshooting checklist and interview questions; the
   for (const m of Sim.missions) { const d = Sim.deep[m.id]; assert.ok(d && d.check.length >= 3 && d.qa.length >= 2, `deep content for ${m.id}`); }
   for (const e of Sim.playbook) for (const id of e.m) assert.ok(Sim.mission(id), `guide links ${id}`);
 });
+
+test("every mission has a real-world example", () => {
+  for (const m of Sim.missions) assert.ok(Sim.examples[m.id] && Sim.examples[m.id].t && Sim.examples[m.id].x.length > 80, `example for ${m.id}`);
+});
