@@ -1986,3 +1986,10 @@ body[data-theme="lab"]{--bg-1:#e1f6ee;--bg-2:#ecf9f4;--bg-3:#f6fcf9}
 .cx-qo-item.on{background:#04395e}
 @media (max-width:760px){.cx-side{display:none}}
 body.ac-noscroll .build-stamp{display:none}
+
+/* terminal: comfortable selection and a Copy button */
+.ac-out ::selection{background:#3b5b94;color:#fff}
+.ac-copysel{position:absolute;z-index:6;background:#2b2f37;color:#e6e8ec;border:1px solid #4a505c;border-radius:6px;padding:3px 10px;font:600 12px var(--a-sans);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.ac-copysel:hover{background:#3a3f49}
+.ac-copysel.ok{background:#1f6f3f;border-color:#2e8b57}
+.ac-copysel[hidden]{display:none}

@@ -180,7 +180,8 @@ const Academy = {
       h("dl", {}, ...[["Tab", "complete (Tab twice lists choices)"], ["↑ / ↓", "previous / next command"], ["Ctrl+R", "search your history"], ["Ctrl+A / Ctrl+E", "start / end of line"], ["Ctrl+U / Ctrl+K", "delete before / after the cursor"], ["Ctrl+W", "delete the previous word"], ["Ctrl+Y", "paste what you deleted"], ["Ctrl+C", "cancel the line or stop output"], ["Ctrl+L", "clear the screen"], ["Ctrl+D", "log out of ssh"], ["Ctrl+Shift+C / V", "copy / paste"], ["Ctrl + = / − / 0", "bigger / smaller / normal text"], ["double-click title", "maximise or restore"], ["Esc", "leave maximised view"]].flatMap(([k, d]) => [h("dt", {}, k), h("dd", {}, d)])));
     this.grip = h("div", { class: "ac-grip", title: "Drag to resize", "aria-hidden": "true" });
     this.grip.addEventListener("pointerdown", e => this.dragResize(e));
-    const term = this.termEl = h("section", { class: "ac-term", onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
+    this.copyBtn = h("button", { type: "button", class: "ac-copysel", hidden: true, onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); this.copySelection(); } }, "Copy");
+    const term = this.termEl = h("section", { class: "ac-term", onmousedown: e => { if (e.button === 0 && !e.target.closest("button,.ac-keys")) this.mouseDown = true; }, onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
       h("div", { class: "ac-term-bar", ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
         h("span", { class: "ac-term-tools" },
           tb("A−", "Smaller text (Ctrl+−)", () => this.zoom(-1)), tb("A+", "Bigger text (Ctrl+=)", () => this.zoom(1)),
@@ -192,7 +193,7 @@ const Academy = {
           h("button", { type: "button", class: "w-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
           h("button", { type: "button", class: "w-max", title: "Maximise / restore (or double-click the title bar)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) }),
           h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.setWin("min")) }))),
-      this.nowMini, this.out, this.helpEl, this.grip,
+      this.nowMini, this.out, this.copyBtn, this.helpEl, this.grip,
       h("button", { type: "button", class: "ac-restore", onclick: stop(() => this.setWin("normal")) }, "Terminal minimised. Your session is still running. ", h("u", {}, "Open it")));
     this.viewsEl = h("section", { class: "ac-card ac-views" });
     const wrap = this.playEl = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
@@ -445,18 +446,35 @@ const Academy = {
   },
   // bash prompt colours (Ubuntu's default PS1): user@host in green, the path in blue
   colorPrompt(p) { const m = String(p).match(/^([\w.-]+@[\w.-]+|[\w.-]+)(:)(.*?)([$#] ?)$/); return m ? `<span class="pu">${esc(m[1])}</span>${m[2]}<span class="pp">${esc(m[3])}</span>${esc(m[4])}` : esc(p); },
-  lineEl(l) { const d = document.createElement("div"); const isCmd = l.cmd !== undefined && l.cmd !== null; d.className = "ac-l" + (isCmd ? " cmd" : ""); if (isCmd) d.innerHTML = this.colorPrompt(l.p) + esc(l.cmd); else d.innerHTML = this.ansi(l.t ?? "") || "&nbsp;"; return d; },
+  lineEl(l) { const d = document.createElement("div"); const isCmd = l.cmd !== undefined && l.cmd !== null; d.className = "ac-l" + (isCmd ? " cmd" : ""); if (isCmd) d.innerHTML = this.colorPrompt(l.p) + esc(l.cmd); else d.innerHTML = this.ansi(l.t ?? ""); return d; },
   print(lines) { for (const t of lines) { const l = { t }; this.prog.lines.push(l); if (this.log) this.log.append(this.lineEl(l)); } if (this.prog.lines.length > 600) this.prog.lines.splice(0, this.prog.lines.length - 600); this.scrollTerm(); },
   echo(cmd, p) { const l = { cmd, p: p ?? Sim.prompt(this.w).split("\n").pop() }; this.prog.lines.push(l); this.log.append(this.lineEl(l)); },
   clearScreen() { this.prog.lines = []; if (this.log) this.log.innerHTML = ""; this.input && this.input.focus({ preventScroll: true }); },
-  scrollTerm() { if (this.out) this.out.scrollTop = this.out.scrollHeight; },
-  setPrompt() { if (!this.promptEl) return; const p = this.rs ? `(reverse-i-search)\`${this.rs.q}': ` : Sim.prompt(this.w).split("\n").pop(); this.promptEl.innerHTML = this.rs ? esc(p) : this.colorPrompt(p); this.drawLine(); },
+  // follow new output only when you're already at the bottom (or just ran something), so scrolling up to read or select isn't undone
+  scrollTerm(force) { const o = this.out; if (!o) return; if (force || this.selecting() === false && o.scrollHeight - o.scrollTop - o.clientHeight < 60) o.scrollTop = o.scrollHeight; },
+  copySelection() {
+    const sel = getSelection(); const text = (sel ? sel.toString() : "").replace(/\u00a0/g, " ").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
+    if (!text) return;
+    const done = () => { this.copyBtn.textContent = "Copied"; this.copyBtn.classList.add("ok"); setTimeout(() => { this.copyBtn.hidden = true; this.copyBtn.textContent = "Copy"; this.copyBtn.classList.remove("ok"); }, 900); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { document.execCommand("copy"); done(); });
+    else { document.execCommand("copy"); done(); }
+  },
+  placeCopyBtn() {
+    const sel = getSelection(), b = this.copyBtn, t = this.termEl; if (!b || !t) return;
+    if (!sel || sel.isCollapsed || !this.out.contains(sel.anchorNode) || !sel.toString().trim()) { b.hidden = true; return; }
+    const r = sel.getRangeAt(sel.rangeCount - 1).getBoundingClientRect(), tr = t.getBoundingClientRect();
+    b.hidden = false; b.style.left = Math.max(8, Math.min(r.right - tr.left + 6, tr.width - 70)) + "px"; b.style.top = Math.max(42, Math.min(r.bottom - tr.top + 4, tr.height - 30)) + "px";
+  },
+  // is the user selecting text in the terminal right now?
+  selecting() { const sel = getSelection(); if (this.mouseDown) return true; return !!(sel && !sel.isCollapsed && this.out && this.out.contains(sel.anchorNode)) ? true : false; },
+  setPrompt() { if (!this.promptEl) return; const p = this.rs ? `(reverse-i-search)\`${this.rs.q}': ` : Sim.prompt(this.w).split("\n").pop(); const html = this.rs ? esc(p) : this.colorPrompt(p); if (html !== this.promptEl.innerHTML && !this.selecting()) this.promptEl.innerHTML = html; this.drawLine(); },
   // the visible line: what you typed, with a block cursor at the caret (nothing at all for passwords)
   drawLine() {
     if (!this.mirror) return; const v = this.input.value, secret = this.input.type === "password", at = this.input.selectionStart ?? v.length;
     const focused = document.activeElement === this.input, cur = c => `<span class="cur${focused ? "" : " off"}">${c === undefined || c === "" ? " " : esc(c)}</span>`;
     const hint = this.input.dataset.hint ? `<span class="hint">${esc(this.input.dataset.hint)}</span>` : "";
-    this.mirror.innerHTML = secret ? cur("") + (v ? "" : hint) : esc(v.slice(0, at)) + cur(v[at]) + esc(v.slice(at + 1)) + (v ? "" : hint);
+    const html = secret ? cur("") + (v ? "" : hint) : esc(v.slice(0, at)) + cur(v[at]) + esc(v.slice(at + 1)) + (v ? "" : hint);
+    if (html !== this.mirrorHTML && !this.selecting()) { this.mirror.innerHTML = html; this.mirrorHTML = html; }
   },
   setInput(v, at) { this.input.value = v; const p = at ?? v.length; this.input.setSelectionRange(p, p); this.drawLine(); },
   run(raw) {
@@ -464,6 +482,7 @@ const Academy = {
     const w = this.w, secret = !!(w.pending && w.pending.secret);
     if (w.pending) { const lines = Sim.prompt(w).split("\n"); this.echo(secret ? "" : raw, lines.pop()); }
     else this.echo(raw);
+    this.scrollTerm(true);
     this.setInput(""); this.histPos = null; this.tabs = 0;
     let res;
     try { res = Sim.exec(w, raw); } catch (e) { console.error(e); res = { out: [`\x1b[31m[sim] Oops, the simulator tripped over that command (${e.message}). Try another way?\x1b[0m`], prompt: Sim.prompt(w) }; }
@@ -802,3 +821,14 @@ AcViews.cluster = A => {
 window.addEventListener("hashchange", () => { if (!/^#academy\/./.test(location.hash)) document.body.classList.remove("ac-noscroll"); });
 // a save is debounced; write it out right away if the tab is closed or reloaded first
 window.addEventListener("pagehide", () => { if (Academy._st) { clearTimeout(Academy._st); Academy._st = null; try { if (Academy.w) localStorage.setItem(Academy.key, JSON.stringify({ w: Academy.w, prog: Academy.prog })); } catch (e) { /* ignore */ } } });
+// terminal selection: finish a drag, show the Copy button, Ctrl+Shift+C anywhere, and typing returns to the prompt
+document.addEventListener("mouseup", () => { if (!Academy.mouseDown) return; Academy.mouseDown = false; setTimeout(() => Academy.placeCopyBtn(), 0); });
+document.addEventListener("selectionchange", () => { if (Academy.copyBtn && !Academy.mouseDown) { const sel = getSelection(); if (!sel || sel.isCollapsed) Academy.copyBtn.hidden = true; } });
+document.addEventListener("keydown", e => {
+  if (!Academy.termEl || !Academy.termEl.isConnected || App.screen !== "academy") return;
+  const sel = getSelection(), inTerm = sel && !sel.isCollapsed && Academy.out && Academy.out.contains(sel.anchorNode);
+  if (!inTerm || e.target === Academy.input || e.target.closest && e.target.closest("input,textarea,.ac-code")) return;
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); Academy.copySelection(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { setTimeout(() => Academy.copyBtn && (Academy.copyBtn.hidden = true), 0); return; }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) { sel.removeAllRanges(); Academy.copyBtn.hidden = true; Academy.input.focus({ preventScroll: true }); }
+});
