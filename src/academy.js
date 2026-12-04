@@ -297,10 +297,11 @@ const Academy = {
     this.readScroll = () => { if (!article.isConnected) { window.removeEventListener("scroll", this.readScroll); return; } const r = article.getBoundingClientRect(); const pct = Math.max(0, Math.min(1, (window.innerHeight * 0.6 - r.top) / Math.max(1, r.height - window.innerHeight * 0.3))); bar.style.width = Math.round(pct * 100) + "%"; };
     window.addEventListener("scroll", this.readScroll, { passive: true }); this.readScroll();
   },
+  // commands written as "a · b" are separate commands: show each on its own line with its own copy button
   cmdTable(cmds) {
-    return h("table", { class: "ac-cmdtab" }, h("tbody", {}, cmds.map(([c, d]) => h("tr", {},
-      h("td", {}, h("code", {}, c)), h("td", {}, d),
-      h("td", { class: "ac-copy" }, h("button", { type: "button", class: "ac-copybtn", title: "Copy", "aria-label": `Copy ${c}`, onclick: e => { const b = e.currentTarget; (navigator.clipboard ? navigator.clipboard.writeText(c.replace(/ \[sim\]$/, "")) : Promise.reject()).then(() => { b.textContent = "✓"; setTimeout(() => (b.textContent = "⧉"), 1200); }).catch(() => {}); } }, "⧉"))))));
+    const copyBtn = c => h("button", { type: "button", class: "ac-copybtn", title: "Copy", "aria-label": `Copy ${c}`, onclick: e => { const b = e.currentTarget; (navigator.clipboard ? navigator.clipboard.writeText(c.replace(/ \[sim\]$/, "")) : Promise.reject()).then(() => { b.textContent = "✓"; setTimeout(() => (b.textContent = "⧉"), 1200); }).catch(() => {}); } }, "⧉");
+    return h("table", { class: "ac-cmdtab" }, h("tbody", {}, cmds.map(([c, d]) => { const parts = c.split(/\s+·\s+/);
+      return h("tr", {}, h("td", {}, parts.map(p => h("div", { class: "ac-cmdline" }, h("code", {}, p), copyBtn(p)))), h("td", {}, d)); })));
   },
   renderNotes(body, m) {
     const N = Sim.notes[m.id], L = Sim.lessons[m.id];

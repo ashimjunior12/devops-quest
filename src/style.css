@@ -2022,3 +2022,8 @@ body.ac-noscroll .build-stamp{display:none}
 .ac-code.docked{position:relative;inset:auto;z-index:auto;height:calc(100vh - 140px);min-height:540px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 12px 32px -12px rgba(15,18,30,.55)}
 .ac-code.docked.full{position:fixed;inset:0;z-index:300;height:auto;min-height:0;border-radius:0}
 .ac-code.docked .cx-side{width:200px}
+
+.ac-cmdline{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ac-cmdline+.ac-cmdline{margin-top:6px;padding-top:6px;border-top:1px dashed var(--a-line)}
+.ac-cmdline .ac-copybtn{flex:none;opacity:.55}
+.ac-cmdtab tr:hover .ac-copybtn{opacity:1}
