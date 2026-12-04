@@ -34,6 +34,7 @@ E.vm = (w, name, o) => {
   Sim.spawn(w, h, { user: "root", cmd: "/usr/sbin/cron -f", mem: 0.2 });
   Sim.spawn(w, h, { user: "root", cmd: "/lib/systemd/systemd-journald", mem: 0.8 });
   Sim.jlog(w, h, "systemd", "Reached target multi-user.target - Multi-User System.");
+  if (E.cron) E.cron(w, h); // Ubuntu servers run cron out of the box, so crontabs work on every server
   return h;
 };
 // web1: a fresh VPS from the (fictional) provider Nimbus, exactly as their welcome email describes it

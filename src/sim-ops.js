@@ -416,7 +416,7 @@ Sim.tickers.push({
 });
 Sim.ensure.cron = (w, h) => {
   if (!FS.get(h, "/lib/systemd/system/cron.service")) Sim.systemd.install(w, h, "cron", "[Unit]\nDescription=Regular background program processing daemon\nAfter=network.target\n\n[Service]\nEnvironmentFile=-/etc/default/cron\nExecStart=/usr/sbin/cron -f -P\nKillMode=process\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n");
-  h.procs = h.procs.filter(p => !(p.cmd === "/usr/sbin/cron -f" && !p.unit)); h.pkgs.cron = true; FS.mkdir(h, "/etc/cron.d"); FS.mkdir(h, "/var/spool/cron/crontabs", { m: 0o730 });
+  h.procs = h.procs.filter(p => !(p.cmd === "/usr/sbin/cron -f" && !p.unit)); h.pkgs.cron = true; FS.mkdir(h, "/etc/cron.d"); ["hourly", "daily", "weekly", "monthly"].forEach(p => FS.mkdir(h, "/etc/cron." + p)); FS.mkdir(h, "/var/spool/cron/crontabs", { m: 0o730 });
   if (!FS.get(h, "/etc/crontab")) FS.write(h, "/etc/crontab", "# /etc/crontab: system-wide crontab\n# Unlike any other crontab you don't have to run the `crontab'\n# command to install the new version when you edit this file\n# and files in /etc/cron.d. These files also have username fields.\n\nSHELL=/bin/sh\nPATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin\n\n# Example of job definition:\n# .---------------- minute (0 - 59)\n# |  .------------- hour (0 - 23)\n# |  |  .---------- day of month (1 - 31)\n# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...\n# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat\n# |  |  |  |  |\n# *  *  *  *  * user-name command to be executed\n17 *\t* * *\troot\tcd / && run-parts --report /etc/cron.hourly\n");
   return h;
 };

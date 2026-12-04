@@ -17,9 +17,9 @@ pg = json.dumps({"starter": tree("starter"), "solution": tree("solution")}, ensu
 shell = (src / "shell.html").read_text()
 css = (src / "style.css").read_text()
 # The Academy's simulation engine: plain scripts with no DOM, also loaded by tests/load-sim.js
-SIM_FILES = ["sim-core.js", "sim-parse.js", "sim-shell.js", "sim-linux.js", "sim-net.js", "sim-docker.js", "sim-world.js", "sim-cicd.js", "sim-cloud.js", "sim-k8s.js", "sim-obs.js", "sim-ops.js", "sim-net2.js", "sim-k8s2.js", "sim-sec.js", "sim-missions-a.js", "sim-missions-b.js", "sim-missions-c.js", "sim-missions-d.js", "sim-missions-e.js", "sim-missions-f.js", "sim-missions-g.js", "sim-missions-h.js", "sim-missions-i.js", "sim-lessons.js", "sim-notes.js", "sim-lessons-f.js", "sim-lessons-g.js", "sim-lessons-h.js", "sim-lessons-i.js", "sim-deep.js", "sim-playbook.js", "sim-examples.js"]
+SIM_FILES = ["sim-core.js", "sim-parse.js", "sim-shell.js", "sim-linux.js", "sim-net.js", "sim-docker.js", "sim-world.js", "sim-cicd.js", "sim-cloud.js", "sim-k8s.js", "sim-obs.js", "sim-ops.js", "sim-net2.js", "sim-k8s2.js", "sim-sec.js", "sim-missions-a.js", "sim-missions-b.js", "sim-missions-c.js", "sim-missions-d.js", "sim-missions-e.js", "sim-missions-f.js", "sim-missions-g.js", "sim-missions-h.js", "sim-missions-i.js", "sim-lessons.js", "sim-notes.js", "sim-lessons-f.js", "sim-lessons-g.js", "sim-lessons-h.js", "sim-lessons-i.js", "sim-deep.js", "sim-playbook.js", "sim-examples.js", "sim-reviews.js"]
 order = ["core.js"] + SIM_FILES + ["games.js", "engines2.js", "levels-act1.js", "levels-act2.js", "levels-act3.js", "levels-act4.js",
-         "levels-pro.js", "tracks.js", "rewards.js", "extras.js", "pages.js", "playground.js", "code-intel.js", "academy-code.js", "academy.js", "app.js"]
+         "levels-pro.js", "tracks.js", "rewards.js", "extras.js", "pages.js", "playground.js", "code-intel.js", "academy-code.js", "academy.js", "academy-review.js", "app.js"]
 js = f"const PG_FILES = {pg};\n" + "\n".join((src / f).read_text() for f in order)
 import datetime
 stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
