@@ -121,6 +121,7 @@
   // "Intro. 1) a. 2) b. 3) c. Outro." reads better as a short paragraph and a numbered list
   const storyHtml = (a, text) => { const parts = text.split(/\s(?=\d\) )/); if (parts.length < 3) return `<p>${a.md(text)}</p>`; const intro = parts.shift(); const last = parts[parts.length - 1]; const m = last.match(/^(\d\) [^.!?]*[.!?]\)?(?:[^.!?]*[.!?])??)\s+(.*)$/); let outro = ""; if (m && !/^\d\)/.test(m[2])) { parts[parts.length - 1] = m[1]; outro = m[2]; } return `<p>${a.md(intro)}</p><ol class="rv-tk-list">${parts.map(x => `<li>${a.md(x.replace(/^\d\)\s*/, ""))}</li>`).join("")}</ol>${outro ? `<p>${a.md(outro)}</p>` : ""}`; };
   const stepLabel = (w, s) => typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.run ? s.run(w) : s.edit ? `edit ${s.edit}  (opens the editor with the fixed file)` : "";
+  const panel0 = A.renderPanel; // the normal mission panel, used for everything that isn't a review
   A.renderPanel = function () {
     const m = Sim.mission(this.cur); if (!isRev(m) || !this.panel) return panel0.call(this);
     const p = this.panel; p.innerHTML = ""; p.style.setProperty("--hue", String((m.stage * 29 + 230) % 360));
