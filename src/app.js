@@ -214,7 +214,7 @@ const App = {
     if (name === "academy") { renderAcademy(); window.scrollTo(0, 0); }
     if (name === "playbook") { renderPlaybook(); window.scrollTo(0, 0); }
     if (name === "glossary") { renderGlossary(); window.scrollTo(0, 0); }
-    const want = name === "map" || name === "level" ? "#track/" + this.track.id : name === "academy" && Academy.cur ? "#academy/" + Academy.cur : "#" + name;
+    const want = name === "map" || name === "level" ? "#track/" + this.track.id : name === "academy" && Academy.cur ? "#academy/" + Academy.cur : name === "academy" && Academy.notesStage != null ? "#academy/stage-" + Academy.notesStage : "#" + name;
     if (location.hash !== want) { this._skipRoute = true; location.hash = want; }
     this.renderStats();
   },
@@ -223,7 +223,7 @@ const App = {
     const r = (location.hash || "").slice(1);
     if (r.startsWith("track/") && trackById(r.slice(6))) return this.show("map", r.slice(6));
     if (r === "map") return this.show("map");
-    if (r === "academy" || r.startsWith("academy/")) { const id = r.slice(8); if (!Academy.w) Academy.load(); if (id && Sim.mission(id) && id !== Academy.cur) { if (Academy.w.active === id) { Academy.cur = id; return this.show("academy"); } this.show("academy"); return Academy.open(id); } if (!id) Academy.cur = null; return this.show("academy"); }
+    if (r === "academy" || r.startsWith("academy/")) { const id = r.slice(8); if (!Academy.w) Academy.load(); const sn = /^stage-(\d+)$/.exec(id); if (sn && Sim.stages.some(s => s.n === +sn[1])) { Academy.cur = null; Academy.notesStage = +sn[1]; return this.show("academy"); } if (id && Sim.mission(id) && id !== Academy.cur) { if (Academy.w.active === id) { Academy.cur = id; return this.show("academy"); } this.show("academy"); return Academy.open(id); } if (!id) { Academy.cur = null; Academy.notesStage = null; } return this.show("academy"); }
     this.show(SCREENS.includes(r) && r !== "level" && r !== "map" ? r : "home");
   },
   renderStats() {

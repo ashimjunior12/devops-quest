@@ -35,6 +35,13 @@ test("every mission has a lesson (goal, sections, commands)", () => {
   assert.strictEqual(Object.keys(Sim.lessons).filter(k => !Sim.mission(k)).length, 0, "lessons for missions that don't exist");
 });
 
+test("every stage has stage notes (big picture, how it fits together, must remember)", () => {
+  for (const st of Sim.stages) {
+    const N = Sim.stageNotes[st.n];
+    assert.ok(N && N.big && N.flow.length >= 3 && N.remember.length >= 3, `stage ${st.n} needs stage notes`);
+  }
+});
+
 test("there are missions for every stage 0-11", () => {
   for (let n = 0; n <= 11; n++) assert.ok(Sim.missions.some(m => m.stage === n), `stage ${n} has no missions`);
 });
