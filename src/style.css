@@ -2154,3 +2154,22 @@ body.ac-noscroll .build-stamp{display:none}
 .ac-q .rv-hintbox{margin:8px 0 0}
 .rv-tk-body p{margin:0 0 6px}
 .rv-tk-list{margin:4px 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+/* ---------- Academy: stage notes page (#academy/stage-N) ---------- */
+.sn-page .sn-head{padding:16px 20px;display:grid;gap:10px;background:linear-gradient(180deg,hsl(var(--hue,240) 80% 97%),#fff)}
+.sn-back{justify-self:start;font-size:.88rem}
+.sn-head-main{display:flex;gap:14px;align-items:flex-start}
+.sn-head-main h1{margin:2px 0 4px;font-size:1.6rem}
+.sn-head-main p{margin:0 0 4px}
+.sn-head-btns{display:flex;gap:8px;flex-wrap:wrap}
+.sn-body{background:#fff;border:1px solid var(--a-line);border-radius:14px;margin-top:14px}
+.sn-flow{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.55}
+.sn-flow li::marker{font-weight:800;color:hsl(var(--hue,240) 50% 45%)}
+.sn-tldr{margin:0 0 10px;font-weight:600;font-size:1.02rem;line-height:1.5}
+.sn-like{margin:0 0 10px;padding:8px 12px;background:hsl(var(--hue,240) 80% 97%);border-radius:8px;line-height:1.5}
+.sn-mlinks{margin-top:10px;font-size:.88rem;color:var(--a-soft);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sn-done{margin-left:6px;color:var(--a-ok);font-weight:700}
+.sn-h3{font-size:.92rem;margin:14px 0 6px;color:hsl(var(--hue,240) 40% 35%)}
+.sn-h3:first-of-type{margin-top:0}
+.sn-cardbar{padding:0 18px 8px;display:flex;justify-content:flex-end}
+.sn-cardbtn{font-family:inherit;font-weight:700;font-size:.82rem;color:hsl(var(--hue,240) 55% 40%);background:hsl(var(--hue,240) 80% 97%);border:1px solid hsl(var(--hue,240) 60% 88%);border-radius:99px;padding:4px 12px;cursor:pointer}
+.sn-cardbtn:hover{background:hsl(var(--hue,240) 80% 93%)}
