@@ -29,7 +29,7 @@ E.vm = (w, name, o) => {
   const h = Sim.mkHost(w, name, { ip: o.ip, priv: o.priv, provider: "nimbus", memMb: o.memMb || 1024, diskGb: o.diskGb || 25, rootPw: o.rootPw, label: o.label, tags: o.tags });
   h.vnet = o.vnet || "nimbus-fra1";
   Sim.sshd.install(w, h);
-  E.pkg(w, h, "ufw"); E.pkg(w, h, "curl");
+  E.pkg(w, h, "ufw"); E.pkg(w, h, "curl"); E.pkg(w, h, "dnsutils"); // Ubuntu Server ships dig (bind9-dnsutils)
   ["/usr/sbin/sshd", "/usr/sbin/cron"].forEach(b => FS.write(h, b, "ELF", { m: 0o755 }));
   Sim.spawn(w, h, { user: "root", cmd: "/usr/sbin/cron -f", mem: 0.2 });
   Sim.spawn(w, h, { user: "root", cmd: "/lib/systemd/systemd-journald", mem: 0.8 });
@@ -37,6 +37,8 @@ E.vm = (w, name, o) => {
   if (E.cron) E.cron(w, h); // Ubuntu servers run cron out of the box, so crontabs work on every server
   return h;
 };
+// saved worlds from older versions: bring their servers up to what new ones get
+Sim.upgradeWorld = w => { Object.values(w.hosts || {}).forEach(h => { if (h.kind !== "laptop" && h.pkgs) h.pkgs.dnsutils = true; }); return w; };
 // web1: a fresh VPS from the (fictional) provider Nimbus, exactly as their welcome email describes it
 E.web1 = w => {
   const fresh = !w.hosts.web1;

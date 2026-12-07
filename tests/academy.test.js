@@ -42,6 +42,17 @@ test("every stage has stage notes (big picture, how it fits together, must remem
   }
 });
 
+test("servers have dig, like real Ubuntu Server (s2-dns works even from web1)", () => {
+  const w = Sim.newWorld(42);
+  Sim.startMission(w, "s2-dns");
+  Sim.runStep(w, "dnsctl add catshop.example A @ 203.0.113.10 --ttl 300");
+  ["ssh root@web1", "yes", "kitten-rocket-42"].forEach(c => Sim.runStep(w, c)); // still logged in to web1 from stage 1
+  const r = Sim.runStep(w, "dig @ns1.simdns.example catshop.example");
+  assert.match((r.out || []).map(Sim.strip).join("\n"), /203\.0\.113\.10/);
+  const old = Sim.newWorld(43); Sim.startMission(old, "s1-keys"); delete old.hosts.web1.pkgs.dnsutils;
+  assert.ok(Sim.upgradeWorld(old).hosts.web1.pkgs.dnsutils, "old saves get dig on their servers");
+});
+
 test("there are missions for every stage 0-11", () => {
   for (let n = 0; n <= 11; n++) assert.ok(Sim.missions.some(m => m.stage === n), `stage ${n} has no missions`);
 });

@@ -8,7 +8,7 @@ const Academy = {
   load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(this.key) || "null"); } catch (e) {}
     this.prog = Object.assign({ done: {}, tasks: {}, peek: {}, hints: {}, resets: 0, lines: [] }, d && d.prog);
-    this.w = d && d.w && d.w.v === 1 ? d.w : Sim.newWorld(1000 + this.prog.resets);
+    this.w = d && d.w && d.w.v === 1 ? Sim.upgradeWorld(d.w) : Sim.newWorld(1000 + this.prog.resets);
     this.lastFx = this.w.seq;
   },
   save() { clearTimeout(this._st); this._st = setTimeout(() => { this._st = null; try { localStorage.setItem(this.key, JSON.stringify({ w: this.w, prog: this.prog })); } catch (e) { /* storage full or blocked: keep playing */ } }, 300); },
