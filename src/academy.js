@@ -170,6 +170,8 @@ const Academy = {
     ["input", "keyup", "click", "select", "focus", "blur"].forEach(ev => this.input.addEventListener(ev, () => this.drawLine()));
     this.form = h("form", { class: "ac-line", onsubmit: e => { e.preventDefault(); this.run(this.input.value); } }, this.promptEl, h("span", { class: "ac-edit" }, this.mirror, this.input));
     this.out = h("div", { class: "ac-out" }, this.log, this.form);
+    // follow new output while the view is at the bottom; scrolling up to read pauses it until you scroll back down
+    this.stick = true; this.out.addEventListener("scroll", () => { const o = this.out; this.stick = o.scrollHeight - o.scrollTop - o.clientHeight < 60; }, { passive: true });
     this.nowEl = h("div", { class: "ac-now", "aria-live": "polite" });
     this.termTitle = h("span", { class: "ac-term-title" }, "terminal");
     this.nowMini = h("div", { class: "ac-now-mini", "aria-live": "polite" });
@@ -528,7 +530,7 @@ const Academy = {
   echo(cmd, p) { const l = { cmd, p: p ?? Sim.prompt(this.w).split("\n").pop() }; this.prog.lines.push(l); this.log.append(this.lineEl(l)); },
   clearScreen() { this.prog.lines = []; if (this.log) this.log.innerHTML = ""; this.input && this.input.focus({ preventScroll: true }); },
   // follow new output only when you're already at the bottom (or just ran something), so scrolling up to read or select isn't undone
-  scrollTerm(force) { const o = this.out; if (!o) return; if (force || this.selecting() === false && o.scrollHeight - o.scrollTop - o.clientHeight < 60) o.scrollTop = o.scrollHeight; },
+  scrollTerm(force) { const o = this.out; if (!o) return; if (force) this.stick = true; if (this.stick && (force || !this.selecting())) o.scrollTop = o.scrollHeight; },
   copySelection() {
     const sel = this.tsel(); const text = (sel ? sel.toString() : "").replace(/\u00a0/g, " ").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
     if (!text) return;
