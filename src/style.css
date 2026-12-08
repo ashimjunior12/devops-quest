@@ -2424,3 +2424,6 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 .ac-play.reading .ac-pbody{padding:24px 32px 48px}
 .ac-article .ac-snip,.ac-article pre{max-width:100%}
 @media (max-width:900px){.ac-read{grid-template-columns:1fr;gap:16px}}
+/* reading (Learn / Notes) with a detached terminal: no views column, so the lesson takes the full width */
+.ac-play.detached.reading{grid-template-columns:minmax(0,1fr)}
+.ac-play.detached.reading .ac-main{display:none}
