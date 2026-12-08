@@ -97,8 +97,8 @@ const Academy = {
             h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
     const tab = this.homeTab || "missions";
-    const tabs = h("div", { class: "ac-home-tabs", role: "tablist" }, [["missions", "Missions"], ["map", "Skill map"], ["guide", "Troubleshooting guide"]].map(([id, label]) => h("button", { type: "button", role: "tab", class: "ac-home-tab" + (tab === id ? " on" : ""), "aria-selected": String(tab === id), onclick: () => { this.homeTab = id; this.render(); } }, label)));
-    return h("div", { class: "ac-page" }, head, tabs, tab === "map" ? this.skillMap() : tab === "guide" ? this.guide() : stages);
+    const tabs = h("div", { class: "ac-home-tabs", role: "tablist" }, [["missions", "Missions"], ["exercises", "Exercises"], ["map", "Skill map"], ["guide", "Troubleshooting guide"]].map(([id, label]) => h("button", { type: "button", role: "tab", class: "ac-home-tab" + (tab === id ? " on" : ""), "aria-selected": String(tab === id), onclick: () => { this.homeTab = id; this.render(); } }, label)));
+    return h("div", { class: "ac-page" }, head, tabs, tab === "map" ? this.skillMap() : tab === "guide" ? this.guide() : tab === "exercises" && this.exercisesHome ? this.exercisesHome() : stages);
   },
   // the path from first command to job-ready, grouped into skill areas
   skillMap() {
@@ -180,9 +180,12 @@ const Academy = {
       h("dl", {}, ...[["Tab", "complete (Tab twice lists choices)"], ["↑ / ↓", "previous / next command"], ["Ctrl+R", "search your history"], ["Ctrl+A / Ctrl+E", "start / end of line"], ["Ctrl+U / Ctrl+K", "delete before / after the cursor"], ["Ctrl+W", "delete the previous word"], ["Ctrl+Y", "paste what you deleted"], ["Ctrl+C", "cancel the line or stop output"], ["Ctrl+L", "clear the screen"], ["Ctrl+D", "log out of ssh"], ["Ctrl+Shift+C / V", "copy / paste"], ["Ctrl + = / − / 0", "bigger / smaller / normal text"], ["double-click title", "maximise or restore"], ["Esc", "leave maximised view"]].flatMap(([k, d]) => [h("dt", {}, k), h("dd", {}, d)])));
     this.grip = h("div", { class: "ac-grip", title: "Drag to resize", "aria-hidden": "true" });
     this.grip.addEventListener("pointerdown", e => this.dragResize(e));
+    // detached (floating) window: drag it by the title bar, resize it from the corner
+    this.fgrip = h("div", { class: "ac-fresize", title: "Drag to resize", "aria-hidden": "true" });
+    this.fgrip.addEventListener("pointerdown", e => this.floatDrag(e, "size"));
     this.copyBtn = h("button", { type: "button", class: "ac-copysel", hidden: true, onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); this.copySelection(); } }, "Copy");
     const term = this.termEl = h("section", { class: "ac-term", onmousedown: e => { if (e.button === 0 && !e.target.closest("button,.ac-keys")) this.mouseDown = true; }, onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
-      h("div", { class: "ac-term-bar", ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
+      h("div", { class: "ac-term-bar", onpointerdown: e => { if (this.isFloat() && !e.target.closest("button")) this.floatDrag(e, "move"); }, ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
         h("span", { class: "ac-term-tools" },
           tb("A−", "Smaller text (Ctrl+−)", () => this.zoom(-1)), tb("A+", "Bigger text (Ctrl+=)", () => this.zoom(1)),
           tb("⌫", "Clear the screen (Ctrl+L or type clear)", () => this.clearScreen()),
@@ -190,10 +193,11 @@ const Academy = {
         this.termTitle,
         // GNOME / Ubuntu window buttons: minimise, maximise, close on the right
         h("span", { class: "ac-wbtns" },
+          this.detachBtn = h("button", { type: "button", class: "w-detach", title: "Detach: float the terminal over the page", "aria-label": "Detach or dock the terminal", onclick: stop(() => this.setDetached(!this.termPrefs().detached)) }),
           h("button", { type: "button", class: "w-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
           h("button", { type: "button", class: "w-max", title: "Maximise / restore (or double-click the title bar)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) }),
           h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.setWin("min")) }))),
-      this.nowMini, this.out, this.copyBtn, this.helpEl, this.grip,
+      this.nowMini, this.out, this.copyBtn, this.helpEl, this.grip, this.fgrip,
       h("button", { type: "button", class: "ac-restore", onclick: stop(() => this.setWin("normal")) }, "Terminal minimised. Your session is still running. ", h("u", {}, "Open it")));
     this.viewsEl = h("section", { class: "ac-card ac-views" });
     const wrap = this.playEl = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
@@ -211,7 +215,9 @@ const Academy = {
         h("button", { class: "ac-link", type: "button", onclick: () => this.leave() }, "Academy"), h("span", { "aria-hidden": "true" }, "/"),
         h("span", {}, `Stage ${m.stage}: ${Sim.stages[m.stage].title}`), h("span", { "aria-hidden": "true" }, "/"), h("b", {}, m.title)),
       more);
-    return h("div", { class: "ac-page" }, this.topEl, wrap);
+    const page = h("div", { class: "ac-page" }, this.topEl, wrap);
+    this.applyWin(); // a detached terminal lives outside the two columns, so place it now the page exists
+    return page;
   },
   // inline markdown: `code`, **bold**, *italic* (never inside code)
   md: s => esc(s).split(/(`[^`]+`)/).map(part => part.startsWith("`") && part.endsWith("`") && part.length > 1 ? `<code>${part.slice(1, -1)}</code>` : part.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)!?]|$)/g, "$1<em>$2</em>")).join(""),
@@ -368,14 +374,41 @@ const Academy = {
   },
   /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
   termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
+  isFloat() { const p = this.termPrefs(); return !!p.detached && p.win !== "max"; },
+  // detached: the terminal floats over the page (drag it anywhere) and the mission panel gets the full width
+  setDetached(on) { const p = this.termPrefs(); p.detached = !!on; if (p.win === "max") p.win = "normal"; this.applyWin(); this.save(); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); }); toast(on ? "Terminal detached: drag its title bar to move it, the corner to resize" : "Terminal docked"); },
+  floatRect() {
+    const p = this.termPrefs(), vw = window.innerWidth, vh = window.innerHeight;
+    const r = p.float || {}; const wd = Math.max(320, Math.min(r.w || Math.min(660, Math.max(420, vw * 0.46)), vw - 16)), ht = Math.max(180, Math.min(r.h || Math.min(440, vh * 0.55), vh - 16));
+    const x = Math.max(8, Math.min(r.x ?? vw - wd - 16, vw - wd - 8)), y = Math.max(8, Math.min(r.y ?? vh - ht - 16, vh - 46));
+    return { x, y, w: wd, h: ht };
+  },
+  placeFloat() { const t = this.termEl; if (!t) return; if (!this.isFloat()) { ["left", "top", "width", "height"].forEach(k => (t.style[k] = "")); return; } const r = this.floatRect(); Object.assign(t.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: this.win() === "min" ? "" : r.h + "px" }); },
+  floatDrag(e, kind) {
+    if (!this.isFloat() || e.button !== 0) return; e.preventDefault();
+    const t = this.termEl, r0 = this.floatRect(), sx = e.clientX, sy = e.clientY, el = e.currentTarget; el.setPointerCapture(e.pointerId);
+    t.classList.add("dragging");
+    const move = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; const p = this.termPrefs();
+      p.float = kind === "move" ? { ...r0, x: r0.x + dx, y: r0.y + dy } : { ...r0, w: r0.w + dx, h: r0.h + dy }; this.placeFloat(); };
+    const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); t.classList.remove("dragging"); this.termPrefs().float = this.floatRect(); this.save(); this.scrollTerm(); };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+  },
   win() { return this.termPrefs().win; },
   setWin(mode) { this.termPrefs().win = mode; this.applyWin(); this.save(); if (mode !== "min") setTimeout(() => { this.scrollTerm(); this.input.focus({ preventScroll: true }); this.drawLine(); }); },
   applyWin() {
     const t = this.termEl; if (!t) return; const p = this.termPrefs();
     t.classList.toggle("max", p.win === "max"); t.classList.toggle("min", p.win === "min");
+    const fl = this.isFloat(); t.classList.toggle("float", fl);
+    if (this.playEl) this.playEl.classList.toggle("detached", !!p.detached);
+    if (this.detachBtn) { this.detachBtn.title = p.detached ? "Dock the terminal back next to the mission" : "Detach: float the terminal over the page"; this.detachBtn.classList.toggle("on", !!p.detached); }
+    // a floating window sits outside the columns (so it also shows while you read the lesson); docked, it goes back above the views
+    const page = this.playEl && this.playEl.parentNode, main = this.viewsEl && this.viewsEl.parentNode;
+    if (p.detached && page && t.parentNode !== page) page.append(t);
+    else if (!p.detached && main && t.parentNode !== main) main.insertBefore(t, this.viewsEl);
+    this.placeFloat();
     document.body.classList.toggle("ac-noscroll", p.win === "max");
     this.out.style.fontSize = p.font + "px";
-    this.out.style.height = p.win === "normal" && p.h ? p.h + "px" : "";
+    this.out.style.height = p.win === "normal" && p.h && !fl ? p.h + "px" : "";
     this.helpEl.hidden = true;
   },
   zoom(d) { const p = this.termPrefs(); p.font = d === 0 ? 14 : Math.max(11, Math.min(22, p.font + d)); this.applyWin(); this.save(); this.scrollTerm(); },
@@ -867,3 +900,5 @@ document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { setTimeout(() => Academy.copyBtn && (Academy.copyBtn.hidden = true), 0); return; }
   if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) { sel.removeAllRanges(); Academy.copyBtn.hidden = true; Academy.input.focus({ preventScroll: true }); }
 });
+// keep a floating terminal on screen when the window size changes
+addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnected && Academy.isFloat()) Academy.placeFloat(); });
