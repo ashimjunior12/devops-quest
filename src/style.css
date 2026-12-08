@@ -2359,3 +2359,62 @@ body[data-theme="academy"] .ac-mrow-t{font-weight:500;color:var(--a-ink)}
 body[data-theme="academy"] .ac-mrow:hover .ac-mrow-t{color:var(--a-accent)}
 body[data-theme="academy"] .ac-mrow-meta{font-variant-numeric:tabular-nums;color:var(--a-faint)}
 body[data-theme="academy"] .ac-h2{font-weight:600}
+/* =====================================================================
+   App-wide professional theme (same system as the Academy)
+   Inter + JetBrains Mono, slate neutrals, one indigo accent, flat background,
+   thin borders instead of shadows, 6–8px radii, quiet navigation.
+   Game art (level map, mascot, track pictures) is content and keeps its colours.
+   ===================================================================== */
+:root{
+  --ink:#0f172a;--ink-soft:#475569;--edge:#e2e8f0;--edge-2:#cbd5e1;--card-2:#f8fafc;
+  --sun:#e0e7ff;--r:10px;--shadow:none;--shadow-sm:none;
+  --font-display:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --pro-accent:#4338ca;--pro-accent-hover:#3730a3;--pro-accent-soft:#eef2ff;--pro-faint:#64748b
+}
+html,html body,body[data-theme]{--bg-1:#f8fafc;--bg-2:#f8fafc;--bg-3:#f8fafc;background:#f8fafc}
+body{font-size:15px;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+body .sky{display:none}
+h1,h2,h3,h4{font-weight:700;letter-spacing:-.015em}
+
+/* top bar */
+.topbar{padding-bottom:12px;border-bottom:1px solid var(--edge)}
+.logo{font:700 1.3rem/1 var(--font-body);color:var(--ink);-webkit-text-stroke:0;text-shadow:none;transform:none;letter-spacing:-.02em}
+.logo span{color:var(--pro-accent);margin-left:.12em}
+.tabs{background:transparent;border:0;box-shadow:none!important;gap:2px;padding:0}
+.tab{font:500 .92rem var(--font-body);color:var(--ink-soft);padding:6px 12px;border-radius:6px}
+.tab:hover{background:#f1f5f9;color:var(--ink)}
+.tab.on{background:#f1f5f9;color:var(--ink);font-weight:600;box-shadow:none}
+.pill{font:600 .82rem var(--font-body);background:#fff;border:1px solid var(--edge);border-radius:6px;padding:5px 10px;box-shadow:none;color:var(--ink)}
+.rank-pill{background:#fff!important}
+.rank-pill .pill-xp{color:var(--pro-faint);font-weight:500}
+
+/* surfaces */
+.card{border-radius:10px;box-shadow:none;border-color:var(--edge)}
+.home-hero{background:#fff}
+.eyebrow{font:600 .72rem var(--font-body);letter-spacing:.06em;color:var(--pro-faint)}
+
+/* buttons: one primary colour, white secondary */
+.btn{font:600 .92rem/1.2 var(--font-body);border:1px solid var(--edge-2);border-radius:7px;padding:.62em 1.05em;background:#fff;color:var(--ink);box-shadow:none;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{background:#f8fafc;border-color:#94a3b8;filter:none;box-shadow:none}
+.btn:active{transform:none}
+.btn-go,.btn-sun{background:var(--pro-accent);border-color:var(--pro-accent);color:#fff}
+.btn-go:hover,.btn-sun:hover{background:var(--pro-accent-hover);border-color:var(--pro-accent-hover);color:#fff}
+.btn-coral{background:#fff;border-color:#fecaca;color:#b91c1c}
+.btn-coral:hover{background:#fef2f2;border-color:#f87171}
+.btn-small{font-size:.84rem;padding:.42em .8em}
+.btn-big{font-size:1rem;padding:.72em 1.25em}
+.btn-ghost{border-style:solid;background:transparent}
+.btn.glow{animation:none;box-shadow:0 0 0 3px var(--pro-accent-soft)}
+.btn:focus-visible,.tab:focus-visible,.pill:focus-visible{outline:2px solid var(--pro-accent);outline-offset:2px}
+/* body copy reads at normal weight (the old rounded font used 600–800 everywhere) */
+body p,body li,body dd,body td,body summary,body label,body small{font-weight:400!important}
+body p b,body li b,body p strong,body li strong,body td b,body summary b{font-weight:600}
+body h4{font-weight:600}
+.ac-mrow-meta,.ac-read-meta{font-weight:400}
+.gloss dt,.gloss dd{border-bottom:1px solid var(--edge)}
+.gloss dt{font-weight:600;background:#f8fafc}
+body input[type="text"],body input[type="search"],body input:not([type]),body textarea,body select{font-family:var(--font-body);font-weight:400;border-radius:7px}
+body input::placeholder,body textarea::placeholder{font-weight:400;color:#94a3b8}
+body input[type="text"]:focus,body input[type="search"]:focus,body input:not([type]):focus{outline:2px solid var(--pro-accent);outline-offset:0;border-color:var(--pro-accent)}
+.build-stamp{font-weight:400;color:var(--pro-faint)}
