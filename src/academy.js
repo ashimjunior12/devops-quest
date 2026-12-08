@@ -86,13 +86,13 @@ const Academy = {
       const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
       return h("section", { class: "ac-card ac-stage", style: `--hue:${(st.n * 29 + 230) % 360}` },
         h("header", { class: "ac-stage-h" },
-          h("span", { class: "ac-stage-n", "aria-hidden": "true" }, st.icon || String(st.n)),
+          h("span", { class: "ac-stage-n", "aria-hidden": "true" }, String(st.n)),
           h("div", { class: "ac-stage-t" }, h("span", { class: "ac-stage-k" }, `Stage ${st.n}`), h("h2", {}, st.title), h("p", {}, st.blurb)),
           h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, d === ms.length ? "✓ Done" : `${d}/${ms.length}`)),
         h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${d / ms.length * 100}%` })),
-        h("ul", { class: "ac-mrows" }, ms.map(m => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
+        h("ul", { class: "ac-mrows" }, ms.map((m, k) => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
           return h("li", {}, h("button", { class: "ac-mrow", type: "button", onclick: () => this.open(m.id) },
-            h("span", { class: "ac-micon " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }, m.icon || "•"),
+            h("span", { class: "ac-micon " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }, isDone ? "" : `${st.n}.${k + 1}`),
             h("span", { class: "ac-mrow-t" }, m.title, next === m ? h("span", { class: "ac-upnext" }, "Up next") : started ? h("span", { class: "ac-upnext started" }, "In progress") : null),
             h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
@@ -123,7 +123,7 @@ const Academy = {
     const groups = G.map((g, i) => { const list = ms(g); const d = list.filter(done).length;
       return h("section", { class: "ac-card ac-skill" + (d === list.length ? " full" : "") },
         h("div", { class: "ac-skill-h" }, h("span", { class: "ac-skill-i" }, String(i + 1)), h("div", {}, h("h3", {}, g.t), h("p", {}, g.d)), h("span", { class: "ac-stage-c" + (d === list.length ? " done" : "") }, `${d}/${list.length}`)),
-        h("div", { class: "ac-skill-chips" }, list.map(m => h("button", { type: "button", class: "ac-chip" + (done(m) ? " done" : ""), onclick: () => this.open(m.id), title: m.title }, done(m) ? "✓ " : "", m.icon || "", " ", m.title)))); });
+        h("div", { class: "ac-skill-chips" }, list.map(m => h("button", { type: "button", class: "ac-chip" + (done(m) ? " done" : ""), onclick: () => this.open(m.id), title: m.title }, done(m) ? "✓ " : "", m.title)))); });
     return h("div", { class: "ac-map" }, meter, h("div", { class: "ac-skills" }, groups));
   },
   // symptom → checks → commands → missions that practise it
@@ -138,7 +138,7 @@ const Academy = {
         h("div", { class: "ac-guide-body" },
           h("div", {}, h("div", { class: "ac-note-k" }, "Check, in this order"), h("ol", { class: "ac-guide-steps" }, e.steps.map(t => h("li", { html: this.md(t) })))),
           h("div", {}, h("div", { class: "ac-note-k" }, "Commands"), h("div", { class: "ac-guide-cmds" }, e.cmds.map(c => h("button", { type: "button", class: "ac-cmdchip", title: "Copy", onclick: ev => { const b = ev.currentTarget; if (navigator.clipboard) navigator.clipboard.writeText(c).then(() => { b.classList.add("ok"); setTimeout(() => b.classList.remove("ok"), 900); }).catch(() => {}); } }, h("code", {}, c)))),
-            h("div", { class: "ac-note-k", style: "margin-top:12px" }, "Practise it"), h("div", { class: "ac-guide-ms" }, e.m.map(id => Sim.mission(id)).filter(Boolean).map(m => h("button", { type: "button", class: "ac-chip" + (this.prog.done[m.id] ? " done" : ""), onclick: () => this.open(m.id) }, (m.icon || "") + " " + m.title))))))));
+            h("div", { class: "ac-note-k", style: "margin-top:12px" }, "Practise it"), h("div", { class: "ac-guide-ms" }, e.m.map(id => Sim.mission(id)).filter(Boolean).map(m => h("button", { type: "button", class: "ac-chip" + (this.prog.done[m.id] ? " done" : ""), onclick: () => this.open(m.id) }, m.title))))))));
     };
     const input = h("input", { class: "ac-input ac-guide-q", type: "search", placeholder: "What's going wrong? e.g. 502, disk full, pod pending, ssh", "aria-label": "Search the troubleshooting guide", oninput: e => draw(e.target.value) });
     draw("");
@@ -184,7 +184,7 @@ const Academy = {
     this.fgrip = h("div", { class: "ac-fresize", title: "Drag to resize", "aria-hidden": "true" });
     this.fgrip.addEventListener("pointerdown", e => this.floatDrag(e, "size"));
     this.copyBtn = h("button", { type: "button", class: "ac-copysel", hidden: true, onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); this.copySelection(); } }, "Copy");
-    const term = this.termEl = h("section", { class: "ac-term", onmousedown: e => { if (e.button === 0 && !e.target.closest("button,.ac-keys")) this.mouseDown = true; }, onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
+    const term = this.termEl = h("section", { class: "ac-term", onmousedown: e => { if (e.button === 0 && !e.target.closest("button,.ac-keys")) this.mouseDown = true; }, onclick: e => { if (!this.tsel().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
       h("div", { class: "ac-term-bar", onpointerdown: e => { if (this.isFloat() && !e.target.closest("button")) this.floatDrag(e, "move"); }, ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
         h("span", { class: "ac-term-tools" },
           tb("A−", "Smaller text (Ctrl+−)", () => this.zoom(-1)), tb("A+", "Bigger text (Ctrl+=)", () => this.zoom(1)),
@@ -193,7 +193,7 @@ const Academy = {
         this.termTitle,
         // GNOME / Ubuntu window buttons: minimise, maximise, close on the right
         h("span", { class: "ac-wbtns" },
-          this.detachBtn = h("button", { type: "button", class: "w-detach", title: "Detach: float the terminal over the page", "aria-label": "Detach or dock the terminal", onclick: stop(() => this.setDetached(!this.termPrefs().detached)) }),
+          this.detachBtn = h("button", { type: "button", class: "w-detach", title: "Detach: open the terminal in its own window (minimise the page, or drag it to another screen)", "aria-label": "Detach or dock the terminal", onclick: stop(() => this.setDetached(!this.termPrefs().detached)) }),
           h("button", { type: "button", class: "w-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
           h("button", { type: "button", class: "w-max", title: "Maximise / restore (or double-click the title bar)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) }),
           this.closeBtn = h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.closeTerm()) }))),
@@ -237,7 +237,7 @@ const Academy = {
       [["learn", "Learn"], ["practice", `Practice · ${nDone}/${m.tasks.length}`], N ? ["notes", "Notes"] : null].filter(Boolean).map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
     const stage = Sim.stages.find(s => s.n === m.stage);
     p.append(h("header", { class: "ac-ph" },
-      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, m.icon || "•"),
+      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, `${m.stage}.${Sim.missions.filter(q => q.stage === m.stage).indexOf(m) + 1}`),
       h("div", { class: "ac-ph-main" },
         h("span", { class: "ac-kicker" }, `Stage ${m.stage} · ${stage ? stage.title : ""}`),
         h("h1", {}, m.title),
@@ -373,12 +373,42 @@ const Academy = {
     if (this.win() === "max") this.setWin("normal");
   },
   /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
+  tdoc() { return (this.termEl && this.termEl.ownerDocument) || document; },
+  tsel() { return this.tdoc().getSelection() || getSelection(); },
   termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
   // close: a detached terminal docks back where it was; a docked one minimises (the session keeps running)
-  closeTerm() { const p = this.termPrefs(); if (p.detached) { p.win = "normal"; this.setDetached(false); } else this.setWin("min"); },
-  isFloat() { const p = this.termPrefs(); return !!p.detached && p.win !== "max"; },
+  closeTerm() { const p = this.termPrefs(); if (this.popped()) this.closePop(); else if (p.detached) { p.win = "normal"; this.setDetached(false); } else this.setWin("min"); },
+  isFloat() { const p = this.termPrefs(); return !!p.detached && p.win !== "max" && !this.popped(); },
+  popped() { return !!(this.pipWin && !this.pipWin.closed); },
+  /* Pop out: the terminal moves into its own browser window (Document Picture-in-Picture where the browser has it,
+     else a pop-up). It stays open when you minimise the page, and you can drag it to another screen. */
+  async popOut() {
+    const p = this.termPrefs(), r = p.pop || {}, wd = r.w || 760, ht = r.h || 480;
+    let win = null;
+    try { if (window.documentPictureInPicture) win = await documentPictureInPicture.requestWindow({ width: wd, height: ht }); } catch (e) { win = null; }
+    if (!win) { try { win = window.open("", "devops-quest-terminal", `popup,width=${wd},height=${ht}`); } catch (e) { win = null; } if (win) { win.document.open(); win.document.write("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"></head><body></body></html>"); win.document.close(); } }
+    if (!win) return false;
+    const d = win.document; d.title = "Terminal · DevOps Quest";
+    document.querySelectorAll("style, link[rel=stylesheet]").forEach(n => d.head.append(n.cloneNode(true)));
+    Object.assign(d.body.dataset, document.body.dataset); d.body.classList.add("ac-popbody");
+    acTermDocHandlers(d);
+    this.pipWin = win;
+    win.addEventListener("pagehide", () => { if (this.pipWin === win) this.dockFromPop(); });
+    win.addEventListener("resize", () => { this.termPrefs().pop = { w: win.innerWidth, h: win.innerHeight }; this.save(); });
+    return true;
+  },
+  // the pop-out window closed (by you, or by the browser): the terminal goes back to its place in the page
+  dockFromPop() { this.pipWin = null; const p = this.termPrefs(); p.detached = false; if (this.termEl) { this.applyWin(); this.save(); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); }); } },
+  closePop() { const win = this.pipWin; if (!win) return; this.dockFromPop(); try { win.close(); } catch (e) { /* already gone */ } },
   // detached: the terminal floats over the page (drag it anywhere) and the mission panel gets the full width
-  setDetached(on) { const p = this.termPrefs(), t = this.termEl, first = t && t.getBoundingClientRect(); p.detached = !!on; if (p.win === "max") p.win = "normal"; this.applyWin(); this.save(); this.glide(first); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); }); toast(on ? "Terminal detached: drag its title bar to move it, the corner to resize" : "Terminal docked"); },
+  setDetached(on) {
+    if (!on && this.popped()) { this.closePop(); toast("Terminal docked"); return; }
+    const p = this.termPrefs(), t = this.termEl, first = t && t.getBoundingClientRect(); if (p.win === "max") p.win = "normal";
+    const done = popped => { p.detached = !!on; this.applyWin(); this.save(); if (!popped) this.glide(first); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); });
+      toast(!on ? "Terminal docked" : popped ? "Terminal popped out into its own window: minimise this page or drag it to another screen. Close it to dock it back." : "Terminal detached: drag its title bar to move it, the corner to resize"); };
+    if (!on) return done(false);
+    this.popOut().then(ok => done(ok)).catch(() => done(false));
+  },
   // FLIP: the terminal slides from where it was to where it is now, instead of jumping
   glide(first) {
     const t = this.termEl; if (!t || !first || !t.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -409,10 +439,12 @@ const Academy = {
     const fl = this.isFloat(); t.classList.toggle("float", fl);
     if (this.playEl) this.playEl.classList.toggle("detached", !!p.detached);
     if (this.closeBtn) this.closeBtn.title = p.detached ? "Close: put the terminal back in its place" : "Close (minimises; your session keeps running)";
-    if (this.detachBtn) { this.detachBtn.title = p.detached ? "Dock the terminal back next to the mission" : "Detach: float the terminal over the page"; this.detachBtn.classList.toggle("on", !!p.detached); }
+    if (this.detachBtn) { this.detachBtn.title = p.detached ? "Dock the terminal back next to the mission" : "Detach: open the terminal in its own window (minimise the page, or drag it to another screen)"; this.detachBtn.classList.toggle("on", !!p.detached); }
     // a floating window sits outside the columns (so it also shows while you read the lesson); docked, it goes back above the views
-    const page = this.playEl && this.playEl.parentNode, main = this.viewsEl && this.viewsEl.parentNode;
-    if (p.detached && page && t.parentNode !== page) page.append(t);
+    const page = this.playEl && this.playEl.parentNode, main = this.viewsEl && this.viewsEl.parentNode, pop = this.popped();
+    t.classList.toggle("popout", pop);
+    if (pop) { const b = this.pipWin.document.body; if (t.parentNode !== b) b.replaceChildren(t); }
+    else if (p.detached && page && t.parentNode !== page) page.append(t);
     else if (!p.detached && main && t.parentNode !== main) main.insertBefore(t, this.viewsEl);
     this.placeFloat();
     document.body.classList.toggle("ac-noscroll", p.win === "max");
@@ -452,7 +484,7 @@ const Academy = {
       this.askEl.hidden = true; this.solEl.hidden = false; this.solBtn.textContent = "Hide solution"; this.solEl.innerHTML = "";
       this.solEl.append(h("p", { class: "ac-sol-tip" }, "Click a step to type it into the terminal. Editor steps open the editor with the file filled in."),
         h("ol", { class: "ac-steps" }, m.solution.map((s, i) => {
-          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.run ? s.run(this.w) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
+          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.run ? s.run(this.w) : s.edit ? `edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
           return h("li", {}, h("button", { class: "ac-step mono", type: "button", onclick: () => this.useStep(s) }, label));
         })),
         h("div", { class: "ac-sol-actions" }, h("button", { class: "ac-btn small", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
@@ -498,25 +530,25 @@ const Academy = {
   // follow new output only when you're already at the bottom (or just ran something), so scrolling up to read or select isn't undone
   scrollTerm(force) { const o = this.out; if (!o) return; if (force || this.selecting() === false && o.scrollHeight - o.scrollTop - o.clientHeight < 60) o.scrollTop = o.scrollHeight; },
   copySelection() {
-    const sel = getSelection(); const text = (sel ? sel.toString() : "").replace(/\u00a0/g, " ").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
+    const sel = this.tsel(); const text = (sel ? sel.toString() : "").replace(/\u00a0/g, " ").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
     if (!text) return;
     const done = () => { this.copyBtn.textContent = "Copied"; this.copyBtn.classList.add("ok"); setTimeout(() => { this.copyBtn.hidden = true; this.copyBtn.textContent = "Copy"; this.copyBtn.classList.remove("ok"); }, 900); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { document.execCommand("copy"); done(); });
-    else { document.execCommand("copy"); done(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { this.tdoc().execCommand("copy"); done(); });
+    else { this.tdoc().execCommand("copy"); done(); }
   },
   placeCopyBtn() {
-    const sel = getSelection(), b = this.copyBtn, t = this.termEl; if (!b || !t) return;
+    const sel = this.tsel(), b = this.copyBtn, t = this.termEl; if (!b || !t) return;
     if (!sel || sel.isCollapsed || !this.out.contains(sel.anchorNode) || !sel.toString().trim()) { b.hidden = true; return; }
     const r = sel.getRangeAt(sel.rangeCount - 1).getBoundingClientRect(), tr = t.getBoundingClientRect();
     b.hidden = false; b.style.left = Math.max(8, Math.min(r.right - tr.left + 6, tr.width - 70)) + "px"; b.style.top = Math.max(42, Math.min(r.bottom - tr.top + 4, tr.height - 30)) + "px";
   },
   // is the user selecting text in the terminal right now?
-  selecting() { const sel = getSelection(); if (this.mouseDown) return true; return !!(sel && !sel.isCollapsed && this.out && this.out.contains(sel.anchorNode)) ? true : false; },
+  selecting() { const sel = this.tsel(); if (this.mouseDown) return true; return !!(sel && !sel.isCollapsed && this.out && this.out.contains(sel.anchorNode)) ? true : false; },
   setPrompt() { if (!this.promptEl) return; const p = this.rs ? `(reverse-i-search)\`${this.rs.q}': ` : Sim.prompt(this.w).split("\n").pop(); const html = this.rs ? esc(p) : this.colorPrompt(p); if (html !== this.promptEl.innerHTML && !this.selecting()) this.promptEl.innerHTML = html; this.drawLine(); },
   // the visible line: what you typed, with a block cursor at the caret (nothing at all for passwords)
   drawLine() {
     if (!this.mirror) return; const v = this.input.value, secret = this.input.type === "password", at = this.input.selectionStart ?? v.length;
-    const focused = document.activeElement === this.input, cur = c => `<span class="cur${focused ? "" : " off"}">${c === undefined || c === "" ? " " : esc(c)}</span>`;
+    const focused = this.tdoc().activeElement === this.input, cur = c => `<span class="cur${focused ? "" : " off"}">${c === undefined || c === "" ? " " : esc(c)}</span>`;
     const hint = this.input.dataset.hint ? `<span class="hint">${esc(this.input.dataset.hint)}</span>` : "";
     const html = secret ? cur("") + (v ? "" : hint) : esc(v.slice(0, at)) + cur(v[at]) + esc(v.slice(at + 1)) + (v ? "" : hint);
     if (html !== this.mirrorHTML && !this.selecting()) { this.mirror.innerHTML = html; this.mirrorHTML = html; }
@@ -556,7 +588,7 @@ const Academy = {
   },
   after() {
     const pg = this.w.pager || []; this.prog.pagerSeen = Math.min(this.prog.pagerSeen ?? pg.length, pg.length);
-    for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1m📟 PAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32m📟 RESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`📟 ${e.name}: ${e.summary}`); } }
+    for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1mPAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32mRESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`Paged: ${e.name}: ${e.summary}`); } }
     this.prog.pagerSeen = pg.length;
     this.setPrompt();
     this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
@@ -568,7 +600,7 @@ const Academy = {
     const w = this.w, hist = w.sess.hist, inp = this.input, v = inp.value, at = inp.selectionStart ?? v.length;
     if (this.busy) { if (e.ctrlKey && e.key === "c" && this.stream) { e.preventDefault(); this.stream.stop(); } return; }
     if (e.key !== "Tab") this.tabs = 0;
-    if (e.ctrlKey && e.shiftKey && (e.key === "C" || e.key === "c")) { e.preventDefault(); const sel = getSelection().toString(); if (sel && navigator.clipboard) navigator.clipboard.writeText(sel).catch(() => {}); return; }
+    if (e.ctrlKey && e.shiftKey && (e.key === "C" || e.key === "c")) { e.preventDefault(); const sel = this.tsel().toString(); if (sel && navigator.clipboard) navigator.clipboard.writeText(sel).catch(() => {}); return; }
     if (e.ctrlKey && e.shiftKey && (e.key === "V" || e.key === "v")) { e.preventDefault(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { t = t.replace(/\r?\n/g, " "); this.setInput(inp.value.slice(0, at) + t + inp.value.slice(at), at + t.length); }).catch(() => {}); return; }
     if (e.ctrlKey && !e.altKey && (e.key === "=" || e.key === "+")) { e.preventDefault(); this.zoom(1); return; }
     if (e.ctrlKey && !e.altKey && (e.key === "-" || e.key === "_")) { e.preventDefault(); this.zoom(-1); return; }
@@ -595,7 +627,7 @@ const Academy = {
       if (k === "l") { e.preventDefault(); this.clearScreen(); return; }
       if (k === "r") { e.preventDefault(); if (!w.pending) { this.rs = { q: "", k: hist.length }; this.setInput(""); this.setPrompt(); } return; }
       if (k === "d") { e.preventDefault(); if (!v && !w.pending) { if (w.sess.stack.length > 1) this.run("exit"); else this.bell(); } return; }
-      if (k === "c" && !getSelection().toString()) { e.preventDefault(); this.echo(v + "^C", Sim.prompt(w).split("\n").pop()); if (w.pending) { w.pending = null; inp.type = "text"; inp.dataset.hint = ""; } this.setInput(""); this.histPos = null; this.setPrompt(); this.scrollTerm(); return; }
+      if (k === "c" && !this.tsel().toString()) { e.preventDefault(); this.echo(v + "^C", Sim.prompt(w).split("\n").pop()); if (w.pending) { w.pending = null; inp.type = "text"; inp.dataset.hint = ""; } this.setInput(""); this.histPos = null; this.setPrompt(); this.scrollTerm(); return; }
     }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       if (w.pending) return; e.preventDefault();
@@ -670,8 +702,8 @@ const Academy = {
       close();
     };
     let clip = "";
-    const cutLine = () => { const v = ta.value, s = ta.selectionStart; const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", s); le = le < 0 ? v.length : le + 1; clip = v.slice(ls, le); ta.setSelectionRange(ls, le); document.execCommand("insertText", false, ""); refresh(); };
-    const pasteLine = () => { if (clip) { document.execCommand("insertText", false, clip); refresh(); } };
+    const cutLine = () => { const v = ta.value, s = ta.selectionStart; const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", s); le = le < 0 ? v.length : le + 1; clip = v.slice(ls, le); ta.setSelectionRange(ls, le); this.tdoc().execCommand("insertText", false, ""); refresh(); };
+    const pasteLine = () => { if (clip) { this.tdoc().execCommand("insertText", false, clip); refresh(); } };
     const find = () => { msg.dataset.sticky = "1"; msg.className = "ac-nano-msg ask"; msg.innerHTML = ""; const inp = h("input", { class: "ac-nano-find", placeholder: "Search", spellcheck: "false" }); msg.append("Search: ", inp); inp.focus(); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const at = ta.value.indexOf(inp.value, ta.selectionEnd); const pos = at >= 0 ? at : ta.value.indexOf(inp.value); delete msg.dataset.sticky; if (pos >= 0 && inp.value) { ta.focus(); ta.setSelectionRange(pos, pos + inp.value.length); const line = ta.value.slice(0, pos).split("\n").length; ta.scrollTop = Math.max(0, (line - 4) * 20); refresh(); } else { flash(`"${inp.value}" not found`, true); ta.focus(); } } else if (e.key === "Escape" || (e.ctrlKey && e.key === "c")) { e.preventDefault(); delete msg.dataset.sticky; lintNow(); ta.focus(); } }); };
     ta.addEventListener("input", refresh); ta.addEventListener("scroll", () => (gutter.scrollTop = ta.scrollTop));
     ta.addEventListener("keydown", e => {
@@ -682,7 +714,7 @@ const Academy = {
       else if (c && k === "k") { e.preventDefault(); cutLine(); }
       else if (c && k === "u") { e.preventDefault(); pasteLine(); }
       else if (c && k === "w") { e.preventDefault(); find(); }
-      else if (e.key === "Enter" && !c) { e.preventDefault(); const v = ta.value, s = ta.selectionStart; const line = v.slice(v.lastIndexOf("\n", s - 1) + 1, s); let ind = line.match(/^\s*/)[0]; if (/[:{]\s*$/.test(line) && kind !== "text") ind += "  "; document.execCommand("insertText", false, "\n" + ind); refresh(); }
+      else if (e.key === "Enter" && !c) { e.preventDefault(); const v = ta.value, s = ta.selectionStart; const line = v.slice(v.lastIndexOf("\n", s - 1) + 1, s); let ind = line.match(/^\s*/)[0]; if (/[:{]\s*$/.test(line) && kind !== "text") ind += "  "; this.tdoc().execCommand("insertText", false, "\n" + ind); refresh(); }
       else if (e.key === "Escape" && asking) { e.preventDefault(); asking = false; delete msg.dataset.sticky; lintNow(); }
     });
     const hostLabel = host && host.kind === "ctr" ? host.cname : host ? host.name : "?";
@@ -899,15 +931,19 @@ window.addEventListener("hashchange", () => { if (!/^#academy\/./.test(location.
 // a save is debounced; write it out right away if the tab is closed or reloaded first
 window.addEventListener("pagehide", () => { if (Academy._st) { clearTimeout(Academy._st); Academy._st = null; try { if (Academy.w) localStorage.setItem(Academy.key, JSON.stringify({ w: Academy.w, prog: Academy.prog })); } catch (e) { /* ignore */ } } });
 // terminal selection: finish a drag, show the Copy button, Ctrl+Shift+C anywhere, and typing returns to the prompt
-document.addEventListener("mouseup", () => { if (!Academy.mouseDown) return; Academy.mouseDown = false; setTimeout(() => Academy.placeCopyBtn(), 0); });
-document.addEventListener("selectionchange", () => { if (Academy.copyBtn && !Academy.mouseDown) { const sel = getSelection(); if (!sel || sel.isCollapsed) Academy.copyBtn.hidden = true; } });
-document.addEventListener("keydown", e => {
-  if (!Academy.termEl || !Academy.termEl.isConnected || App.screen !== "academy") return;
-  const sel = getSelection(), inTerm = sel && !sel.isCollapsed && Academy.out && Academy.out.contains(sel.anchorNode);
+// (also attached to the pop-out window's document, since the terminal can live there)
+const acTermDocHandlers = doc => {
+doc.addEventListener("mouseup", () => { if (!Academy.mouseDown) return; Academy.mouseDown = false; setTimeout(() => Academy.placeCopyBtn(), 0); });
+doc.addEventListener("selectionchange", () => { if (Academy.copyBtn && !Academy.mouseDown) { const sel = Academy.tsel(); if (!sel || sel.isCollapsed) Academy.copyBtn.hidden = true; } });
+doc.addEventListener("keydown", e => {
+  if (!Academy.termEl || !Academy.termEl.isConnected || (doc === document && App.screen !== "academy")) return;
+  const sel = Academy.tsel(), inTerm = sel && !sel.isCollapsed && Academy.out && Academy.out.contains(sel.anchorNode);
   if (!inTerm || e.target === Academy.input || e.target.closest && e.target.closest("input,textarea,.ac-code")) return;
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); Academy.copySelection(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { setTimeout(() => Academy.copyBtn && (Academy.copyBtn.hidden = true), 0); return; }
   if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) { sel.removeAllRanges(); Academy.copyBtn.hidden = true; Academy.input.focus({ preventScroll: true }); }
 });
+};
+acTermDocHandlers(document);
 // keep a floating terminal on screen when the window size changes
 addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnected && Academy.isFloat()) Academy.placeFloat(); });

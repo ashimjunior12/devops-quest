@@ -41,7 +41,7 @@
     if (isEx(m)) { this.tab = "practice"; this.renderPanel(); }
   };
   const render0 = A.render;
-  A.render = function () { if (!this.cur) this.leaveExWorld(); return render0.call(this); };
+  A.render = function () { if (!this.cur) { this.leaveExWorld(); if (this.closePop) this.closePop(); } return render0.call(this); };
   const leave0 = A.leave;
   A.leave = function () { const m = Sim.mission(this.cur); if (isEx(m)) this.homeTab = "exercises"; return leave0.call(this); };
   const again0 = A.practiceAgain;
@@ -70,7 +70,7 @@
       const st = Sim.stages.find(s => s.n === x.stage), n = solved(x), all = n === x.tasks.length;
       const concepts = [...new Set(x.tasks.map(d => d.concept))];
       return h("section", { class: "ac-card ex-card" + (all ? " done" : ""), style: `--hue:${(x.stage * 29 + 230) % 360}` },
-        h("header", { class: "ex-card-h" }, h("span", { class: "ac-stage-n", "aria-hidden": "true" }, x.icon),
+        h("header", { class: "ex-card-h" }, h("span", { class: "ac-stage-n", "aria-hidden": "true" }, String(x.stage)),
           h("div", {}, h("span", { class: "ac-stage-k" }, `Stage ${x.stage} · ${st ? st.title : ""}`), h("h3", {}, x.title)),
           h("span", { class: "ac-stage-c" + (all ? " done" : "") }, all ? "✓ Done" : `${n}/${x.tasks.length}`)),
         h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${n / x.tasks.length * 100}%` })),
@@ -84,7 +84,7 @@
     const page = picker0.call(this);
     page.querySelectorAll(".ac-stage").forEach((card, i) => {
       const st = Sim.stages[i], x = st && Sim.exercises.find(e => e.stage === st.n); if (!x) return;
-      const btn = h("button", { class: "sn-cardbtn ex-cardbtn", type: "button", onclick: () => this.open(x.id) }, `🧪 Exercises · ${solved(x)}/${x.tasks.length}`);
+      const btn = h("button", { class: "sn-cardbtn ex-cardbtn", type: "button", onclick: () => this.open(x.id) }, `Exercises · ${solved(x)}/${x.tasks.length}`);
       const bar = card.querySelector(".sn-cardbar"); if (bar) bar.append(btn); else { const hd = card.querySelector(".ac-stage-h"); if (hd) hd.after(h("div", { class: "sn-cardbar" }, btn)); }
     });
     return page;
@@ -109,7 +109,7 @@
     this.tasksEl = null;
     const st = this.prog.tasks[m.id] || {}, n = m.tasks.filter(d => st[d.id]).length, stage = Sim.stages.find(s => s.n === m.stage), done = this.prog.done[m.id];
     p.append(h("header", { class: "ac-ph" },
-      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, m.icon),
+      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, String(m.stage)),
       h("div", { class: "ac-ph-main" },
         h("span", { class: "ac-kicker" }, `Exercises · Stage ${m.stage} · ${stage ? stage.title : ""}`),
         h("h1", {}, m.title),
@@ -138,11 +138,11 @@
       const ok = !!st[d.id]; if ((show === "todo" && ok) || (show === "done" && !ok)) return;
       const lv = s.lv[d.id] || 0, from = d.from && Sim.mission(d.from);
       const rungs = [];
-      if (lv >= 1) rungs.push(h("div", { class: "ex-rung r1" }, h("span", { class: "ex-rung-k" }, "💡 Nudge"), h("p", { html: this.md(d.hints[0]) })));
-      if (lv >= 2) rungs.push(h("div", { class: "ex-rung r2" }, h("span", { class: "ex-rung-k" }, "🔧 Tool"), h("p", { html: this.md(d.hints[1]) })));
-      if (lv >= 3) rungs.push(h("div", { class: "ex-rung r3" }, h("span", { class: "ex-rung-k" }, "✅ Answer"), h("p", { class: "ex-rung-tip" }, "Click a line to type it into the terminal, then press Enter."),
-        h("ol", { class: "ex-steps" }, d.sol.map(step => h("li", {}, h("button", { type: "button", class: "ac-step mono", onclick: () => this.useExStep(step) }, typeof step === "string" ? step : `✏️ edit ${step.edit}`))))));
-      const hintBtn = lv < RUNGS.length ? h("button", { type: "button", class: "ex-hintbtn", onclick: () => this.showRung(m, d) }, lv === 0 ? "💡 Hint" : lv === 1 ? "🔧 Show the tool" : "✅ Show the answer") : null;
+      if (lv >= 1) rungs.push(h("div", { class: "ex-rung r1" }, h("span", { class: "ex-rung-k" }, "Nudge"), h("p", { html: this.md(d.hints[0]) })));
+      if (lv >= 2) rungs.push(h("div", { class: "ex-rung r2" }, h("span", { class: "ex-rung-k" }, "Tool"), h("p", { html: this.md(d.hints[1]) })));
+      if (lv >= 3) rungs.push(h("div", { class: "ex-rung r3" }, h("span", { class: "ex-rung-k" }, "Answer"), h("p", { class: "ex-rung-tip" }, "Click a line to type it into the terminal, then press Enter."),
+        h("ol", { class: "ex-steps" }, d.sol.map(step => h("li", {}, h("button", { type: "button", class: "ac-step mono", onclick: () => this.useExStep(step) }, typeof step === "string" ? step : `edit ${step.edit}`))))));
+      const hintBtn = lv < RUNGS.length ? h("button", { type: "button", class: "ex-hintbtn", onclick: () => this.showRung(m, d) }, lv === 0 ? "Hint" : lv === 1 ? "Show the tool" : "Show the answer") : null;
       list.append(h("li", { class: "ex-item" + (ok ? " ok" : "") + (focus === d && !ok ? " focus" : "") + (flash && ok && !prev.has(d.id) ? " pop" : ""), "data-id": d.id, id: "ex-" + d.id },
         h("div", { class: "ex-item-h" },
           h("span", { class: "mark", "aria-label": ok ? "Solved" : `Challenge ${i + 1}` }, ok ? "" : String(i + 1)),

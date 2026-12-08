@@ -2261,3 +2261,101 @@ body.ac-noscroll .build-stamp{display:none}
 .ex-empty{padding:14px;text-align:center;border:1px dashed var(--a-line);border-radius:10px}
 .ac-play.detached .ex-list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}
 @media (max-width:760px){.ex-head{grid-template-columns:minmax(0,1fr)}.ex-item-f,.ex-rungs{margin-left:0}}
+/* ---------- popped out: the terminal fills its own window ---------- */
+.ac-popbody{margin:0;height:100vh;overflow:hidden;background:#16181d}
+.ac-term.popout{position:static;height:100vh;border-radius:0;box-shadow:none}
+.ac-term.popout .ac-term-bar{cursor:default}
+.ac-term.popout .ac-out{height:auto!important;flex:1;min-height:0}
+.ac-term.popout .ac-grip,.ac-term.popout .ac-fresize,.ac-term.popout .ac-restore,.ac-term.popout .w-min,.ac-term.popout .w-max{display:none!important}
+.ac-term.popout .ac-now-mini:not(:empty){display:flex}
+.ac-term.popout .ac-wbtns .w-detach{background-color:#5b5b5b}
+/* =====================================================================
+   Academy: professional theme
+   One sans (Inter) + one mono (JetBrains Mono), cool slate neutrals, a single indigo accent,
+   thin borders instead of shadows, 6–8px radii, a 4px spacing rhythm and short, calm motion.
+   ===================================================================== */
+body[data-theme="academy"]{
+  --font-display:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --a-sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --a-ink:#0f172a;--a-soft:#475569;--a-faint:#64748b;--a-line:#e2e8f0;--a-line-2:#cbd5e1;--a-subtle:#f8fafc;
+  --a-accent:#4338ca;--a-accent-2:#eef2ff;--a-ok:#15803d;
+  --bg-1:#f8fafc;--bg-2:#f8fafc;--bg-3:#f8fafc;
+  font-family:var(--a-sans);font-size:14px;color:var(--a-ink);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"
+}
+/* one accent everywhere: per-stage colour tints become the same calm indigo */
+body[data-theme="academy"] [style*="--hue"],body[data-theme="academy"] .ac-panel{--hue:232!important}
+body[data-theme="academy"] #screen-academy h1,body[data-theme="academy"] #screen-academy h2,body[data-theme="academy"] #screen-academy h3{font-family:var(--a-sans);font-weight:650;letter-spacing:-.011em}
+
+/* top bar: a plain wordmark, quiet navigation */
+body[data-theme="academy"] .topbar{padding-bottom:12px;border-bottom:1px solid var(--a-line)}
+body[data-theme="academy"] .logo{font:700 1.3rem/1 var(--a-sans);color:var(--a-ink);-webkit-text-stroke:0;text-shadow:none;transform:none;letter-spacing:-.02em}
+body[data-theme="academy"] .logo span{color:var(--a-accent);margin-left:.12em}
+body[data-theme="academy"] .tabs{background:transparent;border:0;box-shadow:none;gap:2px;padding:0}
+body[data-theme="academy"] .tab{font:500 .9rem var(--a-sans);color:var(--a-soft);padding:6px 12px;border-radius:6px}
+body[data-theme="academy"] .tab:hover{background:#f1f5f9;color:var(--a-ink)}
+body[data-theme="academy"] .tab.on{background:#f1f5f9;color:var(--a-ink);font-weight:600;box-shadow:none}
+body[data-theme="academy"] .pill{font:600 .82rem var(--a-sans);background:#fff;border:1px solid var(--a-line);border-radius:6px;padding:5px 10px;box-shadow:none;color:var(--a-ink)}
+body[data-theme="academy"] .rank-pill .pill-xp{color:var(--a-faint);font-weight:500}
+
+/* surfaces: borders, not shadows */
+body[data-theme="academy"] .ac-card{border-radius:8px;box-shadow:none;border-color:var(--a-line)}
+body[data-theme="academy"] .ac-kicker,body[data-theme="academy"] .ac-stage-k,body[data-theme="academy"] .ac-brief-k,body[data-theme="academy"] .ac-help-k,body[data-theme="academy"] .ac-note-k,body[data-theme="academy"] .ex-rung-k,body[data-theme="academy"] .ac-toc-k{font-family:var(--a-sans);font-size:.7rem;font-weight:600;letter-spacing:.06em;color:var(--a-faint)}
+body[data-theme="academy"] .ac-brief{background:var(--a-subtle);border-color:var(--a-line);border-radius:8px}
+body[data-theme="academy"] .ac-hero h1{font-size:1.65rem;letter-spacing:-.02em}
+body[data-theme="academy"] .ac-ph h1{font-size:1.15rem}
+
+/* controls */
+body[data-theme="academy"] .ac-btn{font:600 .86rem/1.2 var(--a-sans);border-radius:6px;padding:.55em .95em;border-color:var(--a-line-2);transition:background .15s,border-color .15s,color .15s}
+body[data-theme="academy"] .ac-btn:hover{background:#f8fafc;border-color:#94a3b8}
+body[data-theme="academy"] .ac-btn.primary{background:var(--a-accent);border-color:var(--a-accent);color:#fff}
+body[data-theme="academy"] .ac-btn.primary:hover{background:#3730a3;border-color:#3730a3}
+body[data-theme="academy"] .ac-btn:focus-visible,body[data-theme="academy"] .ac-home-tab:focus-visible,body[data-theme="academy"] .ac-tab2:focus-visible{outline:2px solid var(--a-accent);outline-offset:2px}
+body[data-theme="academy"] .ac-home-tabs{gap:0;border-bottom:1px solid var(--a-line)}
+body[data-theme="academy"] .ac-home-tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;margin-bottom:-1px;padding:10px 14px;font:500 .9rem var(--a-sans);color:var(--a-soft)}
+body[data-theme="academy"] .ac-home-tab:hover{color:var(--a-ink)}
+body[data-theme="academy"] .ac-home-tab.on{background:none;color:var(--a-ink);font-weight:600;border-bottom-color:var(--a-accent)}
+body[data-theme="academy"] .ac-tab2{font:500 .88rem var(--a-sans)}
+body[data-theme="academy"] .ac-tab2.on{font-weight:600}
+body[data-theme="academy"] .sn-cardbtn,body[data-theme="academy"] .ex-cardbtn{font:500 .78rem var(--a-sans);color:var(--a-soft);background:#fff;border:1px solid var(--a-line);border-radius:6px;padding:4px 10px}
+body[data-theme="academy"] .sn-cardbtn:hover{border-color:var(--a-line-2);color:var(--a-ink)}
+body[data-theme="academy"] .ac-chip,body[data-theme="academy"] .ex-chip{border-radius:4px;font-family:var(--a-sans)}
+body[data-theme="academy"] .ex-chip{font-weight:500;font-size:.7rem;letter-spacing:0;background:var(--a-subtle);border-color:var(--a-line);color:var(--a-soft)}
+
+/* number tiles instead of emoji: stage "3", mission "3.2" */
+body[data-theme="academy"] .ac-stage-n{width:34px;height:34px;border-radius:6px;background:var(--a-ink);border:0;color:#fff;font:600 .9rem var(--font-mono)}
+body[data-theme="academy"] .ac-ph-icon{width:40px;height:40px;border-radius:8px;background:var(--a-ink);border:0;box-shadow:none;color:#fff;font:600 .85rem var(--font-mono)}
+body[data-theme="academy"] .ac-ph-icon.rv-icon{background:#7c2d12}
+body[data-theme="academy"] .ac-micon{width:34px;height:24px;border-radius:5px;background:#fff;border:1px solid var(--a-line);color:var(--a-faint);font:500 .72rem var(--font-mono)}
+body[data-theme="academy"] .ac-micon.started{border-color:#a5b4fc;color:var(--a-accent);background:var(--a-accent-2)}
+body[data-theme="academy"] .ac-micon.done{border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat}
+body[data-theme="academy"] .ac-micon::after{display:none}
+
+/* progress and status */
+body[data-theme="academy"] .ac-bar,body[data-theme="academy"] .ac-stage-bar{border-radius:99px;background:#e2e8f0}
+body[data-theme="academy"] .ac-bar i,body[data-theme="academy"] .ac-stage-bar i{background:var(--a-accent)}
+body[data-theme="academy"] .ac-stage-c,body[data-theme="academy"] .ac-xp{font:600 .74rem var(--a-sans);border-radius:4px;font-variant-numeric:tabular-nums}
+
+/* hints: one quiet style, told apart by their labels */
+body[data-theme="academy"] .ex-rung.r1,body[data-theme="academy"] .ex-rung.r2,body[data-theme="academy"] .ex-rung.r3{background:var(--a-subtle);border:1px solid var(--a-line);border-left:3px solid var(--a-line-2)}
+body[data-theme="academy"] .ex-rung.r2{border-left-color:#94a3b8}
+body[data-theme="academy"] .ex-rung.r3{border-left-color:var(--a-accent)}
+body[data-theme="academy"] .ex-hintbtn{font:500 .78rem var(--a-sans);background:#fff;color:var(--a-soft);border:1px solid var(--a-line);border-radius:6px}
+body[data-theme="academy"] .ex-hintbtn:hover{background:var(--a-subtle);color:var(--a-ink);border-color:var(--a-line-2)}
+body[data-theme="academy"] .ex-lv i.on{background:var(--a-accent)}
+body[data-theme="academy"] .ex-item{border-radius:8px}
+body[data-theme="academy"] .ex-item.focus{box-shadow:0 0 0 3px var(--a-accent-2)}
+
+/* the terminal: a real monospace font */
+body[data-theme="academy"] .ac-out,.ac-popbody .ac-out{font-family:"JetBrains Mono","Ubuntu Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;font-size:13.5px}
+body[data-theme="academy"] .ac-term{border-radius:8px}
+body[data-theme="academy"] .ac-term-bar{font-family:var(--a-sans);font-weight:600;font-size:12.5px;height:36px;background:#1e2127}
+
+/* calm motion */
+@media (prefers-reduced-motion:no-preference){body[data-theme="academy"] .ac-card,body[data-theme="academy"] .ac-btn{transition-duration:.15s}}
+body[data-theme="academy"] .ac-stage{border-top:1px solid var(--a-line)}
+body[data-theme="academy"] .ac-stage-k{color:var(--a-faint)}
+body[data-theme="academy"] .ac-upnext{display:inline-block;white-space:nowrap;font-size:.64rem;font-weight:600;letter-spacing:.04em;border-radius:4px;padding:2px 6px}
+body[data-theme="academy"] .ac-mrow-t{font-weight:500;color:var(--a-ink)}
+body[data-theme="academy"] .ac-mrow:hover .ac-mrow-t{color:var(--a-accent)}
+body[data-theme="academy"] .ac-mrow-meta{font-variant-numeric:tabular-nums;color:var(--a-faint)}
+body[data-theme="academy"] .ac-h2{font-weight:600}

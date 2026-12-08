@@ -55,7 +55,7 @@
     const head = h("section", { class: "ac-card sn-head" },
       h("button", { class: "ac-link sn-back", type: "button", onclick: () => this.closeStageNotes() }, "← All stages"),
       h("div", { class: "sn-head-main" },
-        h("span", { class: "ac-stage-n", "aria-hidden": "true" }, st.icon || String(st.n)),
+        h("span", { class: "ac-stage-n", "aria-hidden": "true" }, String(st.n)),
         h("div", {}, h("span", { class: "ac-kicker" }, `Stage ${st.n} notes`), h("h1", {}, st.title), h("p", { class: "ac-muted" }, st.blurb),
           h("p", { class: "ac-read-meta" }, `${ms.length} missions · ${d} done · revision notes for the whole stage, in plain English`))),
       h("div", { class: "sn-head-btns" },
@@ -102,7 +102,7 @@
   A.picker = function () {
     const page = picker0.call(this);
     page.querySelectorAll(".ac-stage").forEach((card, i) => { const st = Sim.stages[i]; const hd = card.querySelector(".ac-stage-h"); if (!st || !hd || !Sim.stageNotes[st.n]) return;
-      hd.after(h("div", { class: "sn-cardbar" }, h("button", { class: "sn-cardbtn", type: "button", onclick: () => this.openStageNotes(st.n) }, "📝 Stage notes"))); });
+      hd.after(h("div", { class: "sn-cardbar" }, h("button", { class: "sn-cardbtn", type: "button", onclick: () => this.openStageNotes(st.n) }, "Stage notes"))); });
     return page;
   };
   const brief0 = A.renderBriefing;

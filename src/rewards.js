@@ -99,7 +99,7 @@ function addXp(n, { level } = {}) {
   if (level && !log.learned.includes(level)) log.learned.push(level);
   if (n > 0) { Store.data.xp += n; log.xp += n; touchStreak(); }
   Store.save();
-  if (before < goal && log.xp >= goal) setTimeout(() => { toast(`🎯 Daily goal reached! ${liveStreak()}-day streak 🔥`); Confetti.fire(); }, 1400);
+  if (before < goal && log.xp >= goal) setTimeout(() => { toast(`Daily goal reached! ${liveStreak()}-day streak`); Confetti.fire(); }, 1400);
   if (typeof App !== "undefined" && App.renderStats) App.renderStats();
   syncReminderState();
 }

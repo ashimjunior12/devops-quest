@@ -77,7 +77,7 @@ M({
 });
 
 /* ---------- Stage 11: game days ---------- */
-const page = (w, name, summary) => { (w.pager = w.pager || []).push({ t: w.tick, status: "firing", name, severity: "page", summary, id: (w.pager || []).length + 1 }); return `📟 PAGE: ${name}: ${summary}`; };
+const page = (w, name, summary) => { (w.pager = w.pager || []).push({ t: w.tick, status: "firing", name, severity: "page", summary, id: (w.pager || []).length + 1 }); return `PAGE: ${name}: ${summary}`; };
 const gdVm = (w, name, ip) => { const h = E.vm(w, name, { ip, priv: "10.0.9." + ip.split(".").pop(), vnet: "nimbus-gd", label: name + " (game day)" }); E.deployUser(w, h); E.etcHosts(w, w.hosts.laptop, name, ip); return h; };
 M({
   id: "s11-disk", stage: 11, icon: "💽", title: "Game day: the disk is full", xp: 160,

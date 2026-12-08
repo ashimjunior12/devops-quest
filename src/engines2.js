@@ -137,7 +137,7 @@ function canaryGame(api, done) {
   const back = h("button", { class: "btn btn-coral", type: "button", onclick: () => act(false) }, "⬇ Roll back");
   const nextArea = h("div", {});
   s.append(h("div", { class: "card" },
-    h("div", { class: "pipe-head" }, h("b", {}, "🐤 Canary release"), h("span", { class: "round-tag", id: "canary-v" })),
+    h("div", { class: "pipe-head" }, h("b", {}, "Canary release"), h("span", { class: "round-tag", id: "canary-v" })),
     h("p", {}, "The canary gets a small slice of real users. If it's healthy, give it more. If errors go up, roll back fast!"),
     bar, h("div", { class: "k8s-stats two" }, stepBox, errBox), logEl,
     h("div", { class: "k-controls" }, back, promote), nextArea));
@@ -166,7 +166,7 @@ function canaryGame(api, done) {
       if (err != null && err > 2) { api.bad("The errors are high! Promoting sends MORE users to a broken version. Roll back!"); return; }
       step++; busy = true; err = null; draw();
       line(`… sending ${STEPS[step]}% of users to ${R.v}. Watching metrics…`);
-      api.say("Watching the metrics… 👀", "think");
+      api.say("Watching the metrics…", "think");
       api.timeout(() => {
         busy = false;
         err = R.bad && step >= 1 ? 9 + Math.random() * 6 : 0.2 + Math.random() * 0.4;
