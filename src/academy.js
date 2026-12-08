@@ -590,8 +590,14 @@ const Academy = {
     const pg = this.w.pager || []; this.prog.pagerSeen = Math.min(this.prog.pagerSeen ?? pg.length, pg.length);
     for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1mPAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32mRESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`Paged: ${e.name}: ${e.summary}`); } }
     this.prog.pagerSeen = pg.length;
+    this.nginxTips();
     this.setPrompt();
     this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
+  },
+  // a nudge when nginx's saved config differs from what's running (each situation is mentioned once)
+  nginxTips() {
+    if (!Sim.nginx || !Sim.nginx.tip) return; const seen = (this.w.flags.ngTips = this.w.flags.ngTips || {});
+    for (const h of Object.values(this.w.hosts)) { let t = null; try { t = Sim.nginx.tip(this.w, h); } catch (e) { t = null; } if (t && seen[h.name] !== t.key) { seen[h.name] = t.key; this.note(t.text); } if (!t) delete seen[h.name]; }
   },
   // window title like GNOME Terminal: "user@host: cwd"
   updateTitle() { const f = Sim.frame(this.w); if (!this.termTitle) return; if (this.nanoClose && this.nanoTitle) { this.termTitle.textContent = this.nanoTitle; return; } const home = f.env.HOME || "/root"; const cwd = f.cwd === home ? "~" : f.cwd.startsWith(home + "/") ? "~" + f.cwd.slice(home.length) : f.cwd; this.termTitle.textContent = f.ctr ? `${f.user}@${f.ctr.slice(0, 12)}: ${cwd}` : f.k8s ? `${f.user}@${f.k8s.pod}: ${cwd}` : `${f.user}@${f.host}: ${cwd}`; },
