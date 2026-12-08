@@ -2187,7 +2187,14 @@ body.ac-noscroll .build-stamp{display:none}
 .ac-term.float.dragging .ac-out{pointer-events:none}
 .ac-fresize{display:none;position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,transparent 50%,#4a4f59 50%,#4a4f59 58%,transparent 58%,transparent 70%,#4a4f59 70%,#4a4f59 78%,transparent 78%)}
 .ac-term.float:not(.min) .ac-fresize{display:block}
-.ac-play.detached{grid-template-columns:minmax(0,1fr)}
+/* detached: mission panel on the left, the live views (map, pipeline, cluster, metrics) beside it */
+.ac-play.detached{grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr)}
+.ac-play.detached .ac-main{position:sticky;top:12px;animation:acslidein .38s cubic-bezier(.2,.8,.2,1)}
+.ac-play.detached .ac-panel{animation:acfadein .3s ease-out}
+@keyframes acslidein{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes acfadein{from{opacity:.6}to{opacity:1}}
+@media (max-width:980px){.ac-play.detached{grid-template-columns:minmax(0,1fr)}.ac-play.detached .ac-main{position:static}}
+@media (prefers-reduced-motion:reduce){.ac-play.detached .ac-main,.ac-play.detached .ac-panel{animation:none}}
 .ac-play.detached .ac-panel{position:static;max-height:none;overflow:visible}
 .ac-play.detached .ac-now{display:none}
 .ac-play.detached .ac-ph{padding:22px 28px 16px}
@@ -2252,5 +2259,5 @@ body.ac-noscroll .build-stamp{display:none}
 .ex-steps{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}
 .ex-steps .ac-step{width:100%;text-align:left}
 .ex-empty{padding:14px;text-align:center;border:1px dashed var(--a-line);border-radius:10px}
-.ac-play.detached .ex-list{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}
+.ac-play.detached .ex-list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}
 @media (max-width:760px){.ex-head{grid-template-columns:minmax(0,1fr)}.ex-item-f,.ex-rungs{margin-left:0}}

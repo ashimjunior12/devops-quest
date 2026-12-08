@@ -196,7 +196,7 @@ const Academy = {
           this.detachBtn = h("button", { type: "button", class: "w-detach", title: "Detach: float the terminal over the page", "aria-label": "Detach or dock the terminal", onclick: stop(() => this.setDetached(!this.termPrefs().detached)) }),
           h("button", { type: "button", class: "w-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
           h("button", { type: "button", class: "w-max", title: "Maximise / restore (or double-click the title bar)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) }),
-          h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.setWin("min")) }))),
+          this.closeBtn = h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.closeTerm()) }))),
       this.nowMini, this.out, this.copyBtn, this.helpEl, this.grip, this.fgrip,
       h("button", { type: "button", class: "ac-restore", onclick: stop(() => this.setWin("normal")) }, "Terminal minimised. Your session is still running. ", h("u", {}, "Open it")));
     this.viewsEl = h("section", { class: "ac-card ac-views" });
@@ -374,9 +374,17 @@ const Academy = {
   },
   /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
   termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
+  // close: a detached terminal docks back where it was; a docked one minimises (the session keeps running)
+  closeTerm() { const p = this.termPrefs(); if (p.detached) { p.win = "normal"; this.setDetached(false); } else this.setWin("min"); },
   isFloat() { const p = this.termPrefs(); return !!p.detached && p.win !== "max"; },
   // detached: the terminal floats over the page (drag it anywhere) and the mission panel gets the full width
-  setDetached(on) { const p = this.termPrefs(); p.detached = !!on; if (p.win === "max") p.win = "normal"; this.applyWin(); this.save(); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); }); toast(on ? "Terminal detached: drag its title bar to move it, the corner to resize" : "Terminal docked"); },
+  setDetached(on) { const p = this.termPrefs(), t = this.termEl, first = t && t.getBoundingClientRect(); p.detached = !!on; if (p.win === "max") p.win = "normal"; this.applyWin(); this.save(); this.glide(first); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); }); toast(on ? "Terminal detached: drag its title bar to move it, the corner to resize" : "Terminal docked"); },
+  // FLIP: the terminal slides from where it was to where it is now, instead of jumping
+  glide(first) {
+    const t = this.termEl; if (!t || !first || !t.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const last = t.getBoundingClientRect(); if (!last.width || !last.height) return;
+    t.animate([{ transformOrigin: "top left", transform: `translate(${first.left - last.left}px, ${first.top - last.top}px) scale(${first.width / last.width}, ${first.height / last.height})` }, { transformOrigin: "top left", transform: "none" }], { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" });
+  },
   floatRect() {
     const p = this.termPrefs(), vw = window.innerWidth, vh = window.innerHeight;
     const r = p.float || {}; const wd = Math.max(320, Math.min(r.w || Math.min(660, Math.max(420, vw * 0.46)), vw - 16)), ht = Math.max(180, Math.min(r.h || Math.min(440, vh * 0.55), vh - 16));
@@ -400,6 +408,7 @@ const Academy = {
     t.classList.toggle("max", p.win === "max"); t.classList.toggle("min", p.win === "min");
     const fl = this.isFloat(); t.classList.toggle("float", fl);
     if (this.playEl) this.playEl.classList.toggle("detached", !!p.detached);
+    if (this.closeBtn) this.closeBtn.title = p.detached ? "Close: put the terminal back in its place" : "Close (minimises; your session keeps running)";
     if (this.detachBtn) { this.detachBtn.title = p.detached ? "Dock the terminal back next to the mission" : "Detach: float the terminal over the page"; this.detachBtn.classList.toggle("on", !!p.detached); }
     // a floating window sits outside the columns (so it also shows while you read the lesson); docked, it goes back above the views
     const page = this.playEl && this.playEl.parentNode, main = this.viewsEl && this.viewsEl.parentNode;
