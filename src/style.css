@@ -2418,3 +2418,9 @@ body input[type="text"],body input[type="search"],body input:not([type]),body te
 body input::placeholder,body textarea::placeholder{font-weight:400;color:#94a3b8}
 body input[type="text"]:focus,body input[type="search"]:focus,body input:not([type]):focus{outline:2px solid var(--pro-accent);outline-offset:0;border-color:var(--pro-accent)}
 .build-stamp{font-weight:400;color:var(--pro-faint)}
+/* Learn and Notes use the whole screen: contents on the left, the article fills the rest */
+.ac-read{max-width:none;margin:0;grid-template-columns:240px minmax(0,1fr);gap:48px}
+.ac-article{max-width:none}
+.ac-play.reading .ac-pbody{padding:24px 32px 48px}
+.ac-article .ac-snip,.ac-article pre{max-width:100%}
+@media (max-width:900px){.ac-read{grid-template-columns:1fr;gap:16px}}
