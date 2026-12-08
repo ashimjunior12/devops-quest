@@ -279,13 +279,13 @@ function terminalGame(api, done) {
         const n = file(target);
         if (!n) return { ok: false, out: `${c}: No such file`, why: "That script is not here." };
         if (c === "./run.sh" && !n.exec) return { ok: false, out: "bash: ./run.sh: Permission denied", why: "Permission denied! The file is not allowed to run yet. Use <code>chmod +x</code> first." };
-        return { ok: true, out: "App is running! 🎉", cls: "ok" };
+        return { ok: true, out: "App is running!", cls: "ok" };
       }
       case "echo": return { ok: true, out: args.join(" ").replace(/"/g, "") };
       case "whoami": return { ok: true, out: "pip" };
       case "help": return { ok: true, out: "Commands you can use: pwd, ls, cd, mkdir, cat, grep, chmod, ./file, echo, clear", help: true };
       case "clear": out.innerHTML = ""; return { ok: true, out: "", silent: true };
-      case "rm": return { ok: false, out: "rm: Pip says no deleting today 🙂", why: "<code>rm</code> deletes files forever. Be very careful with it on real servers!" };
+      case "rm": return { ok: false, out: "rm: Pip says no deleting today", why: "<code>rm</code> deletes files forever. Be very careful with it on real servers!" };
       case "sudo": return { ok: false, out: "sudo: you don't need super powers for this", why: "<code>sudo</code> runs a command as the boss (root) user. We don't need it here." };
       default: return { ok: false, out: `${c}: command not found`, why: "The computer doesn't know that command. Check the spelling!" };
     }
@@ -305,7 +305,7 @@ function terminalGame(api, done) {
       m++;
       if (m >= missions.length) {
         refresh();
-        api.good("You did every mission! You can now talk to a Linux server. 🐧");
+        api.good("You did every mission! You can now talk to a Linux server.");
         chips.append(h("button", { class: "btn btn-go", type: "button", onclick: done }, "Continue →"));
       } else { api.good(explain[key] || ""); refresh(); }
     } else {
@@ -361,12 +361,12 @@ function gitGame(api, done) {
   const why = {
     init: "Git is now watching your folder. It's a repo!",
     stage: "index.html is in the box (we call it the staging area).",
-    commitMain: "Snap! 📸 Your first commit. Git will remember it forever.",
+    commitMain: "Snap! Your first commit. Git will remember it forever.",
     branch: "You're on a new branch. Main is safe!",
     commitIdea: "Saved on the idea branch. Main doesn't have it yet.",
     toMain: "You're back on main.",
     merge: "Merged! Main now has the jump button too.",
-    push: "Pushed! Your commits are now on GitHub. ☁️",
+    push: "Pushed! Your commits are now on GitHub.",
     pull: "Pulled! You now have Sam's fix.",
     log: "That's your full history. Git is a time machine!"
   };
@@ -402,11 +402,11 @@ function gitGame(api, done) {
   function render(flash) {
     s.innerHTML = "";
     const zones = h("div", { class: "zones" },
-      h("div", { class: "zone" + (flash === "folder" ? " flash" : "") }, h("h4", {}, "📁 Your folder"),
+      h("div", { class: "zone" + (flash === "folder" ? " flash" : "") }, h("h4", {}, "Your folder"),
         h("p", { html: st.inited ? `my-game/ <small>(Git is watching 👀)</small><br>index.html${st.changed ? '<span class="badge">changed</span>' : ""}` : "my-game/<br><small>Git is not watching yet</small>" })),
-      h("div", { class: "zone" + (flash === "box" ? " flash" : "") }, h("h4", {}, "📦 The box (staging)"),
+      h("div", { class: "zone" + (flash === "box" ? " flash" : "") }, h("h4", {}, "The box (staging)"),
         h("p", {}, st.staged.length ? st.staged.join(", ") : "empty")),
-      h("div", { class: "zone" + (flash === "cloud" ? " flash" : "") }, h("h4", {}, "☁️ GitHub"),
+      h("div", { class: "zone" + (flash === "cloud" ? " flash" : "") }, h("h4", {}, "GitHub"),
         h("p", {}, st.remote ? `${st.remote} commit${st.remote > 1 ? "s" : ""} shared` : "nothing shared yet")));
     const repo = h("div", { class: "repo" }, zones, h("div", { class: "graph-wrap", html: graph() }));
     if (st.log) repo.append(h("div", { class: "gitlog", html: st.commits.slice().reverse().map(c => `<b>${c.id}</b> ${esc(c.msg)}${c === st.commits[st.commits.length - 1] ? "  (HEAD → main)" : ""}`).join("\n") }));
@@ -456,7 +456,7 @@ function pipelineRuns(api, done) {
       q: "The security scan found a password in the code! What now?",
       options: ["Stop, remove it, and keep it in a secret store", "Ship it. Nobody reads code anyway", "Turn off the security scan"],
       why: "Passwords never go in code. Keep them in a secret store.", wrong: "Dangerous! Bots search code for passwords all day.", next: "Fixed! Push again →" },
-    { intro: "Third try. Fingers crossed! 🤞", trigger: "Ana pushed 'move password to secret store'", fail: -1 }
+    { intro: "Third try. Fingers crossed!", trigger: "Ana pushed 'move password to secret store'", fail: -1 }
   ];
   let r = 0;
   const s = api.stage; s.innerHTML = "";
@@ -465,7 +465,7 @@ function pipelineRuns(api, done) {
   const els = ST.map(([i, t]) => { const e = h("div", { class: "pstage" }, h("span", { class: "pi" }, i), t); pipe.append(e); return e; });
   const log = h("div", { class: "plog", role: "log" });
   const ask = h("div", { class: "pask" });
-  s.append(h("div", { class: "card" }, h("div", { class: "pipe-head" }, h("b", {}, "🤖 CI/CD pipeline"), runNo), pipe, log), ask);
+  s.append(h("div", { class: "card" }, h("div", { class: "pipe-head" }, h("b", {}, "CI/CD pipeline"), runNo), pipe, log), ask);
   const line = (t, c) => { log.append(h("div", { class: c || "" }, t)); log.scrollTop = log.scrollHeight; };
   function run() {
     const R = RUNS[r];
@@ -482,7 +482,7 @@ function pipelineRuns(api, done) {
         if (k === R.fail) {
           e.classList.add("fail"); Sfx.play("bad"); line(R.log, "e");
           line("■ Pipeline stopped.", "e");
-          api.say("Uh oh, a red step! 🔴", "sad");
+          api.say("Uh oh, a red step!", "sad");
           question(R);
         } else {
           e.classList.add("pass"); line(`✔ ${ST[k][1]} passed`);
@@ -511,7 +511,7 @@ function pipelineRuns(api, done) {
     card.append(box); ask.append(card);
   }
   function finished() {
-    Sfx.play("win"); line("🎉 Shipped to real users!", "ok");
+    Sfx.play("win"); line("Shipped to real users!", "ok");
     api.say("All green! The robot built, tested, scanned and shipped it by itself. No hands needed. That's CI/CD!", "happy");
     ask.append(h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: done }, "Continue →")));
   }
@@ -544,7 +544,7 @@ function podPatrol(api, done) {
     ui = {
       time: h("i"), users: h("b"), cap: h("b"), happy: h("b"), waste: h("b"),
       crowd: h("div", { class: "crowd" }), n1: h("div", { class: "podgrid" }), n2: h("div", { class: "podgrid" }),
-      rep: h("span", { class: "rep" }), autoBtn: h("button", { class: "btn btn-small", type: "button", hidden: true, onclick: toggleAuto }, "🤖 Turn on autoscaler")
+      rep: h("span", { class: "rep" }), autoBtn: h("button", { class: "btn btn-small", type: "button", hidden: true, onclick: toggleAuto }, "Turn on autoscaler")
     };
     ui.capStat = h("div", { class: "stat" }, ui.cap, h("small", {}, "Can serve"));
     s.append(
@@ -555,15 +555,15 @@ function podPatrol(api, done) {
       h("div", { class: "timebar", "aria-hidden": "true" }, ui.time),
       ui.crowd,
       h("div", { class: "knodes" },
-        h("div", { class: "knode" }, h("h4", {}, "🖥️ Node 1"), ui.n1),
-        h("div", { class: "knode" }, h("h4", {}, "🖥️ Node 2"), ui.n2)),
+        h("div", { class: "knode" }, h("h4", {}, "Node 1"), ui.n1),
+        h("div", { class: "knode" }, h("h4", {}, "Node 2"), ui.n2)),
       h("div", { class: "k-controls" },
         h("button", { class: "btn btn-coral", type: "button", "aria-label": "Fewer pods", onclick: () => setDesired(desired - 1) }, "− Pod"),
         ui.rep,
         h("button", { class: "btn btn-go", type: "button", "aria-label": "More pods", onclick: () => setDesired(desired + 1) }, "+ Pod"),
         ui.autoBtn));
     draw();
-    api.say("Go! Users are coming. Add pods when the crowd grows. 👀", "normal");
+    api.say("Go! Users are coming. Add pods when the crowd grows.", "normal");
     timer = api.interval(tick, 1000);
   }
   function setDesired(n) {
@@ -573,7 +573,7 @@ function podPatrol(api, done) {
   function toggleAuto() {
     auto = !auto;
     ui.autoBtn.classList.toggle("on", auto);
-    ui.autoBtn.textContent = auto ? "🤖 Autoscaler ON" : "🤖 Turn on autoscaler";
+    ui.autoBtn.textContent = auto ? "Autoscaler ON" : "Turn on autoscaler";
     api.say(auto ? "The autoscaler (HPA) now watches the users and picks the number of pods for you!" : "You're driving again.", "happy");
   }
   function reconcile() {
@@ -597,7 +597,7 @@ function podPatrol(api, done) {
     const cap = running * PER;
     happy += Math.min(1, cap / users);
     if (running - Math.ceil(users / PER) >= 2) waste++;
-    if (crashed) api.say("💥 A pod crashed! Look: Kubernetes starts a new one by itself. That's <b>self-healing</b>.", "think");
+    if (crashed) api.say("A pod crashed! Look: Kubernetes starts a new one by itself. That's <b>self-healing</b>.", "think");
     else if (cap < users && !auto) api.say(`Not enough pods! ${users} users, but you can only serve ${cap}. Add pods!`, "sad");
     else if (t === 26) { ui.autoBtn.hidden = false; api.say("New power unlocked: the <b>autoscaler</b>! It adds and removes pods for you. Try it!", "happy"); Sfx.play("pop"); }
     t++;
@@ -625,7 +625,7 @@ function podPatrol(api, done) {
     const stars = pct >= 88 && waste <= 12 ? 3 : pct >= 72 ? 2 : 1;
     api.capStars(stars);
     Sfx.play(stars === 3 ? "win" : "pop");
-    api.say(stars === 3 ? "Amazing! Happy users and almost no waste. You're a cluster captain! ⚓" :
+    api.say(stars === 3 ? "Amazing! Happy users and almost no waste. You're a cluster captain!" :
       stars === 2 ? "Good job! A few users waited. Watch the crowd and add pods sooner." :
       "Phew, that was hard! Tip: add pods before the crowd gets big, or use the autoscaler.", stars > 1 ? "happy" : "think");
     s.append(h("div", { class: "card quiz pop", style: "margin-top:16px" },
@@ -641,9 +641,9 @@ function iacGame(api, done) {
   const REGNAME = { "us-east": "USA 🇺🇸", "eu-west": "Europe 🇪🇺", "asia-south": "India 🇮🇳" };
   const PORTNAME = { 22: "SSH (admin login)", 80: "HTTP (plain web)", 443: "HTTPS (safe web)" };
   const ORDERS = [
-    { who: "🧁 Cupcake Shop", text: "Hi! We need 2 small servers in the USA. No database please. Open the normal web port (HTTP).", want: { count: 2, size: "small", region: "us-east", db: false, port: 80 } },
-    { who: "🎮 Game Studio", text: "We're growing! 4 large servers in Europe, with a database, and use the safe web port (HTTPS).", want: { count: 4, size: "large", region: "eu-west", db: true, port: 443 } },
-    { who: "🏥 Clinic App", text: "Our team in India needs 1 medium server and a database. Admins must log in from far away (SSH).", want: { count: 1, size: "medium", region: "asia-south", db: true, port: 22 } }
+    { who: "Cupcake Shop", text: "Hi! We need 2 small servers in the USA. No database please. Open the normal web port (HTTP).", want: { count: 2, size: "small", region: "us-east", db: false, port: 80 } },
+    { who: "Game Studio", text: "We're growing! 4 large servers in Europe, with a database, and use the safe web port (HTTPS).", want: { count: 4, size: "large", region: "eu-west", db: true, port: 443 } },
+    { who: "Clinic App", text: "Our team in India needs 1 medium server and a database. Admins must log in from far away (SSH).", want: { count: 1, size: "medium", region: "asia-south", db: true, port: 22 } }
   ];
   const cfg = { count: 1, size: "small", region: "us-east", db: false, port: 22 };
   let o = 0, busy = false;
@@ -667,11 +667,11 @@ function iacGame(api, done) {
     const servers = h("div", { class: "servers" });
     for (let i = 0; i < cfg.count; i++) servers.append(h("div", { class: "srv" }, h("span", { style: `font-size:${big}rem` }, "🖥️"), cfg.size));
     const preview = h("div", { class: "preview" },
-      h("h4", {}, "👀 Plan preview", h("span", { class: "region" }, "📍 " + REGNAME[cfg.region])),
+      h("h4", {}, "Plan preview", h("span", { class: "region" }, "📍 " + REGNAME[cfg.region])),
       servers,
       h("div", { class: "infra-row" },
-        h("span", { class: "infra" + (cfg.db ? "" : " off") }, "🗄️ Database"),
-        h("span", { class: "infra" }, `🚪 Port ${cfg.port} · ${PORTNAME[cfg.port]}`)));
+        h("span", { class: "infra" + (cfg.db ? "" : " off") }, "Database"),
+        h("span", { class: "infra" }, `Port ${cfg.port} · ${PORTNAME[cfg.port]}`)));
     s.append(h("div", { class: "card order-card pop", style: "margin-bottom:16px" },
       h("div", { class: "eyebrow" }, `Order ${o + 1} of ${ORDERS.length} · ${O.who}`),
       h("p", { class: "quote" }, `“${O.text}”`)));
@@ -758,12 +758,12 @@ function secretHunt(api, files, done, kind = "security problem") {
         let cls = null, msg = null;
         if (ln.bad && isF) { cls = "found"; msg = "✅ Found it! " + ln.why; }
         else if (ln.bad && !isF) { cls = "missed"; msg = "⚠️ Missed: " + ln.why; missed++; }
-        else if (!ln.bad && isF) { cls = "oops"; msg = "🙃 This line is fine. " + (ln.why || ""); oops++; }
+        else if (!ln.bad && isF) { cls = "oops"; msg = "This line is fine. " + (ln.why || ""); oops++; }
         if (cls) { rows[k].classList.remove("flag"); rows[k].classList.add(cls); rows[k].after(h("div", { class: "note " + cls }, msg)); }
       });
       const errs = missed + oops;
       if (errs) api.bad(`You missed ${missed} and flagged ${oops} safe line${oops === 1 ? "" : "s"}. Read the notes in the code.`, errs);
-      else api.good(kind === "security problem" ? "You found every problem! Hackers hate you now. 😎" : "You found every problem! Sharp eyes! 🦅");
+      else api.good(kind === "security problem" ? "You found every problem! Hackers hate you now." : "You found every problem! Sharp eyes!");
       if (!api.alive) return;
       actions.innerHTML = "";
       actions.append(h("p", {}, errs ? "Read the notes, then go on." : "Perfect scan!"),
@@ -821,7 +821,7 @@ function bossFight(api, qs, done, opts = {}) {
       i++;
       if (!api.alive) return;
       if (hp <= 0) api.timeout(victory, 1300);
-      else card.append(h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: show }, "Next attack ⚔️")));
+      else card.append(h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: show }, "Next attack")));
     };
     shuffle(q.options.map((t, k) => ({ t, k }))).forEach(o => {
       const b = h("button", { class: "opt", type: "button", onclick: () => { if (!locked) { b.classList.add(o.k === 0 ? "right" : "wrong"); answer(o.k === 0); } } }, o.t);
@@ -833,9 +833,9 @@ function bossFight(api, qs, done, opts = {}) {
   }
   function victory() {
     mon.classList.add("dead"); Sfx.play("win");
-    api.say(opts.win || "You beat the Chaos Monster! Production is back up. Go back to sleep, hero. 😴", "happy");
+    api.say(opts.win || "You beat the Chaos Monster! Production is back up. Go back to sleep, hero.", "happy");
     area.innerHTML = "";
-    area.append(h("div", { class: "quiz-next", style: "justify-content:center" }, h("button", { class: "btn btn-go", type: "button", onclick: done }, "Claim victory 🏆")));
+    area.append(h("div", { class: "quiz-next", style: "justify-content:center" }, h("button", { class: "btn btn-go", type: "button", onclick: done }, "Claim victory")));
   }
   show();
 }

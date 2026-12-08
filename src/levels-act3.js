@@ -87,7 +87,7 @@ LEVELS.push(
         { options: ["sg-lb", "0.0.0.0/0", "sg-db", "everyone"], why: "Only the load balancer can reach the app.", hint: "Only the front door may talk to the app." },
         { options: ["5432", "80", "443", "22"], why: "PostgreSQL's port, open only to the app.", hint: "Postgres port." },
         { options: ["203.0.113.7/32 (your office IP)", "0.0.0.0/0", "sg-lb", "the database"], why: "Never open SSH to the whole world. Your IP only, or use a session manager.", hint: "Only YOU should SSH." }
-      ], doneSay: "Locked down tight. Hackers see one door, and it's HTTPS. 🔒"
+      ], doneSay: "Locked down tight. Hackers see one door, and it's HTTPS."
     }, next),
     next => quizRound(api, [
       { q: "The app needs to read files from an S3 bucket. Best way?", options: ["Give the server an IAM role that can only read that bucket", "Paste an admin access key into the code", "Make the bucket public", "Email the files"], why: "Roles with least privilege. No long-lived keys." },
@@ -164,7 +164,7 @@ LEVELS.push(
         { options: ["present", "installing", "maybe", "download"], why: "Describe the STATE you want. Ansible figures out the steps.", hint: "The desired state: it should be…" },
         { options: ["service", "apt", "copy", "shell"], why: "The service module controls systemd services.", hint: "Which module starts services?" },
         { options: ["true", "false", "sometimes", "nginx"], why: "enabled: true = start on boot.", hint: "Should it start on boot?" }
-      ], doneSay: "One playbook, any number of servers. The butler does the work! 🤵"
+      ], doneSay: "One playbook, any number of servers. The butler does the work!"
     }, next),
     next => binGame(api, {
       prompt: "Which tool fits each job best?",
@@ -175,7 +175,7 @@ LEVELS.push(
         { icon: "🏙️", label: "Make a VPC with public and private subnets", bin: "tf", why: "Networks are cloud resources.", hint: "Cloud networking." },
         { icon: "👤", label: "Add a deploy user and SSH keys on every server", bin: "an", why: "Users live inside the server.", hint: "Inside each server." },
         { icon: "🪣", label: "Create an S3 bucket for backups", bin: "tf", why: "Buckets are cloud resources.", hint: "A cloud thing." }
-      ], doneSay: "Terraform builds the house. Ansible furnishes it. 🏠"
+      ], doneSay: "Terraform builds the house. Ansible furnishes it."
     }, next),
     next => quizRound(api, [
       { q: "You run the same playbook twice. What happens the second time?", options: ["Nothing changes, because everything is already in the right state", "Everything is installed twice", "The servers are deleted", "It fails"], why: "Idempotent!" }
@@ -214,7 +214,7 @@ LEVELS.push(
         { task: "Read the logs of the crashing pod <b>catshop-7d9f8b6c4d-zz9wm</b>.", hint: "kubectl logs catshop-7d9f8b6c4d-zz9wm", accept: [/^kubectl logs (-p |--previous )?catshop-7d9f8b6c4d-zz9wm( --previous| -p)?$/], out: "Error: DATABASE_URL is not set\n    at connect (/app/db.js:4)", why: "Found it! A missing env var. (<code>kubectl describe pod</code> shows events too.)", tip: "<code>kubectl logs POD-NAME</code>" },
         { task: "After fixing the config, scale the deployment <b>catshop</b> to 5 replicas for the sale.", hint: "kubectl scale deployment catshop --replicas=5", accept: [/^kubectl scale (deployment|deploy) catshop --replicas[= ]5$/, /^kubectl scale (deployment|deploy)\/catshop --replicas[= ]5$/], out: "deployment.apps/catshop scaled", why: "Five pods ready for the crowd.", tip: "<code>kubectl scale deployment NAME --replicas=N</code>" },
         { task: "The new version is bad! Roll the deployment back.", hint: "kubectl rollout undo deployment catshop", accept: [/^kubectl rollout undo (deployment|deploy)[ \/]catshop$/], out: "deployment.apps/catshop rolled back", why: "Back to the last good version in seconds.", tip: "<code>kubectl rollout undo deployment NAME</code>" }
-      ], doneSay: "You can drive a Kubernetes cluster! ⚓"
+      ], doneSay: "You can drive a Kubernetes cluster!"
     }, next),
     next => quizRound(api, [
       { q: "A pod crashes at 3 AM. What does Kubernetes do?", options: ["Starts a new pod by itself", "Waits for you to wake up", "Deletes the cluster", "Sends you a letter"], why: "Self-healing toward the desired state." },

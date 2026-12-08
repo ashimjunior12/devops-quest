@@ -259,7 +259,7 @@ const App = {
     let mood = "normal", eyebrow, title, line;
     if (goalMet) { mood = "happy"; eyebrow = "Today: done ✓"; title = "You learned something new today!"; line = `Daily goal smashed. Your streak is ${streak} day${streak === 1 ? "" : "s"}. See you tomorrow, or keep going for bonus XP.`; }
     else if (lit) { mood = "happy"; eyebrow = "Today: in progress"; title = "Nice, you're learning today!"; line = `${goal - log.xp} more XP to hit your daily goal.`; }
-    else if (isNew) { eyebrow = "Hi, I'm Pip 👋"; title = "Learn DevOps by playing"; line = "Short lessons, quick games and real labs. Your first level takes about 5 minutes."; }
+    else if (isNew) { eyebrow = "Hi, I'm Pip"; title = "Learn DevOps by playing"; line = "Short lessons, quick games and real labs. Your first level takes about 5 minutes."; }
     else if (streak) { mood = "sad"; eyebrow = "Streak at risk!"; title = "You haven't learned anything today"; line = `One quick level keeps your 🔥 ${streak}-day streak alive.`; }
     else { mood = "think"; eyebrow = name ? `Welcome back, ${name}` : "Welcome back"; title = "Ready to learn something new?"; line = "Finish one level today to start a new streak."; }
 
@@ -278,7 +278,7 @@ const App = {
         h("p", {}, line),
         learned.length || log.practice ? h("div", { class: "learned" }, h("small", {}, "Learned today:"),
           learned.map(lv => h("span", { class: "learned-chip" }, `${lv.icon} ${lv.title}`)),
-          log.practice ? h("span", { class: "learned-chip" }, `💪 Practice ×${log.practice}`) : null) : null,
+          log.practice ? h("span", { class: "learned-chip" }, `Practice ×${log.practice}`) : null) : null,
         h("div", { class: "today-actions" }, cta)));
     setTimeout(() => setPipMood(pip, mood), 50);
 
@@ -307,7 +307,7 @@ const App = {
       h("div", { class: "streak-links" },
         h("button", { class: "link-btn", type: "button", onclick: () => this.openGoal() },
           `🎯 ${(DAY_GOALS.find(g => g.xp === goal) || {}).name || "Custom"} · ${goal} XP`),
-        h("button", { class: "link-btn", type: "button", onclick: () => openStats() }, "📊 Stats")));
+        h("button", { class: "link-btn", type: "button", onclick: () => openStats() }, "Stats")));
 
     root.append(h("div", { class: "home-top" }, today, streakCard));
 
@@ -358,7 +358,7 @@ const App = {
             h("div", { class: "progress" }, h("i", { style: `width:${done / total * 100}%` })),
             h("small", {}, `${done}/${total}`)),
           complete && !claimed
-            ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "🎁 Open reward")
+            ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "Open reward")
             : h("button", { class: "btn " + (rec ? "btn-go" : ""), type: "button", onclick: go }, done === 0 ? "Start" : cur >= 0 ? "Continue" : "Open map"))));
     });
     root.append(grid);
@@ -477,9 +477,9 @@ const App = {
           return h("span", { class: "mini-badge" + (got ? " got" : ""), title: got ? `${n}-day streak reached` : `Reach a ${n}-day streak` }, h("b", {}, got ? "🔥" : "🔒"), h("small", {}, `${n} days`)); }),
         Object.keys(Store.data.monthly || {}).sort().map(ym => h("span", { class: "mini-badge got", title: `${monthName(ym)} challenge complete` }, h("b", {}, "🏅"), h("small", {}, `${monthName(ym).slice(0, 3)} ${ym.slice(2, 4)}`)))),
       h("div", { class: "profile-tools" },
-        h("button", { class: "btn btn-small", type: "button", onclick: () => openStats() }, "📊 Stats"),
-        h("button", { class: "btn btn-small", type: "button", onclick: () => openAppSettings() }, "📲 App & reminders"),
-        h("button", { class: "btn btn-small", type: "button", onclick: () => openBackup() }, "💾 Backup")),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openStats() }, "Stats"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openAppSettings() }, "App & reminders"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openBackup() }, "Backup")),
       h("details", { class: "profile-more" }, h("summary", {}, `Achievements (${Object.keys(Store.data.ach).length}/${ACHIEVEMENTS.length})`), achList),
       h("details", { class: "profile-more" }, h("summary", {}, "All ranks"),
         h("ol", { class: "ranks" }, RANKS.map((r, i) => h("li", { class: i < rk.i ? "past" : i === rk.i ? "me" : "" },

@@ -12,7 +12,7 @@
 <meta name="description" content="Learn DevOps by playing: Beginner, Intermediate and Pro tracks with cartoon levels, boss fights, rewards, and a real CI/CD-to-cloud Playground.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Inter:wght@400;500;600;700&family=Nunito:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* Layout: a cartoon world — sky, drifting clouds, hills — with a winding road of level "islands".
    Levels open as a stage with Pip the robot guide on top. One bright look on purpose (no dark theme). */
@@ -2277,6 +2277,104 @@ body.ac-noscroll .build-stamp{display:none}
 .ex-empty{padding:14px;text-align:center;border:1px dashed var(--a-line);border-radius:10px}
 .ac-play.detached .ex-list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}
 @media (max-width:760px){.ex-head{grid-template-columns:minmax(0,1fr)}.ex-item-f,.ex-rungs{margin-left:0}}
+/* ---------- popped out: the terminal fills its own window ---------- */
+.ac-popbody{margin:0;height:100vh;overflow:hidden;background:#16181d}
+.ac-term.popout{position:static;height:100vh;border-radius:0;box-shadow:none}
+.ac-term.popout .ac-term-bar{cursor:default}
+.ac-term.popout .ac-out{height:auto!important;flex:1;min-height:0}
+.ac-term.popout .ac-grip,.ac-term.popout .ac-fresize,.ac-term.popout .ac-restore,.ac-term.popout .w-min,.ac-term.popout .w-max{display:none!important}
+.ac-term.popout .ac-now-mini:not(:empty){display:flex}
+.ac-term.popout .ac-wbtns .w-detach{background-color:#5b5b5b}
+/* =====================================================================
+   Academy: professional theme
+   One sans (Inter) + one mono (JetBrains Mono), cool slate neutrals, a single indigo accent,
+   thin borders instead of shadows, 6–8px radii, a 4px spacing rhythm and short, calm motion.
+   ===================================================================== */
+body[data-theme="academy"]{
+  --font-display:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --a-sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --a-ink:#0f172a;--a-soft:#475569;--a-faint:#64748b;--a-line:#e2e8f0;--a-line-2:#cbd5e1;--a-subtle:#f8fafc;
+  --a-accent:#4338ca;--a-accent-2:#eef2ff;--a-ok:#15803d;
+  --bg-1:#f8fafc;--bg-2:#f8fafc;--bg-3:#f8fafc;
+  font-family:var(--a-sans);font-size:14px;color:var(--a-ink);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"
+}
+/* one accent everywhere: per-stage colour tints become the same calm indigo */
+body[data-theme="academy"] [style*="--hue"],body[data-theme="academy"] .ac-panel{--hue:232!important}
+body[data-theme="academy"] #screen-academy h1,body[data-theme="academy"] #screen-academy h2,body[data-theme="academy"] #screen-academy h3{font-family:var(--a-sans);font-weight:650;letter-spacing:-.011em}
+
+/* top bar: a plain wordmark, quiet navigation */
+body[data-theme="academy"] .topbar{padding-bottom:12px;border-bottom:1px solid var(--a-line)}
+body[data-theme="academy"] .logo{font:700 1.3rem/1 var(--a-sans);color:var(--a-ink);-webkit-text-stroke:0;text-shadow:none;transform:none;letter-spacing:-.02em}
+body[data-theme="academy"] .logo span{color:var(--a-accent);margin-left:.12em}
+body[data-theme="academy"] .tabs{background:transparent;border:0;box-shadow:none;gap:2px;padding:0}
+body[data-theme="academy"] .tab{font:500 .9rem var(--a-sans);color:var(--a-soft);padding:6px 12px;border-radius:6px}
+body[data-theme="academy"] .tab:hover{background:#f1f5f9;color:var(--a-ink)}
+body[data-theme="academy"] .tab.on{background:#f1f5f9;color:var(--a-ink);font-weight:600;box-shadow:none}
+body[data-theme="academy"] .pill{font:600 .82rem var(--a-sans);background:#fff;border:1px solid var(--a-line);border-radius:6px;padding:5px 10px;box-shadow:none;color:var(--a-ink)}
+body[data-theme="academy"] .rank-pill .pill-xp{color:var(--a-faint);font-weight:500}
+
+/* surfaces: borders, not shadows */
+body[data-theme="academy"] .ac-card{border-radius:8px;box-shadow:none;border-color:var(--a-line)}
+body[data-theme="academy"] .ac-kicker,body[data-theme="academy"] .ac-stage-k,body[data-theme="academy"] .ac-brief-k,body[data-theme="academy"] .ac-help-k,body[data-theme="academy"] .ac-note-k,body[data-theme="academy"] .ex-rung-k,body[data-theme="academy"] .ac-toc-k{font-family:var(--a-sans);font-size:.7rem;font-weight:600;letter-spacing:.06em;color:var(--a-faint)}
+body[data-theme="academy"] .ac-brief{background:var(--a-subtle);border-color:var(--a-line);border-radius:8px}
+body[data-theme="academy"] .ac-hero h1{font-size:1.65rem;letter-spacing:-.02em}
+body[data-theme="academy"] .ac-ph h1{font-size:1.15rem}
+
+/* controls */
+body[data-theme="academy"] .ac-btn{font:600 .86rem/1.2 var(--a-sans);border-radius:6px;padding:.55em .95em;border-color:var(--a-line-2);transition:background .15s,border-color .15s,color .15s}
+body[data-theme="academy"] .ac-btn:hover{background:#f8fafc;border-color:#94a3b8}
+body[data-theme="academy"] .ac-btn.primary{background:var(--a-accent);border-color:var(--a-accent);color:#fff}
+body[data-theme="academy"] .ac-btn.primary:hover{background:#3730a3;border-color:#3730a3}
+body[data-theme="academy"] .ac-btn:focus-visible,body[data-theme="academy"] .ac-home-tab:focus-visible,body[data-theme="academy"] .ac-tab2:focus-visible{outline:2px solid var(--a-accent);outline-offset:2px}
+body[data-theme="academy"] .ac-home-tabs{gap:0;border-bottom:1px solid var(--a-line)}
+body[data-theme="academy"] .ac-home-tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;margin-bottom:-1px;padding:10px 14px;font:500 .9rem var(--a-sans);color:var(--a-soft)}
+body[data-theme="academy"] .ac-home-tab:hover{color:var(--a-ink)}
+body[data-theme="academy"] .ac-home-tab.on{background:none;color:var(--a-ink);font-weight:600;border-bottom-color:var(--a-accent)}
+body[data-theme="academy"] .ac-tab2{font:500 .88rem var(--a-sans)}
+body[data-theme="academy"] .ac-tab2.on{font-weight:600}
+body[data-theme="academy"] .sn-cardbtn,body[data-theme="academy"] .ex-cardbtn{font:500 .78rem var(--a-sans);color:var(--a-soft);background:#fff;border:1px solid var(--a-line);border-radius:6px;padding:4px 10px}
+body[data-theme="academy"] .sn-cardbtn:hover{border-color:var(--a-line-2);color:var(--a-ink)}
+body[data-theme="academy"] .ac-chip,body[data-theme="academy"] .ex-chip{border-radius:4px;font-family:var(--a-sans)}
+body[data-theme="academy"] .ex-chip{font-weight:500;font-size:.7rem;letter-spacing:0;background:var(--a-subtle);border-color:var(--a-line);color:var(--a-soft)}
+
+/* number tiles instead of emoji: stage "3", mission "3.2" */
+body[data-theme="academy"] .ac-stage-n{width:34px;height:34px;border-radius:6px;background:var(--a-ink);border:0;color:#fff;font:600 .9rem var(--font-mono)}
+body[data-theme="academy"] .ac-ph-icon{width:40px;height:40px;border-radius:8px;background:var(--a-ink);border:0;box-shadow:none;color:#fff;font:600 .85rem var(--font-mono)}
+body[data-theme="academy"] .ac-ph-icon.rv-icon{background:#7c2d12}
+body[data-theme="academy"] .ac-micon{width:34px;height:24px;border-radius:5px;background:#fff;border:1px solid var(--a-line);color:var(--a-faint);font:500 .72rem var(--font-mono)}
+body[data-theme="academy"] .ac-micon.started{border-color:#a5b4fc;color:var(--a-accent);background:var(--a-accent-2)}
+body[data-theme="academy"] .ac-micon.done{border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat}
+body[data-theme="academy"] .ac-micon::after{display:none}
+
+/* progress and status */
+body[data-theme="academy"] .ac-bar,body[data-theme="academy"] .ac-stage-bar{border-radius:99px;background:#e2e8f0}
+body[data-theme="academy"] .ac-bar i,body[data-theme="academy"] .ac-stage-bar i{background:var(--a-accent)}
+body[data-theme="academy"] .ac-stage-c,body[data-theme="academy"] .ac-xp{font:600 .74rem var(--a-sans);border-radius:4px;font-variant-numeric:tabular-nums}
+
+/* hints: one quiet style, told apart by their labels */
+body[data-theme="academy"] .ex-rung.r1,body[data-theme="academy"] .ex-rung.r2,body[data-theme="academy"] .ex-rung.r3{background:var(--a-subtle);border:1px solid var(--a-line);border-left:3px solid var(--a-line-2)}
+body[data-theme="academy"] .ex-rung.r2{border-left-color:#94a3b8}
+body[data-theme="academy"] .ex-rung.r3{border-left-color:var(--a-accent)}
+body[data-theme="academy"] .ex-hintbtn{font:500 .78rem var(--a-sans);background:#fff;color:var(--a-soft);border:1px solid var(--a-line);border-radius:6px}
+body[data-theme="academy"] .ex-hintbtn:hover{background:var(--a-subtle);color:var(--a-ink);border-color:var(--a-line-2)}
+body[data-theme="academy"] .ex-lv i.on{background:var(--a-accent)}
+body[data-theme="academy"] .ex-item{border-radius:8px}
+body[data-theme="academy"] .ex-item.focus{box-shadow:0 0 0 3px var(--a-accent-2)}
+
+/* the terminal: a real monospace font */
+body[data-theme="academy"] .ac-out,.ac-popbody .ac-out{font-family:"JetBrains Mono","Ubuntu Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;font-size:13.5px}
+body[data-theme="academy"] .ac-term{border-radius:8px}
+body[data-theme="academy"] .ac-term-bar{font-family:var(--a-sans);font-weight:600;font-size:12.5px;height:36px;background:#1e2127}
+
+/* calm motion */
+@media (prefers-reduced-motion:no-preference){body[data-theme="academy"] .ac-card,body[data-theme="academy"] .ac-btn{transition-duration:.15s}}
+body[data-theme="academy"] .ac-stage{border-top:1px solid var(--a-line)}
+body[data-theme="academy"] .ac-stage-k{color:var(--a-faint)}
+body[data-theme="academy"] .ac-upnext{display:inline-block;white-space:nowrap;font-size:.64rem;font-weight:600;letter-spacing:.04em;border-radius:4px;padding:2px 6px}
+body[data-theme="academy"] .ac-mrow-t{font-weight:500;color:var(--a-ink)}
+body[data-theme="academy"] .ac-mrow:hover .ac-mrow-t{color:var(--a-accent)}
+body[data-theme="academy"] .ac-mrow-meta{font-variant-numeric:tabular-nums;color:var(--a-faint)}
+body[data-theme="academy"] .ac-h2{font-weight:600}
 
 </style>
 </head>
@@ -2352,7 +2450,7 @@ body.ac-noscroll .build-stamp{display:none}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-08 10:11</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-08 10:41</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -10638,7 +10736,7 @@ M({
 });
 
 /* ---------- Stage 11: game days ---------- */
-const page = (w, name, summary) => { (w.pager = w.pager || []).push({ t: w.tick, status: "firing", name, severity: "page", summary, id: (w.pager || []).length + 1 }); return `📟 PAGE: ${name}: ${summary}`; };
+const page = (w, name, summary) => { (w.pager = w.pager || []).push({ t: w.tick, status: "firing", name, severity: "page", summary, id: (w.pager || []).length + 1 }); return `PAGE: ${name}: ${summary}`; };
 const gdVm = (w, name, ip) => { const h = E.vm(w, name, { ip, priv: "10.0.9." + ip.split(".").pop(), vnet: "nimbus-gd", label: name + " (game day)" }); E.deployUser(w, h); E.etcHosts(w, w.hosts.laptop, name, ip); return h; };
 M({
   id: "s11-disk", stage: 11, icon: "💽", title: "Game day: the disk is full", xp: 160,
@@ -14863,13 +14961,13 @@ function terminalGame(api, done) {
         const n = file(target);
         if (!n) return { ok: false, out: `${c}: No such file`, why: "That script is not here." };
         if (c === "./run.sh" && !n.exec) return { ok: false, out: "bash: ./run.sh: Permission denied", why: "Permission denied! The file is not allowed to run yet. Use <code>chmod +x</code> first." };
-        return { ok: true, out: "App is running! 🎉", cls: "ok" };
+        return { ok: true, out: "App is running!", cls: "ok" };
       }
       case "echo": return { ok: true, out: args.join(" ").replace(/"/g, "") };
       case "whoami": return { ok: true, out: "pip" };
       case "help": return { ok: true, out: "Commands you can use: pwd, ls, cd, mkdir, cat, grep, chmod, ./file, echo, clear", help: true };
       case "clear": out.innerHTML = ""; return { ok: true, out: "", silent: true };
-      case "rm": return { ok: false, out: "rm: Pip says no deleting today 🙂", why: "<code>rm</code> deletes files forever. Be very careful with it on real servers!" };
+      case "rm": return { ok: false, out: "rm: Pip says no deleting today", why: "<code>rm</code> deletes files forever. Be very careful with it on real servers!" };
       case "sudo": return { ok: false, out: "sudo: you don't need super powers for this", why: "<code>sudo</code> runs a command as the boss (root) user. We don't need it here." };
       default: return { ok: false, out: `${c}: command not found`, why: "The computer doesn't know that command. Check the spelling!" };
     }
@@ -14889,7 +14987,7 @@ function terminalGame(api, done) {
       m++;
       if (m >= missions.length) {
         refresh();
-        api.good("You did every mission! You can now talk to a Linux server. 🐧");
+        api.good("You did every mission! You can now talk to a Linux server.");
         chips.append(h("button", { class: "btn btn-go", type: "button", onclick: done }, "Continue →"));
       } else { api.good(explain[key] || ""); refresh(); }
     } else {
@@ -14945,12 +15043,12 @@ function gitGame(api, done) {
   const why = {
     init: "Git is now watching your folder. It's a repo!",
     stage: "index.html is in the box (we call it the staging area).",
-    commitMain: "Snap! 📸 Your first commit. Git will remember it forever.",
+    commitMain: "Snap! Your first commit. Git will remember it forever.",
     branch: "You're on a new branch. Main is safe!",
     commitIdea: "Saved on the idea branch. Main doesn't have it yet.",
     toMain: "You're back on main.",
     merge: "Merged! Main now has the jump button too.",
-    push: "Pushed! Your commits are now on GitHub. ☁️",
+    push: "Pushed! Your commits are now on GitHub.",
     pull: "Pulled! You now have Sam's fix.",
     log: "That's your full history. Git is a time machine!"
   };
@@ -14986,11 +15084,11 @@ function gitGame(api, done) {
   function render(flash) {
     s.innerHTML = "";
     const zones = h("div", { class: "zones" },
-      h("div", { class: "zone" + (flash === "folder" ? " flash" : "") }, h("h4", {}, "📁 Your folder"),
+      h("div", { class: "zone" + (flash === "folder" ? " flash" : "") }, h("h4", {}, "Your folder"),
         h("p", { html: st.inited ? `my-game/ <small>(Git is watching 👀)</small><br>index.html${st.changed ? '<span class="badge">changed</span>' : ""}` : "my-game/<br><small>Git is not watching yet</small>" })),
-      h("div", { class: "zone" + (flash === "box" ? " flash" : "") }, h("h4", {}, "📦 The box (staging)"),
+      h("div", { class: "zone" + (flash === "box" ? " flash" : "") }, h("h4", {}, "The box (staging)"),
         h("p", {}, st.staged.length ? st.staged.join(", ") : "empty")),
-      h("div", { class: "zone" + (flash === "cloud" ? " flash" : "") }, h("h4", {}, "☁️ GitHub"),
+      h("div", { class: "zone" + (flash === "cloud" ? " flash" : "") }, h("h4", {}, "GitHub"),
         h("p", {}, st.remote ? `${st.remote} commit${st.remote > 1 ? "s" : ""} shared` : "nothing shared yet")));
     const repo = h("div", { class: "repo" }, zones, h("div", { class: "graph-wrap", html: graph() }));
     if (st.log) repo.append(h("div", { class: "gitlog", html: st.commits.slice().reverse().map(c => `<b>${c.id}</b> ${esc(c.msg)}${c === st.commits[st.commits.length - 1] ? "  (HEAD → main)" : ""}`).join("\n") }));
@@ -15040,7 +15138,7 @@ function pipelineRuns(api, done) {
       q: "The security scan found a password in the code! What now?",
       options: ["Stop, remove it, and keep it in a secret store", "Ship it. Nobody reads code anyway", "Turn off the security scan"],
       why: "Passwords never go in code. Keep them in a secret store.", wrong: "Dangerous! Bots search code for passwords all day.", next: "Fixed! Push again →" },
-    { intro: "Third try. Fingers crossed! 🤞", trigger: "Ana pushed 'move password to secret store'", fail: -1 }
+    { intro: "Third try. Fingers crossed!", trigger: "Ana pushed 'move password to secret store'", fail: -1 }
   ];
   let r = 0;
   const s = api.stage; s.innerHTML = "";
@@ -15049,7 +15147,7 @@ function pipelineRuns(api, done) {
   const els = ST.map(([i, t]) => { const e = h("div", { class: "pstage" }, h("span", { class: "pi" }, i), t); pipe.append(e); return e; });
   const log = h("div", { class: "plog", role: "log" });
   const ask = h("div", { class: "pask" });
-  s.append(h("div", { class: "card" }, h("div", { class: "pipe-head" }, h("b", {}, "🤖 CI/CD pipeline"), runNo), pipe, log), ask);
+  s.append(h("div", { class: "card" }, h("div", { class: "pipe-head" }, h("b", {}, "CI/CD pipeline"), runNo), pipe, log), ask);
   const line = (t, c) => { log.append(h("div", { class: c || "" }, t)); log.scrollTop = log.scrollHeight; };
   function run() {
     const R = RUNS[r];
@@ -15066,7 +15164,7 @@ function pipelineRuns(api, done) {
         if (k === R.fail) {
           e.classList.add("fail"); Sfx.play("bad"); line(R.log, "e");
           line("■ Pipeline stopped.", "e");
-          api.say("Uh oh, a red step! 🔴", "sad");
+          api.say("Uh oh, a red step!", "sad");
           question(R);
         } else {
           e.classList.add("pass"); line(`✔ ${ST[k][1]} passed`);
@@ -15095,7 +15193,7 @@ function pipelineRuns(api, done) {
     card.append(box); ask.append(card);
   }
   function finished() {
-    Sfx.play("win"); line("🎉 Shipped to real users!", "ok");
+    Sfx.play("win"); line("Shipped to real users!", "ok");
     api.say("All green! The robot built, tested, scanned and shipped it by itself. No hands needed. That's CI/CD!", "happy");
     ask.append(h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: done }, "Continue →")));
   }
@@ -15128,7 +15226,7 @@ function podPatrol(api, done) {
     ui = {
       time: h("i"), users: h("b"), cap: h("b"), happy: h("b"), waste: h("b"),
       crowd: h("div", { class: "crowd" }), n1: h("div", { class: "podgrid" }), n2: h("div", { class: "podgrid" }),
-      rep: h("span", { class: "rep" }), autoBtn: h("button", { class: "btn btn-small", type: "button", hidden: true, onclick: toggleAuto }, "🤖 Turn on autoscaler")
+      rep: h("span", { class: "rep" }), autoBtn: h("button", { class: "btn btn-small", type: "button", hidden: true, onclick: toggleAuto }, "Turn on autoscaler")
     };
     ui.capStat = h("div", { class: "stat" }, ui.cap, h("small", {}, "Can serve"));
     s.append(
@@ -15139,15 +15237,15 @@ function podPatrol(api, done) {
       h("div", { class: "timebar", "aria-hidden": "true" }, ui.time),
       ui.crowd,
       h("div", { class: "knodes" },
-        h("div", { class: "knode" }, h("h4", {}, "🖥️ Node 1"), ui.n1),
-        h("div", { class: "knode" }, h("h4", {}, "🖥️ Node 2"), ui.n2)),
+        h("div", { class: "knode" }, h("h4", {}, "Node 1"), ui.n1),
+        h("div", { class: "knode" }, h("h4", {}, "Node 2"), ui.n2)),
       h("div", { class: "k-controls" },
         h("button", { class: "btn btn-coral", type: "button", "aria-label": "Fewer pods", onclick: () => setDesired(desired - 1) }, "− Pod"),
         ui.rep,
         h("button", { class: "btn btn-go", type: "button", "aria-label": "More pods", onclick: () => setDesired(desired + 1) }, "+ Pod"),
         ui.autoBtn));
     draw();
-    api.say("Go! Users are coming. Add pods when the crowd grows. 👀", "normal");
+    api.say("Go! Users are coming. Add pods when the crowd grows.", "normal");
     timer = api.interval(tick, 1000);
   }
   function setDesired(n) {
@@ -15157,7 +15255,7 @@ function podPatrol(api, done) {
   function toggleAuto() {
     auto = !auto;
     ui.autoBtn.classList.toggle("on", auto);
-    ui.autoBtn.textContent = auto ? "🤖 Autoscaler ON" : "🤖 Turn on autoscaler";
+    ui.autoBtn.textContent = auto ? "Autoscaler ON" : "Turn on autoscaler";
     api.say(auto ? "The autoscaler (HPA) now watches the users and picks the number of pods for you!" : "You're driving again.", "happy");
   }
   function reconcile() {
@@ -15181,7 +15279,7 @@ function podPatrol(api, done) {
     const cap = running * PER;
     happy += Math.min(1, cap / users);
     if (running - Math.ceil(users / PER) >= 2) waste++;
-    if (crashed) api.say("💥 A pod crashed! Look: Kubernetes starts a new one by itself. That's <b>self-healing</b>.", "think");
+    if (crashed) api.say("A pod crashed! Look: Kubernetes starts a new one by itself. That's <b>self-healing</b>.", "think");
     else if (cap < users && !auto) api.say(`Not enough pods! ${users} users, but you can only serve ${cap}. Add pods!`, "sad");
     else if (t === 26) { ui.autoBtn.hidden = false; api.say("New power unlocked: the <b>autoscaler</b>! It adds and removes pods for you. Try it!", "happy"); Sfx.play("pop"); }
     t++;
@@ -15209,7 +15307,7 @@ function podPatrol(api, done) {
     const stars = pct >= 88 && waste <= 12 ? 3 : pct >= 72 ? 2 : 1;
     api.capStars(stars);
     Sfx.play(stars === 3 ? "win" : "pop");
-    api.say(stars === 3 ? "Amazing! Happy users and almost no waste. You're a cluster captain! ⚓" :
+    api.say(stars === 3 ? "Amazing! Happy users and almost no waste. You're a cluster captain!" :
       stars === 2 ? "Good job! A few users waited. Watch the crowd and add pods sooner." :
       "Phew, that was hard! Tip: add pods before the crowd gets big, or use the autoscaler.", stars > 1 ? "happy" : "think");
     s.append(h("div", { class: "card quiz pop", style: "margin-top:16px" },
@@ -15225,9 +15323,9 @@ function iacGame(api, done) {
   const REGNAME = { "us-east": "USA 🇺🇸", "eu-west": "Europe 🇪🇺", "asia-south": "India 🇮🇳" };
   const PORTNAME = { 22: "SSH (admin login)", 80: "HTTP (plain web)", 443: "HTTPS (safe web)" };
   const ORDERS = [
-    { who: "🧁 Cupcake Shop", text: "Hi! We need 2 small servers in the USA. No database please. Open the normal web port (HTTP).", want: { count: 2, size: "small", region: "us-east", db: false, port: 80 } },
-    { who: "🎮 Game Studio", text: "We're growing! 4 large servers in Europe, with a database, and use the safe web port (HTTPS).", want: { count: 4, size: "large", region: "eu-west", db: true, port: 443 } },
-    { who: "🏥 Clinic App", text: "Our team in India needs 1 medium server and a database. Admins must log in from far away (SSH).", want: { count: 1, size: "medium", region: "asia-south", db: true, port: 22 } }
+    { who: "Cupcake Shop", text: "Hi! We need 2 small servers in the USA. No database please. Open the normal web port (HTTP).", want: { count: 2, size: "small", region: "us-east", db: false, port: 80 } },
+    { who: "Game Studio", text: "We're growing! 4 large servers in Europe, with a database, and use the safe web port (HTTPS).", want: { count: 4, size: "large", region: "eu-west", db: true, port: 443 } },
+    { who: "Clinic App", text: "Our team in India needs 1 medium server and a database. Admins must log in from far away (SSH).", want: { count: 1, size: "medium", region: "asia-south", db: true, port: 22 } }
   ];
   const cfg = { count: 1, size: "small", region: "us-east", db: false, port: 22 };
   let o = 0, busy = false;
@@ -15251,11 +15349,11 @@ function iacGame(api, done) {
     const servers = h("div", { class: "servers" });
     for (let i = 0; i < cfg.count; i++) servers.append(h("div", { class: "srv" }, h("span", { style: `font-size:${big}rem` }, "🖥️"), cfg.size));
     const preview = h("div", { class: "preview" },
-      h("h4", {}, "👀 Plan preview", h("span", { class: "region" }, "📍 " + REGNAME[cfg.region])),
+      h("h4", {}, "Plan preview", h("span", { class: "region" }, "📍 " + REGNAME[cfg.region])),
       servers,
       h("div", { class: "infra-row" },
-        h("span", { class: "infra" + (cfg.db ? "" : " off") }, "🗄️ Database"),
-        h("span", { class: "infra" }, `🚪 Port ${cfg.port} · ${PORTNAME[cfg.port]}`)));
+        h("span", { class: "infra" + (cfg.db ? "" : " off") }, "Database"),
+        h("span", { class: "infra" }, `Port ${cfg.port} · ${PORTNAME[cfg.port]}`)));
     s.append(h("div", { class: "card order-card pop", style: "margin-bottom:16px" },
       h("div", { class: "eyebrow" }, `Order ${o + 1} of ${ORDERS.length} · ${O.who}`),
       h("p", { class: "quote" }, `“${O.text}”`)));
@@ -15342,12 +15440,12 @@ function secretHunt(api, files, done, kind = "security problem") {
         let cls = null, msg = null;
         if (ln.bad && isF) { cls = "found"; msg = "✅ Found it! " + ln.why; }
         else if (ln.bad && !isF) { cls = "missed"; msg = "⚠️ Missed: " + ln.why; missed++; }
-        else if (!ln.bad && isF) { cls = "oops"; msg = "🙃 This line is fine. " + (ln.why || ""); oops++; }
+        else if (!ln.bad && isF) { cls = "oops"; msg = "This line is fine. " + (ln.why || ""); oops++; }
         if (cls) { rows[k].classList.remove("flag"); rows[k].classList.add(cls); rows[k].after(h("div", { class: "note " + cls }, msg)); }
       });
       const errs = missed + oops;
       if (errs) api.bad(`You missed ${missed} and flagged ${oops} safe line${oops === 1 ? "" : "s"}. Read the notes in the code.`, errs);
-      else api.good(kind === "security problem" ? "You found every problem! Hackers hate you now. 😎" : "You found every problem! Sharp eyes! 🦅");
+      else api.good(kind === "security problem" ? "You found every problem! Hackers hate you now." : "You found every problem! Sharp eyes!");
       if (!api.alive) return;
       actions.innerHTML = "";
       actions.append(h("p", {}, errs ? "Read the notes, then go on." : "Perfect scan!"),
@@ -15405,7 +15503,7 @@ function bossFight(api, qs, done, opts = {}) {
       i++;
       if (!api.alive) return;
       if (hp <= 0) api.timeout(victory, 1300);
-      else card.append(h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: show }, "Next attack ⚔️")));
+      else card.append(h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: show }, "Next attack")));
     };
     shuffle(q.options.map((t, k) => ({ t, k }))).forEach(o => {
       const b = h("button", { class: "opt", type: "button", onclick: () => { if (!locked) { b.classList.add(o.k === 0 ? "right" : "wrong"); answer(o.k === 0); } } }, o.t);
@@ -15417,9 +15515,9 @@ function bossFight(api, qs, done, opts = {}) {
   }
   function victory() {
     mon.classList.add("dead"); Sfx.play("win");
-    api.say(opts.win || "You beat the Chaos Monster! Production is back up. Go back to sleep, hero. 😴", "happy");
+    api.say(opts.win || "You beat the Chaos Monster! Production is back up. Go back to sleep, hero.", "happy");
     area.innerHTML = "";
-    area.append(h("div", { class: "quiz-next", style: "justify-content:center" }, h("button", { class: "btn btn-go", type: "button", onclick: done }, "Claim victory 🏆")));
+    area.append(h("div", { class: "quiz-next", style: "justify-content:center" }, h("button", { class: "btn btn-go", type: "button", onclick: done }, "Claim victory")));
   }
   show();
 }
@@ -15563,7 +15661,7 @@ function canaryGame(api, done) {
   const back = h("button", { class: "btn btn-coral", type: "button", onclick: () => act(false) }, "⬇ Roll back");
   const nextArea = h("div", {});
   s.append(h("div", { class: "card" },
-    h("div", { class: "pipe-head" }, h("b", {}, "🐤 Canary release"), h("span", { class: "round-tag", id: "canary-v" })),
+    h("div", { class: "pipe-head" }, h("b", {}, "Canary release"), h("span", { class: "round-tag", id: "canary-v" })),
     h("p", {}, "The canary gets a small slice of real users. If it's healthy, give it more. If errors go up, roll back fast!"),
     bar, h("div", { class: "k8s-stats two" }, stepBox, errBox), logEl,
     h("div", { class: "k-controls" }, back, promote), nextArea));
@@ -15592,7 +15690,7 @@ function canaryGame(api, done) {
       if (err != null && err > 2) { api.bad("The errors are high! Promoting sends MORE users to a broken version. Roll back!"); return; }
       step++; busy = true; err = null; draw();
       line(`… sending ${STEPS[step]}% of users to ${R.v}. Watching metrics…`);
-      api.say("Watching the metrics… 👀", "think");
+      api.say("Watching the metrics…", "think");
       api.timeout(() => {
         busy = false;
         err = R.bad && step >= 1 ? 9 + Math.random() * 6 : 0.2 + Math.random() * 0.4;
@@ -15636,7 +15734,7 @@ LEVELS.push(
   blurb: "Meet CatShop, your new job, and the big idea behind DevOps.",
   gameName: "Fix the broken DevOps loop, then answer 3 quick questions.", hearts: 3,
   lesson: [
-    { pic: pic("🐱", "🛒", "💻"), title: "Your new job!", text: "You're the first <b>DevOps engineer</b> at <b>CatShop</b>, a small online shop for cat toys. Right now the website only runs on Mia's laptop. 😬 Your mission: get CatShop online for the whole world, safely and automatically." },
+    { pic: pic("🐱", "🛒", "💻"), title: "Your new job!", text: "You're the first <b>DevOps engineer</b> at <b>CatShop</b>, a small online shop for cat toys. Right now the website only runs on Mia's laptop. Your mission: get CatShop online for the whole world, safely and automatically." },
     { pic: pic("👩‍💻", "+", "👨‍🔧"), title: "Two jobs, one app", text: "<b>Developers (Dev)</b> write the code. <b>Operations (Ops)</b> keep it running on servers. Long ago they worked apart, threw work \"over the wall\", and blamed each other when things broke." },
     { pic: pic("🤝", "🤖", "📦"), title: "DevOps breaks the wall", text: "<b>DevOps</b> means Dev and Ops work as <b>one team</b>. They <b>automate</b> boring jobs and ship <b>small changes often</b>. Small changes = small problems = easy fixes." },
     { pic: pic(tag("Plan"), "→", tag("Code", "b"), "→", tag("Test", "c"), "→", tag("Deploy", "d"), "→", "🔁"), title: "The loop", text: "The work goes round and round: <b>Plan → Code → Build → Test → Release → Deploy → Operate → Monitor</b>, then back to Plan. In this game you'll build tools for every step." },
@@ -15726,7 +15824,7 @@ LEVELS.push(
         { task: "Check how much disk space is free (human-readable).", hint: "df -h", accept: ["df -h", "df -H"], out: "Filesystem  Size  Used Avail Use% Mounted on\n/dev/sda1    25G  4.1G   21G  17% /", why: "17% used. Plenty of room! <code>-h</code> means human-readable (GB, not bytes).", tip: "Disk free = <code>df</code>." },
         { task: "Make <b>deploy.sh</b> runnable by everyone, but only writable by you (7-5-5).", hint: "chmod 755 deploy.sh", accept: [/^(sudo )?chmod 755 deploy\.sh$/], out: "", why: "755: owner rwx (7), group r-x (5), everyone r-x (5).", tip: "Use the number 755." }
       ],
-      doneSay: "nginx is installed, running, and starts on boot. You're a real sysadmin now! 🦸"
+      doneSay: "nginx is installed, running, and starts on boot. You're a real sysadmin now!"
     }, next),
     next => binGame(api, {
       prompt: "Pick the right permission number for each file. Remember: r=4, w=2, x=1, and 3 digits = owner, group, everyone.",
@@ -15738,7 +15836,7 @@ LEVELS.push(
         { icon: "⚠️", label: "Which number should you almost NEVER use?", bin: "777", why: "777 lets anyone change or run the file. Dangerous!", hint: "The one where everyone can do everything." },
         { icon: "🗝️", label: ".env file with database passwords", bin: "600", why: "Secrets = owner only.", hint: "Passwords are secret." }
       ],
-      doneSay: "You cracked the permission code! 🔓"
+      doneSay: "You cracked the permission code!"
     }, next)
   ])
 },
@@ -15868,7 +15966,7 @@ LEVELS.push(
       missions: [
         { task: "Make a new SSH key pair (type ed25519).", hint: "ssh-keygen -t ed25519", accept: [/^ssh-keygen -t ed25519( -C .+)?$/], out: "Generating public/private ed25519 key pair.\nYour identification has been saved in ~/.ssh/id_ed25519\nYour public key has been saved in ~/.ssh/id_ed25519.pub", why: "Two files: <b>id_ed25519</b> (private, secret!) and <b>id_ed25519.pub</b> (public).", tip: "Use <code>ssh-keygen</code> with <code>-t ed25519</code>." },
         { task: "Copy your <b>public</b> key to the server for user <b>deploy</b>.", hint: "ssh-copy-id deploy@203.0.113.10", accept: ["ssh-copy-id deploy@203.0.113.10"], out: "Number of key(s) added: 1\nNow try logging in with: ssh deploy@203.0.113.10", why: "Your public key is now in the server's ~/.ssh/authorized_keys.", tip: "There's a command made just for this: <code>ssh-copy-id</code>." },
-        { task: "Log in to the server as deploy.", hint: "ssh deploy@203.0.113.10", accept: ["ssh deploy@203.0.113.10"], out: "Welcome to Ubuntu 24.04 LTS\nNo password needed — logged in with your key 🔑", prompt: "deploy@catshop-server:~$", why: "In with your key, no password! You're on the server now.", tip: "Use <code>ssh user@ip</code>." },
+        { task: "Log in to the server as deploy.", hint: "ssh deploy@203.0.113.10", accept: ["ssh deploy@203.0.113.10"], out: "Welcome to Ubuntu 24.04 LTS\nNo password needed — logged in with your key", prompt: "deploy@catshop-server:~$", why: "In with your key, no password! You're on the server now.", tip: "Use <code>ssh user@ip</code>." },
         { task: "Allow SSH through the firewall (do this FIRST!).", hint: "sudo ufw allow 22", accept: [/^sudo ufw allow (22|ssh|openssh|OpenSSH)(\/tcp)?$/], out: "Rule added", why: "Always allow SSH before turning the firewall on, or you lock yourself out!", tip: "Use <code>sudo ufw allow</code> with the SSH port." },
         { task: "Allow HTTPS (port 443).", hint: "sudo ufw allow 443", accept: [/^sudo ufw allow (443|https)(\/tcp)?$/], out: "Rule added", why: "Port 443 is open for safe web traffic.", tip: "HTTPS is port 443." },
         { task: "Turn the firewall on.", hint: "sudo ufw enable", accept: ["sudo ufw enable"], out: "Firewall is active and enabled on system startup", why: "Every other door is now closed. Databases are safe from the internet.", tip: "The word is <b>enable</b>." },
@@ -16066,7 +16164,7 @@ LEVELS.push(
         { task: "Read the logs of <b>shop</b>.", hint: "docker logs shop", accept: [/^docker (container )?logs (-f )?shop$/], out: "CatShop listening on port 3000\nGET /health 200 2ms", why: "Logs are your best friend when things break. <code>-f</code> follows them live.", tip: "<code>docker logs NAME</code>" },
         { task: "Open a shell <b>inside</b> the shop container.", hint: "docker exec -it shop sh", accept: [/^docker exec -it shop (sh|bash|\/bin\/sh|\/bin\/bash)$/], out: "/app # (you're inside the box! type exit to leave)", why: "You're inside the container. Great for debugging.", tip: "<code>docker exec -it NAME sh</code>" },
         { task: "Stop the shop container.", hint: "docker stop shop", accept: [/^docker (container )?stop shop$/], out: "shop", why: "Stopped. <code>docker rm shop</code> would delete it completely.", tip: "<code>docker stop NAME</code>" }
-      ], doneSay: "You build, run, inspect and stop containers like a pro! 🐳"
+      ], doneSay: "You build, run, inspect and stop containers like a pro!"
     }, next),
     next => quizRound(api, [
       { q: "What's the difference between an image and a container?", options: ["Image = frozen box. Container = a running copy of it", "They are the same", "A container is a picture", "Images run, containers sleep"], why: "One image → many containers." },
@@ -16104,7 +16202,7 @@ LEVELS.push(
         { options: ["node:20-slim", "node:20 AS build", "ubuntu:latest", "scratch-everything"], why: "A slim base image = smaller and fewer security holes.", hint: "We want a SMALL image for running." },
         { options: ["--from=build", "--from=internet", "--all", "../"], why: "Copy the built files from stage 1.", hint: "Copy from the build stage." },
         { options: ["node", "root", "admin", "everyone"], why: "Don't run as root! The node image has a normal user called node.", hint: "Not the boss user." }
-      ], doneSay: "A small, fast, cache-friendly, non-root image. Chef's kiss! 👌"
+      ], doneSay: "A small, fast, cache-friendly, non-root image. Chef's kiss!"
     }, next),
     next => secretHunt(api, [
       { name: "Dockerfile (written in a hurry)", lines: [
@@ -16153,7 +16251,7 @@ LEVELS.push(
         { options: ["db", "localhost", "192.168.1.1", "postgres.com"], why: "Services find each other by name on the Compose network.", hint: "Use the database's service name." },
         { options: ["postgres:16", "catshop:latest", "nginx", "node:20"], why: "The official PostgreSQL image, version 16.", hint: "Which database are we using?" },
         { options: ["volumes", "ports", "backup", "disk"], why: "A volume keeps the data safe when the container is replaced.", hint: "Database data must survive restarts." }
-      ], doneSay: "Two services, one network, data that survives. Beautiful! 🎶"
+      ], doneSay: "Two services, one network, data that survives. Beautiful!"
     }, next),
     next => shellGame(api, {
       title: "deploy@catshop-server ~/catshop", prompt: "deploy@catshop-server:~/catshop$", intro: "Now run the stack on the server!",
@@ -16345,7 +16443,7 @@ LEVELS.push(
         { options: ["sg-lb", "0.0.0.0/0", "sg-db", "everyone"], why: "Only the load balancer can reach the app.", hint: "Only the front door may talk to the app." },
         { options: ["5432", "80", "443", "22"], why: "PostgreSQL's port, open only to the app.", hint: "Postgres port." },
         { options: ["203.0.113.7/32 (your office IP)", "0.0.0.0/0", "sg-lb", "the database"], why: "Never open SSH to the whole world. Your IP only, or use a session manager.", hint: "Only YOU should SSH." }
-      ], doneSay: "Locked down tight. Hackers see one door, and it's HTTPS. 🔒"
+      ], doneSay: "Locked down tight. Hackers see one door, and it's HTTPS."
     }, next),
     next => quizRound(api, [
       { q: "The app needs to read files from an S3 bucket. Best way?", options: ["Give the server an IAM role that can only read that bucket", "Paste an admin access key into the code", "Make the bucket public", "Email the files"], why: "Roles with least privilege. No long-lived keys." },
@@ -16422,7 +16520,7 @@ LEVELS.push(
         { options: ["present", "installing", "maybe", "download"], why: "Describe the STATE you want. Ansible figures out the steps.", hint: "The desired state: it should be…" },
         { options: ["service", "apt", "copy", "shell"], why: "The service module controls systemd services.", hint: "Which module starts services?" },
         { options: ["true", "false", "sometimes", "nginx"], why: "enabled: true = start on boot.", hint: "Should it start on boot?" }
-      ], doneSay: "One playbook, any number of servers. The butler does the work! 🤵"
+      ], doneSay: "One playbook, any number of servers. The butler does the work!"
     }, next),
     next => binGame(api, {
       prompt: "Which tool fits each job best?",
@@ -16433,7 +16531,7 @@ LEVELS.push(
         { icon: "🏙️", label: "Make a VPC with public and private subnets", bin: "tf", why: "Networks are cloud resources.", hint: "Cloud networking." },
         { icon: "👤", label: "Add a deploy user and SSH keys on every server", bin: "an", why: "Users live inside the server.", hint: "Inside each server." },
         { icon: "🪣", label: "Create an S3 bucket for backups", bin: "tf", why: "Buckets are cloud resources.", hint: "A cloud thing." }
-      ], doneSay: "Terraform builds the house. Ansible furnishes it. 🏠"
+      ], doneSay: "Terraform builds the house. Ansible furnishes it."
     }, next),
     next => quizRound(api, [
       { q: "You run the same playbook twice. What happens the second time?", options: ["Nothing changes, because everything is already in the right state", "Everything is installed twice", "The servers are deleted", "It fails"], why: "Idempotent!" }
@@ -16472,7 +16570,7 @@ LEVELS.push(
         { task: "Read the logs of the crashing pod <b>catshop-7d9f8b6c4d-zz9wm</b>.", hint: "kubectl logs catshop-7d9f8b6c4d-zz9wm", accept: [/^kubectl logs (-p |--previous )?catshop-7d9f8b6c4d-zz9wm( --previous| -p)?$/], out: "Error: DATABASE_URL is not set\n    at connect (/app/db.js:4)", why: "Found it! A missing env var. (<code>kubectl describe pod</code> shows events too.)", tip: "<code>kubectl logs POD-NAME</code>" },
         { task: "After fixing the config, scale the deployment <b>catshop</b> to 5 replicas for the sale.", hint: "kubectl scale deployment catshop --replicas=5", accept: [/^kubectl scale (deployment|deploy) catshop --replicas[= ]5$/, /^kubectl scale (deployment|deploy)\/catshop --replicas[= ]5$/], out: "deployment.apps/catshop scaled", why: "Five pods ready for the crowd.", tip: "<code>kubectl scale deployment NAME --replicas=N</code>" },
         { task: "The new version is bad! Roll the deployment back.", hint: "kubectl rollout undo deployment catshop", accept: [/^kubectl rollout undo (deployment|deploy)[ \/]catshop$/], out: "deployment.apps/catshop rolled back", why: "Back to the last good version in seconds.", tip: "<code>kubectl rollout undo deployment NAME</code>" }
-      ], doneSay: "You can drive a Kubernetes cluster! ⚓"
+      ], doneSay: "You can drive a Kubernetes cluster!"
     }, next),
     next => quizRound(api, [
       { q: "A pod crashes at 3 AM. What does Kubernetes do?", options: ["Starts a new pod by itself", "Waits for you to wake up", "Deletes the cluster", "Sends you a letter"], why: "Self-healing toward the desired state." },
@@ -16562,38 +16660,38 @@ LEVELS.push(
   game: api => {
     const flat = (v, n = 10) => Array(n).fill(v);
     const A = dashboard([
-      spark("👥 Requests/s", [100, 110, 120, 300, 800, 1500, 1600, 1600, 1550, 1600], { max: 1800, unit: "", color: "#3fd6a8" }),
-      spark("🔥 CPU", [30, 32, 35, 45, 70, 92, 99, 99, 98, 99], { warn: 90 }),
-      spark("🧠 Memory", [40, 41, 40, 42, 44, 45, 45, 46, 45, 46], { warn: 90 }),
-      spark("🐢 Latency", [0.2, 0.2, 0.2, 0.4, 1.2, 3.1, 4.5, 4.8, 4.6, 4.9], { max: 5, unit: "s", warn: 2 })
-    ], ["INFO  Black Friday sale started! 🎉", "WARN  request queue is very long", "WARN  CPU at 99% on all pods"]);
+      spark("Requests/s", [100, 110, 120, 300, 800, 1500, 1600, 1600, 1550, 1600], { max: 1800, unit: "", color: "#3fd6a8" }),
+      spark("CPU", [30, 32, 35, 45, 70, 92, 99, 99, 98, 99], { warn: 90 }),
+      spark("Memory", [40, 41, 40, 42, 44, 45, 45, 46, 45, 46], { warn: 90 }),
+      spark("Latency", [0.2, 0.2, 0.2, 0.4, 1.2, 3.1, 4.5, 4.8, 4.6, 4.9], { max: 5, unit: "s", warn: 2 })
+    ], ["INFO  Black Friday sale started!", "WARN  request queue is very long", "WARN  CPU at 99% on all pods"]);
     const B = dashboard([
-      spark("👥 Requests/s", [200, 210, 190, 205, 200, 210, 195, 200, 205, 200], { max: 400, unit: "", color: "#3fd6a8" }),
-      spark("🔥 CPU", [30, 31, 30, 32, 31, 30, 33, 31, 30, 32], { warn: 90 }),
-      spark("🧠 Memory", [30, 42, 55, 68, 81, 94, 99, 30, 44, 58], { warn: 90 }),
+      spark("Requests/s", [200, 210, 190, 205, 200, 210, 195, 200, 205, 200], { max: 400, unit: "", color: "#3fd6a8" }),
+      spark("CPU", [30, 31, 30, 32, 31, 30, 33, 31, 30, 32], { warn: 90 }),
+      spark("Memory", [30, 42, 55, 68, 81, 94, 99, 30, 44, 58], { warn: 90 }),
       spark("❌ Errors", [0, 0, 0, 0, 1, 3, 12, 0, 0, 0], { max: 15, warn: 5 })
     ], ["WARN  memory at 94%", "ERROR OOMKilled: container used too much memory", "INFO  pod restarted", "WARN  memory growing again…"]);
     const C = dashboard([
-      spark("👥 Requests/s", flat(300).map((v, i) => v + (i % 3) * 5), { max: 600, unit: "", color: "#3fd6a8", mark: 5 }),
-      spark("🔥 CPU", [35, 34, 36, 35, 34, 36, 35, 37, 36, 35], { warn: 90, mark: 5 }),
-      spark("🧠 Memory", [50, 51, 50, 52, 51, 50, 52, 51, 50, 51], { warn: 90, mark: 5 }),
+      spark("Requests/s", flat(300).map((v, i) => v + (i % 3) * 5), { max: 600, unit: "", color: "#3fd6a8", mark: 5 }),
+      spark("CPU", [35, 34, 36, 35, 34, 36, 35, 37, 36, 35], { warn: 90, mark: 5 }),
+      spark("Memory", [50, 51, 50, 52, 51, 50, 52, 51, 50, 51], { warn: 90, mark: 5 }),
       spark("❌ Errors", [0.4, 0.5, 0.4, 0.5, 0.4, 12, 15, 14, 16, 15], { max: 20, warn: 5, mark: 5 })
     ], ["INFO  deployed version v2.3", "ERROR TypeError: cart is undefined", "ERROR checkout failed for user 4412"]);
     const D = dashboard([
-      spark("👥 Requests/s", [150, 160, 150, 155, 160, 150, 155, 150, 160, 150], { max: 300, unit: "", color: "#3fd6a8" }),
-      spark("🔥 CPU", [25, 26, 25, 27, 26, 25, 24, 22, 20, 18], { warn: 90 }),
-      spark("💽 Disk", [70, 74, 79, 84, 89, 94, 98, 100, 100, 100], { warn: 90 }),
+      spark("Requests/s", [150, 160, 150, 155, 160, 150, 155, 150, 160, 150], { max: 300, unit: "", color: "#3fd6a8" }),
+      spark("CPU", [25, 26, 25, 27, 26, 25, 24, 22, 20, 18], { warn: 90 }),
+      spark("Disk", [70, 74, 79, 84, 89, 94, 98, 100, 100, 100], { warn: 90 }),
       spark("❌ Errors", [0, 0, 0, 0, 0, 1, 4, 9, 11, 12], { max: 15, warn: 5 })
     ], ["WARN  log file app.log is 40 GB", "ERROR No space left on device", "ERROR could not save upload"]);
     rounds(api, [
       next => quizRound(api, [
-        { pic: A, say: "Case 1: The big sale started and everything got slow.", q: "🕵️ Case 1: What's wrong?", options: ["Way more traffic than usual. The servers are too busy", "A memory leak", "The disk is full", "A bad new version"], why: "Traffic jumped 15× and CPU hit 99%. Saturation!", hint: "Look at Requests and CPU together." },
+        { pic: A, say: "Case 1: The big sale started and everything got slow.", q: "Case 1: What's wrong?", options: ["Way more traffic than usual. The servers are too busy", "A memory leak", "The disk is full", "A bad new version"], why: "Traffic jumped 15× and CPU hit 99%. Saturation!", hint: "Look at Requests and CPU together." },
         { pic: A, say: "You found it! Now pick the fix.", q: "How do we fix Case 1?", options: ["Scale out: add more pods or servers (or let the autoscaler do it)", "Turn the website off", "Delete the logs", "Roll back the code"], why: "More pods share the crowd." },
-        { pic: B, say: "Case 2: Pods keep restarting, but traffic is normal.", q: "🕵️ Case 2: What's wrong?", options: ["Memory keeps growing until the container is killed (a memory leak)", "Too much traffic", "The CPU is too slow", "DNS is broken"], why: "Memory climbs, OOMKilled, restart, climbs again. Classic leak!", hint: "Which chart looks like a saw?" },
+        { pic: B, say: "Case 2: Pods keep restarting, but traffic is normal.", q: "Case 2: What's wrong?", options: ["Memory keeps growing until the container is killed (a memory leak)", "Too much traffic", "The CPU is too slow", "DNS is broken"], why: "Memory climbs, OOMKilled, restart, climbs again. Classic leak!", hint: "Which chart looks like a saw?" },
         { pic: B, say: "Now pick the fix for the leak.", q: "How do we fix Case 2?", options: ["Restarts buy time; find and fix the leak in the code", "Ignore it, it restarts by itself", "Remove the memory limit forever", "Add more traffic"], why: "Restarts are a bandage. Fix the code." },
-        { pic: C, say: "Case 3: Checkout broke right after lunch. See the dashed line?", q: "🕵️ Case 3: What's wrong?", options: ["The new version v2.3 has a bug", "Too much traffic", "The disk is full", "A memory leak"], why: "Errors jumped exactly when v2.3 was deployed.", hint: "What happened at the dashed line?" },
+        { pic: C, say: "Case 3: Checkout broke right after lunch. See the dashed line?", q: "Case 3: What's wrong?", options: ["The new version v2.3 has a bug", "Too much traffic", "The disk is full", "A memory leak"], why: "Errors jumped exactly when v2.3 was deployed.", hint: "What happened at the dashed line?" },
         { pic: C, say: "Users can't pay! Fastest safe fix?", q: "How do we fix Case 3?", options: ["Roll back to v2.2, then fix the bug calmly", "Add 10 more servers", "Restart the router", "Wait and see"], why: "Rollback first. Fix later." },
-        { pic: D, say: "Case 4: Uploads fail, but CPU is quiet.", q: "🕵️ Case 4: What's wrong?", options: ["The disk is full of giant log files", "Too much traffic", "A bad deploy", "The CPU is too hot"], why: "Disk 100% and \"No space left on device\".", hint: "Read the logs." },
+        { pic: D, say: "Case 4: Uploads fail, but CPU is quiet.", q: "Case 4: What's wrong?", options: ["The disk is full of giant log files", "Too much traffic", "A bad deploy", "The CPU is too hot"], why: "Disk 100% and \"No space left on device\".", hint: "Read the logs." },
         { pic: D, say: "How do we stop this for good?", q: "How do we fix Case 4?", options: ["Clean old logs, turn on log rotation, and alert at 80% disk", "Write even more logs", "Turn off monitoring", "Buy a new keyboard"], why: "Rotate logs and get warned BEFORE the disk is full." }
       ], next),
       next => binGame(api, {
@@ -16604,7 +16702,7 @@ LEVELS.push(
           { icon: "📝", label: "2026-11-24 10:02 ERROR payment declined for order 881", bin: "l", why: "A line describing one event.", hint: "A diary line." },
           { icon: "🧭", label: "Request #42: web 20ms → cart 15ms → payments 900ms", bin: "t", why: "Traces show where time is spent across services.", hint: "One request through many services." },
           { icon: "⏱️", label: "95% of requests finish in under 300ms", bin: "m", why: "Latency percentiles are metrics.", hint: "A number about speed." }
-        ], doneSay: "Detective skills unlocked! 🕵️"
+        ], doneSay: "Detective skills unlocked!"
       }, next)
     ]);
   }
@@ -16650,7 +16748,7 @@ LEVELS.push(
         { icon: "🏚️", label: "catshop.com is completely down", bin: "page", why: "Total outage = page.", hint: "Everything is down!" },
         { icon: "📈", label: "One pod's CPU hit 85% for 1 minute, then dropped", bin: "ticket", why: "A blip with no user impact. Maybe not even a ticket!", hint: "Did users feel it?" },
         { icon: "💽", label: "Database disk will be full in 3 hours", bin: "page", why: "It will become an outage tonight. Act now.", hint: "When will it break?" }
-      ], doneSay: "Smart alerts = rested engineers = better engineers. 😴"
+      ], doneSay: "Smart alerts = rested engineers = better engineers."
     }, next),
     next => quizRound(api, [
       { q: "CatShop's SLO is 99.9% availability per month. About how much downtime is allowed?", options: ["About 43 minutes", "About 7 hours", "Zero seconds", "About 4 days"], why: "0.1% of 30 days ≈ 43 minutes. That's the error budget.", hint: "30 days × 24 h × 60 min × 0.001" },
@@ -16784,7 +16882,7 @@ LEVELS.push(
         { icon: "🏗️", label: "Terraform infra", desc: "Network, servers/cluster, DB." }, { icon: "🎭", label: "Deploy to staging", desc: "Test the real thing safely." },
         { icon: "🔒", label: "DNS + HTTPS", desc: "catshop.com with a certificate." }, { icon: "🚀", label: "Deploy to production", desc: "Canary or rolling." },
         { icon: "📈", label: "Monitoring + alerts", desc: "Dashboards, SLOs, on-call." }, { icon: "💾", label: "Backups + runbook", desc: "Ready for disasters." }
-      ], doneSay: "That's a complete, professional launch plan! 🗺️"
+      ], doneSay: "That's a complete, professional launch plan!"
     }, next),
     next => fillGame(api, {
       file: ".github/workflows/deploy.yml", prompt: "Write the final CD job: after the tests pass, log in to the server over SSH and roll out the new version.",
@@ -16795,7 +16893,7 @@ LEVELS.push(
         { options: ["pull", "push", "init", "destroy"], why: "Download the new image version.", hint: "Get the new images." },
         { options: ["-d", "--delete", "-forever", "--build-everything"], why: "Start in the background. Only changed containers are replaced.", hint: "Run in the background." },
         { options: ["health", "admin", "delete-all", "login"], why: "A smoke test: if /health fails, the job turns red and you know right away.", hint: "Check the app is healthy." }
-      ], doneSay: "Push to main → tested → built → deployed → checked. Fully automatic! 🎉"
+      ], doneSay: "Push to main → tested → built → deployed → checked. Fully automatic!"
     }, next),
     next => bossFight(api, [
       { q: "Users can't open catshop.com, but the IP address works. What's broken?", options: ["DNS", "Docker", "Git", "The CPU"], why: "Name fails, IP works = DNS." },
@@ -16851,7 +16949,7 @@ LEVELS.push(
     { q: "What does -p 8080:3000 mean in docker run?", options: ["Port 8080 on your computer goes to 3000 in the container", "Use 8080 CPUs", "Start 3000 containers", "Retry 8080 times"], why: "host:container." },
     { q: "Which file stops .env and node_modules from going into Git?", options: [".gitignore", "Dockerfile", "README.md", "package.json"], why: ".gitignore lists files Git should ignore." },
     { q: "A tiny URL that tells you \"the app is OK\" is called…", options: ["a health check (/health)", "a commit", "a branch", "a firewall"], why: "Load balancers and deploy scripts call it." }
-  ], () => api.win(), { name: "Laptop Gremlin", hue: 140, win: "The Laptop Gremlin is gone! CatShop can leave the laptop now. 🎓" })
+  ], () => api.win(), { name: "Laptop Gremlin", hue: 140, win: "The Laptop Gremlin is gone! CatShop can leave the laptop now." })
 },
 /* ---------- Intermediate boss ---------- */
 {
@@ -16879,7 +16977,7 @@ LEVELS.push(
     { q: "Which Kubernetes object keeps 3 copies of your app running?", options: ["Deployment", "ConfigMap", "Namespace", "Secret"], why: "A Deployment manages a ReplicaSet of pods." },
     { q: "Which object gives pods one stable address inside the cluster?", options: ["Service", "Pod", "Volume", "Job"], why: "Pods come and go. The Service stays." },
     { q: "The four golden signals are latency, traffic, errors and…", options: ["saturation", "happiness", "colors", "commits"], why: "Saturation = how full your resources are." }
-  ], () => api.win(), { name: "Pipeline Kraken", hue: 200, win: "The Pipeline Kraken lets go! CatShop's pipeline flows again. 🏅" })
+  ], () => api.win(), { name: "Pipeline Kraken", hue: 200, win: "The Pipeline Kraken lets go! CatShop's pipeline flows again." })
 },
 /* ---------- Pro: GitOps ---------- */
 {
@@ -16920,7 +17018,7 @@ LEVELS.push(
         { options: ["apps/catshop/prod", "/etc/passwd", "node_modules", "src/server.js"], why: "The folder in the config repo with prod's manifests.", hint: "Which folder holds the prod YAML?" },
         { options: ["true", "false", "maybe", "\"later\""], why: "prune: true deletes resources you removed from Git.", hint: "We want removed things deleted." },
         { options: ["selfHeal", "autoBreak", "ignoreDrift", "pushNow"], why: "selfHeal undoes manual changes in the cluster.", hint: "Undo drift automatically." }
-      ], doneSay: "Argo CD now flies CatShop on autopilot! ✈️"
+      ], doneSay: "Argo CD now flies CatShop on autopilot!"
     }, next),
     next => quizRound(api, [
       { q: "Version 3.2 is broken in prod. What's the GitOps way to roll back?", options: ["git revert the commit that bumped the tag", "kubectl edit the deployment by hand", "Delete the cluster", "Email the Argo CD team"], why: "Git goes back, Argo CD follows. History stays clean.", hint: "In GitOps, everything starts with Git." },
@@ -16980,7 +17078,7 @@ LEVELS.push(
         { options: ["batch", "delete", "shuffle", "sleep"], why: "batch groups data before sending: fewer, bigger requests.", hint: "Group data before sending." },
         { options: ["otlp/tempo", "prometheus", "email", "stdout-only"], why: "Traces go to Tempo.", hint: "Which exporter stores traces?" },
         { options: ["prometheus", "otlp/tempo", "jaeger-ui", "git"], why: "Metrics are exposed for Prometheus to scrape.", hint: "Which exporter is for metrics?" }
-      ], doneSay: "Every signal flows to the right place! 🧭"
+      ], doneSay: "Every signal flows to the right place!"
     }, next)
   ])
 },
@@ -17026,7 +17124,7 @@ LEVELS.push(
         { options: ["1", "0", "-1", "maybe"], why: "Exit code 1 fails the job when a critical CVE is found.", hint: "We want the build to fail." },
         { options: ["sign", "delete", "pull", "login"], why: "cosign sign creates the signature.", hint: "What do we do to the image?" },
         { options: ["${{ steps.build.outputs.digest }}", ":latest", "${{ github.actor }}", "\"any\""], why: "Sign the digest (sha256:…): it names the exact bytes. Tags can move.", hint: "Tags can move. What can't?" }
-      ], doneSay: "CatShop's supply chain is locked tight! 🔏"
+      ], doneSay: "CatShop's supply chain is locked tight!"
     }, next)
   ])
 },
@@ -17057,7 +17155,7 @@ LEVELS.push(
         { icon: "💥", label: "Inject the failure", desc: "Kill a pod, add latency, block a zone." },
         { icon: "👀", label: "Observe the metrics", desc: "Did steady state hold?" },
         { icon: "🛠️", label: "Fix and automate", desc: "Fix the weakness, run the test regularly." }
-      ], doneSay: "A safe, scientific chaos experiment! 🔬"
+      ], doneSay: "A safe, scientific chaos experiment!"
     }, next),
     next => binGame(api, {
       prompt: "Which pattern fixes each problem?",
@@ -17069,7 +17167,7 @@ LEVELS.push(
         { icon: "🛍️", label: "Reviews service is down, but people still want to buy", bin: "gd", why: "Hide reviews, keep checkout working." },
         { icon: "🌩️", label: "After an outage, 10,000 clients retry at the exact same second", bin: "rb", why: "Jitter spreads retries out so the service can recover." },
         { icon: "🖼️", label: "Image CDN is slow: show a placeholder and keep the page fast", bin: "gd", why: "A worse picture beats a broken page." }
-      ], doneSay: "CatShop can take a punch now! 🥊"
+      ], doneSay: "CatShop can take a punch now!"
     }, next),
     next => quizRound(api, [
       { q: "Why add jitter (randomness) to retry delays?", options: ["So many clients don't retry at the same moment and flatten the service again", "To make logs prettier", "So tests run faster", "It's required by HTTP"], why: "Synchronized retries create a thundering herd." },
@@ -17118,7 +17216,7 @@ LEVELS.push(
         { options: ["Pod", "Node", "Secret", "Namespace"], why: "Pods run the images, so check Pods (Kyverno also auto-applies it to Deployments etc.).", hint: "Which object runs containers?" },
         { options: ["Enforce", "Audit", "Ignore", "Maybe"], why: "Enforce blocks it. Audit only reports.", hint: "We want to block, not just report." },
         { options: ["!*:latest", "*:latest", "latest", "*"], why: "! means \"must NOT match\". Any image except *:latest.", hint: "The image must NOT end in :latest." }
-      ], doneSay: "Bad configs now bounce off the cluster! 👮"
+      ], doneSay: "Bad configs now bounce off the cluster!"
     }, next),
     next => binGame(api, {
       prompt: "FinOps time! Does this <b>save money</b> or <b>waste money</b>?",
@@ -17130,7 +17228,7 @@ LEVELS.push(
         { icon: "📸", label: "3 years of daily disk snapshots, never deleted", bin: "waste", why: "Add a lifecycle/retention rule." },
         { icon: "🏷️", label: "Every resource tagged with team and app", bin: "save", why: "You can see who spends what." },
         { icon: "🌍", label: "A test cluster someone forgot in another region", bin: "waste", why: "Budgets + alerts catch these." }
-      ], doneSay: "The CFO wants to buy you lunch! 🥪"
+      ], doneSay: "The CFO wants to buy you lunch!"
     }, next)
   ])
 }
@@ -17316,7 +17414,7 @@ function addXp(n, { level } = {}) {
   if (level && !log.learned.includes(level)) log.learned.push(level);
   if (n > 0) { Store.data.xp += n; log.xp += n; touchStreak(); }
   Store.save();
-  if (before < goal && log.xp >= goal) setTimeout(() => { toast(`🎯 Daily goal reached! ${liveStreak()}-day streak 🔥`); Confetti.fire(); }, 1400);
+  if (before < goal && log.xp >= goal) setTimeout(() => { toast(`Daily goal reached! ${liveStreak()}-day streak`); Confetti.fire(); }, 1400);
   if (typeof App !== "undefined" && App.renderStats) App.renderStats();
   syncReminderState();
 }
@@ -17555,7 +17653,7 @@ function buyFreeze() {
   if ((Store.data.freezes || 0) >= FREEZE_MAX) return toast(`You can hold ${FREEZE_MAX} freezes at most.`);
   if ((Store.data.coins || 0) < FREEZE_COST) return toast(`You need 🪙 ${FREEZE_COST}. Earn coins from levels, quests and stories.`);
   Store.data.coins -= FREEZE_COST; Store.data.freezes = (Store.data.freezes || 0) + 1; Store.save();
-  Sfx.play("pop"); toast("🧊 Streak freeze ready! It's used automatically if you miss a day.");
+  Sfx.play("pop"); toast("Streak freeze ready! It's used automatically if you miss a day.");
 }
 // Called from touchStreak whenever the streak grows.
 function checkMilestone(n) {
@@ -17591,14 +17689,14 @@ function checkMonthly() {
 function openPractice() {
   const ms = QBank.mistakes(), canPlay = QBank.pool().length >= 3;
   const book = h("details", { class: "notebook", open: ms.length > 0 && ms.length <= 4 },
-    h("summary", {}, `📓 Mistakes notebook (${ms.length})`),
+    h("summary", {}, `Mistakes notebook (${ms.length})`),
     ms.length ? h("ul", {}, ms.map(m => h("li", {},
       h("b", {}, m.q), h("span", { class: "nb-ans" }, `✓ ${m.options[0]}`), m.why ? h("small", {}, m.why) : null,
       h("small", { class: "nb-meta" }, `${m.right || 0}/2 right in practice${m.lv && LEVEL_INDEX[m.lv] != null ? " · from " + LEVELS[LEVEL_INDEX[m.lv]].title : ""}`))))
       : h("p", {}, "Empty! Questions you get wrong in levels land here, and leave once you get them right twice in practice."));
   openOverlay(h("div", { class: "card modal practice" },
     h("div", { class: "eyebrow" }, "Practice"),
-    h("h2", {}, "💪 Quick review"),
+    h("h2", {}, "Quick review"),
     h("p", {}, ms.length ? `5 questions. ${ms.length === 1 ? "Your mistake comes" : `Your ${Math.min(3, ms.length)} newest mistakes come`} first. +5 XP per right answer, +10 XP for finishing.` : "5 questions from levels you've played. +5 XP per right answer, +10 XP for finishing."),
     book,
     h("div", { class: "modal-actions" },
@@ -17620,7 +17718,7 @@ function runPractice(qs) {
       if (o.k === 0) {
         right++; e.currentTarget.classList.add("right"); Sfx.play("good");
         let extra = "";
-        if (m[q.k]) { m[q.k].right = (m[q.k].right || 0) + 1; if (m[q.k].right >= 2) { delete m[q.k]; extra = " Mastered! It's out of your notebook. 🎉"; } }
+        if (m[q.k]) { m[q.k].right = (m[q.k].right || 0) + 1; if (m[q.k].right >= 2) { delete m[q.k]; extra = " Mastered! It's out of your notebook."; } }
         note.innerHTML = `<b>${pickOne(CHEERS)}</b> ${esc(q.why || "")}${extra}`;
       } else {
         e.currentTarget.classList.add("wrong"); Sfx.play("bad");
@@ -17641,7 +17739,7 @@ function runPractice(qs) {
     addXp(gain); Sfx.play("win"); if (right === qs.length) Confetti.fire();
     openOverlay(h("div", { class: "card modal" },
       h("div", { class: "eyebrow" }, "Practice done"),
-      h("h2", {}, right === qs.length ? "Perfect review! 🌟" : right >= qs.length / 2 ? "Nice work! 💪" : "Good effort!"),
+      h("h2", {}, right === qs.length ? "Perfect review!" : right >= qs.length / 2 ? "Nice work!" : "Good effort!"),
       h("div", { class: "xp-gain" }, `${right}/${qs.length} right · +${gain} XP`),
       h("p", {}, `${QBank.mistakes().length} question${QBank.mistakes().length === 1 ? "" : "s"} left in your notebook.`),
       h("div", { class: "modal-actions" },
@@ -17698,7 +17796,7 @@ function openStats() {
 
   openOverlay(h("div", { class: "card modal stats" },
     h("div", { class: "eyebrow" }, "Your learning"),
-    h("h2", {}, "📊 Stats"),
+    h("h2", {}, "Stats"),
     h("div", { class: "profile-stats" }, [["Days learned", days], ["Current streak", liveStreak()], ["Best streak", Math.max(Store.data.bestStreak || 0, liveStreak())], ["Levels played", lessons], ["Practice runs", Store.data.practiceTotal || 0], ["Total XP", Store.data.xp]]
       .map(([l, v]) => h("div", {}, h("b", {}, v), h("small", {}, l)))),
     h("h3", { class: "profile-h" }, "XP per day · last 14 days"), bars,
@@ -17719,7 +17817,7 @@ const STORIES = [
         { t: "Open the monitoring dashboard and check what changed recently", ok: true, why: "Look before you touch. Dashboards and the change log tell you where to start." },
         { t: "Restart every server right away", why: "Restarting can wipe the evidence (logs, memory) and often doesn't fix the real cause." },
         { t: "Email the whole company that the site is down", why: "Tell people, yes, but through the incident channel. First find out what's going on." }] },
-    { text: "📈 The dashboard shows errors jumped at <b>2:51 AM</b>. The deploy log shows <b>v2.14 went out at 2:50 AM</b>. What now?",
+    { text: "The dashboard shows errors jumped at <b>2:51 AM</b>. The deploy log shows <b>v2.14 went out at 2:50 AM</b>. What now?",
       choices: [
         { t: "Roll back to v2.13", ok: true, why: "Fix the customer impact first. Roll back now, debug tomorrow with coffee." },
         { t: "Debug v2.14's code live on the production servers", why: "Slow and risky at 3 AM while customers are failing. Restore service first." },
@@ -17730,7 +17828,7 @@ const STORIES = [
         { t: "Find out who wrote the bug", why: "Blame makes people hide mistakes. Ask what let the bug through, not who." },
         { t: "Nothing, it's fixed", why: "Then it happens again. Every incident should make the system stronger." }] }] },
   { id: "disk", icon: "💾", title: "No space left on device", blurb: "The app crashed and the logs mention a full disk.", steps: [
-    { text: "💥 CatShop's API crashed. Its last log line says <code>No space left on device</code>. What do you run first?",
+    { text: "CatShop's API crashed. Its last log line says <code>No space left on device</code>. What do you run first?",
       choices: [
         { t: "<code>df -h</code> to see which disk is full", ok: true, why: "df shows free space per filesystem. Confirm the problem before fixing it." },
         { t: "Reboot the server", why: "A full disk is still full after a reboot. The app will crash again." },
@@ -17740,23 +17838,23 @@ const STORIES = [
         { t: "Empty it with <code>truncate -s 0 /var/log/app.log</code> (save a copy first if you need it)", ok: true, why: "Truncating frees the space even while the app keeps the file open. Deleting an open file doesn't free space until the process restarts." },
         { t: "Delete the database files, they're big too", why: "That's your customers' data! Never free space by deleting things you don't understand." },
         { t: "Order a bigger disk and wait for it", why: "A bigger disk helps later. Right now the app is down, and the log will fill any disk eventually." }] },
-    { text: "😮‍💨 The app is back. How do you stop this from happening again?",
+    { text: "The app is back. How do you stop this from happening again?",
       choices: [
         { t: "Set up logrotate and an alert at 80% disk usage", ok: true, why: "Rotation keeps logs small. The alert warns you days before the disk fills." },
         { t: "Remember to check the disk every Monday", why: "Humans forget. Automate it and alert on it." },
         { t: "Turn off logging", why: "Then the next incident is a mystery. Keep logs, just rotate them." }] }] },
   { id: "secret", icon: "🔑", title: "A secret leaked on GitHub", blurb: "A cloud access key was pushed to a public repo.", steps: [
-    { text: "😱 A teammate pushed a commit with a <b>cloud access key</b> to a <b>public</b> GitHub repo 10 minutes ago. What's the first move?",
+    { text: "A teammate pushed a commit with a <b>cloud access key</b> to a <b>public</b> GitHub repo 10 minutes ago. What's the first move?",
       choices: [
         { t: "Revoke the key in the cloud console right now, then make a new one", ok: true, why: "Bots scan GitHub for keys within minutes. Only revoking the key makes it useless." },
         { t: "Delete the commit and force-push", why: "Too late. Bots and forks may already have it, and the key still works." },
         { t: "Make the repo private", why: "It was public, so assume it's already copied. The key still works until you revoke it." }] },
-    { text: "🔒 The old key is revoked. What do you check next?",
+    { text: "The old key is revoked. What do you check next?",
       choices: [
         { t: "The cloud audit logs (like AWS CloudTrail) for anything that key did", ok: true, why: "Find out if someone used it: new servers, new users, data downloads." },
         { t: "Nothing, the key is dead now", why: "Attackers often create their own keys or servers while they have access. Check the logs." },
         { t: "Ask the teammate to promise not to do it again", why: "Promises don't scale. You still need to know if the key was abused." }] },
-    { text: "🛡️ The logs are clean. Phew! How do you prevent the next leak?",
+    { text: "The logs are clean. Phew! How do you prevent the next leak?",
       choices: [
         { t: "Turn on secret scanning and a pre-commit hook, and keep keys in a secrets manager", ok: true, why: "Tools catch keys before they're pushed, and apps read secrets at runtime instead of from code." },
         { t: "Put a note in the README: “don't commit keys”", why: "Everyone has a bad day. Automated checks catch what people miss." },
@@ -17766,7 +17864,7 @@ function openStories() {
   const done = Store.data.stories || {};
   openOverlay(h("div", { class: "card modal" },
     h("div", { class: "eyebrow" }, "Incident stories"),
-    h("h2", {}, "📖 What would you do?"),
+    h("h2", {}, "What would you do?"),
     h("p", {}, `Real situations DevOps engineers face. Pick the best move at each step. +${STORY_XP} XP and 🪙 ${STORY_COINS} the first time you finish one.`),
     h("div", { class: "story-list" }, STORIES.map(s => h("button", { class: "story-pick" + (done[s.id] ? " done" : ""), type: "button", onclick: () => runStory(s) },
       h("span", { class: "story-ic" }, s.icon),
@@ -17802,7 +17900,7 @@ function runStory(s) {
     addXp(gain); Sfx.play("win"); Confetti.fire();
     openOverlay(h("div", { class: "card modal" },
       h("div", { class: "eyebrow" }, "Incident resolved"),
-      h("h2", {}, first === s.steps.length ? "Flawless! You'd be great on call 😎" : "Incident resolved! 🎉"),
+      h("h2", {}, first === s.steps.length ? "Flawless! You'd be great on call" : "Incident resolved!"),
       h("div", { class: "xp-gain" }, `${first}/${s.steps.length} best moves on the first try · +${gain} XP${firstTime ? ` · +🪙 ${STORY_COINS}` : ""}`),
       h("div", { class: "modal-actions" },
         h("button", { class: "btn", type: "button", onclick: openStories }, "More stories"),
@@ -17827,7 +17925,7 @@ function openBackup() {
   const msg = h("p", { class: "daily-note" });
   openOverlay(h("div", { class: "card modal" },
     h("div", { class: "eyebrow" }, "Backup & restore"),
-    h("h2", {}, "💾 Move your progress"),
+    h("h2", {}, "Move your progress"),
     h("p", {}, "Your progress is saved in this browser only. Copy this code to keep it safe, or paste it on another device."),
     out,
     h("div", { class: "modal-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: async () => {
@@ -17871,7 +17969,7 @@ async function setReminders(on) {
 function eveningNudge() {
   if (!Store.data.remind || learnedToday() || new Date().getHours() < 18 || Store.data.nudged === todayStr()) return;
   Store.data.nudged = todayStr(); Store.save();
-  setTimeout(() => toast(liveStreak() ? `🔥 Don't lose your ${liveStreak()}-day streak! One quick level is enough.` : "🌙 Still time to learn something today!"), 2500);
+  setTimeout(() => toast(liveStreak() ? `Don't lose your ${liveStreak()}-day streak! One quick level is enough.` : "Still time to learn something today!"), 2500);
 }
 function openAppSettings() {
   const status = h("p", { class: "daily-note" });
@@ -17887,14 +17985,14 @@ function openAppSettings() {
   const installBtn = installPrompt ? h("button", { class: "btn btn-go", type: "button", onclick: async () => {
     installPrompt.prompt(); const r = await installPrompt.userChoice; installPrompt = null;
     installBtn.disabled = true; installBtn.textContent = r.outcome === "accepted" ? "Installed ✓" : "Install";
-  } }, "📲 Install DevOps Quest") : null;
+  } }, "Install DevOps Quest") : null;
   openOverlay(h("div", { class: "card modal" },
     h("div", { class: "eyebrow" }, "App & reminders"),
-    h("h2", {}, "📲 Make it a daily habit"),
+    h("h2", {}, "Make it a daily habit"),
     h("p", {}, installBtn ? "Install DevOps Quest like an app: its own icon, full screen, and it works offline." :
       "To install: open the browser menu and pick “Install app” or “Add to Home Screen”. On iPhone, use Share → Add to Home Screen."),
     installBtn ? h("div", { class: "modal-actions" }, installBtn) : null,
-    h("h3", { class: "profile-h" }, "🔔 Streak reminders"),
+    h("h3", { class: "profile-h" }, "Streak reminders"),
     h("p", {}, "A friendly evening nudge from Pip on days you haven't learned anything yet."),
     h("div", { class: "modal-actions" }, remindBtn), status,
     h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", onclick: () => App.openProfile() }, "Back"))));
@@ -18164,7 +18262,7 @@ jobs:
             docker image prune -f
             sleep 5
             curl --fail https://yourdomain.com/health`]],
-    after: `<p class="tip">Push a small change and watch the Actions tab. When it's green, refresh your site. You just did continuous deployment! 🤖</p>`
+    after: `<p class="tip">Push a small change and watch the Actions tab. When it's green, refresh your site. You just did continuous deployment!</p>`
   },
   {
     id: "pb-11", icon: "⏪", title: "Roll back when something breaks", level: "release",
@@ -19749,13 +19847,13 @@ const Academy = {
       const ms = Sim.missions.filter(m => m.stage === st.n), d = ms.filter(m => this.prog.done[m.id]).length;
       return h("section", { class: "ac-card ac-stage", style: `--hue:${(st.n * 29 + 230) % 360}` },
         h("header", { class: "ac-stage-h" },
-          h("span", { class: "ac-stage-n", "aria-hidden": "true" }, st.icon || String(st.n)),
+          h("span", { class: "ac-stage-n", "aria-hidden": "true" }, String(st.n)),
           h("div", { class: "ac-stage-t" }, h("span", { class: "ac-stage-k" }, `Stage ${st.n}`), h("h2", {}, st.title), h("p", {}, st.blurb)),
           h("span", { class: "ac-stage-c" + (d === ms.length ? " done" : "") }, d === ms.length ? "✓ Done" : `${d}/${ms.length}`)),
         h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${d / ms.length * 100}%` })),
-        h("ul", { class: "ac-mrows" }, ms.map(m => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
+        h("ul", { class: "ac-mrows" }, ms.map((m, k) => { const L = Sim.lessons[m.id]; const isDone = this.prog.done[m.id]; const started = !isDone && Object.keys(this.prog.tasks[m.id] || {}).length;
           return h("li", {}, h("button", { class: "ac-mrow", type: "button", onclick: () => this.open(m.id) },
-            h("span", { class: "ac-micon " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }, m.icon || "•"),
+            h("span", { class: "ac-micon " + (isDone ? "done" : started ? "started" : ""), "aria-label": isDone ? "Done" : started ? "In progress" : "Not started" }, isDone ? "" : `${st.n}.${k + 1}`),
             h("span", { class: "ac-mrow-t" }, m.title, next === m ? h("span", { class: "ac-upnext" }, "Up next") : started ? h("span", { class: "ac-upnext started" }, "In progress") : null),
             h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
@@ -19786,7 +19884,7 @@ const Academy = {
     const groups = G.map((g, i) => { const list = ms(g); const d = list.filter(done).length;
       return h("section", { class: "ac-card ac-skill" + (d === list.length ? " full" : "") },
         h("div", { class: "ac-skill-h" }, h("span", { class: "ac-skill-i" }, String(i + 1)), h("div", {}, h("h3", {}, g.t), h("p", {}, g.d)), h("span", { class: "ac-stage-c" + (d === list.length ? " done" : "") }, `${d}/${list.length}`)),
-        h("div", { class: "ac-skill-chips" }, list.map(m => h("button", { type: "button", class: "ac-chip" + (done(m) ? " done" : ""), onclick: () => this.open(m.id), title: m.title }, done(m) ? "✓ " : "", m.icon || "", " ", m.title)))); });
+        h("div", { class: "ac-skill-chips" }, list.map(m => h("button", { type: "button", class: "ac-chip" + (done(m) ? " done" : ""), onclick: () => this.open(m.id), title: m.title }, done(m) ? "✓ " : "", m.title)))); });
     return h("div", { class: "ac-map" }, meter, h("div", { class: "ac-skills" }, groups));
   },
   // symptom → checks → commands → missions that practise it
@@ -19801,7 +19899,7 @@ const Academy = {
         h("div", { class: "ac-guide-body" },
           h("div", {}, h("div", { class: "ac-note-k" }, "Check, in this order"), h("ol", { class: "ac-guide-steps" }, e.steps.map(t => h("li", { html: this.md(t) })))),
           h("div", {}, h("div", { class: "ac-note-k" }, "Commands"), h("div", { class: "ac-guide-cmds" }, e.cmds.map(c => h("button", { type: "button", class: "ac-cmdchip", title: "Copy", onclick: ev => { const b = ev.currentTarget; if (navigator.clipboard) navigator.clipboard.writeText(c).then(() => { b.classList.add("ok"); setTimeout(() => b.classList.remove("ok"), 900); }).catch(() => {}); } }, h("code", {}, c)))),
-            h("div", { class: "ac-note-k", style: "margin-top:12px" }, "Practise it"), h("div", { class: "ac-guide-ms" }, e.m.map(id => Sim.mission(id)).filter(Boolean).map(m => h("button", { type: "button", class: "ac-chip" + (this.prog.done[m.id] ? " done" : ""), onclick: () => this.open(m.id) }, (m.icon || "") + " " + m.title))))))));
+            h("div", { class: "ac-note-k", style: "margin-top:12px" }, "Practise it"), h("div", { class: "ac-guide-ms" }, e.m.map(id => Sim.mission(id)).filter(Boolean).map(m => h("button", { type: "button", class: "ac-chip" + (this.prog.done[m.id] ? " done" : ""), onclick: () => this.open(m.id) }, m.title))))))));
     };
     const input = h("input", { class: "ac-input ac-guide-q", type: "search", placeholder: "What's going wrong? e.g. 502, disk full, pod pending, ssh", "aria-label": "Search the troubleshooting guide", oninput: e => draw(e.target.value) });
     draw("");
@@ -19847,7 +19945,7 @@ const Academy = {
     this.fgrip = h("div", { class: "ac-fresize", title: "Drag to resize", "aria-hidden": "true" });
     this.fgrip.addEventListener("pointerdown", e => this.floatDrag(e, "size"));
     this.copyBtn = h("button", { type: "button", class: "ac-copysel", hidden: true, onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); this.copySelection(); } }, "Copy");
-    const term = this.termEl = h("section", { class: "ac-term", onmousedown: e => { if (e.button === 0 && !e.target.closest("button,.ac-keys")) this.mouseDown = true; }, onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
+    const term = this.termEl = h("section", { class: "ac-term", onmousedown: e => { if (e.button === 0 && !e.target.closest("button,.ac-keys")) this.mouseDown = true; }, onclick: e => { if (!this.tsel().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
       h("div", { class: "ac-term-bar", onpointerdown: e => { if (this.isFloat() && !e.target.closest("button")) this.floatDrag(e, "move"); }, ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
         h("span", { class: "ac-term-tools" },
           tb("A−", "Smaller text (Ctrl+−)", () => this.zoom(-1)), tb("A+", "Bigger text (Ctrl+=)", () => this.zoom(1)),
@@ -19856,7 +19954,7 @@ const Academy = {
         this.termTitle,
         // GNOME / Ubuntu window buttons: minimise, maximise, close on the right
         h("span", { class: "ac-wbtns" },
-          this.detachBtn = h("button", { type: "button", class: "w-detach", title: "Detach: float the terminal over the page", "aria-label": "Detach or dock the terminal", onclick: stop(() => this.setDetached(!this.termPrefs().detached)) }),
+          this.detachBtn = h("button", { type: "button", class: "w-detach", title: "Detach: open the terminal in its own window (minimise the page, or drag it to another screen)", "aria-label": "Detach or dock the terminal", onclick: stop(() => this.setDetached(!this.termPrefs().detached)) }),
           h("button", { type: "button", class: "w-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
           h("button", { type: "button", class: "w-max", title: "Maximise / restore (or double-click the title bar)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) }),
           this.closeBtn = h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.closeTerm()) }))),
@@ -19900,7 +19998,7 @@ const Academy = {
       [["learn", "Learn"], ["practice", `Practice · ${nDone}/${m.tasks.length}`], N ? ["notes", "Notes"] : null].filter(Boolean).map(([id, label]) => h("button", { class: "ac-tab2" + (this.tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(this.tab === id), onclick: () => this.setTab(id) }, label)));
     const stage = Sim.stages.find(s => s.n === m.stage);
     p.append(h("header", { class: "ac-ph" },
-      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, m.icon || "•"),
+      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, `${m.stage}.${Sim.missions.filter(q => q.stage === m.stage).indexOf(m) + 1}`),
       h("div", { class: "ac-ph-main" },
         h("span", { class: "ac-kicker" }, `Stage ${m.stage} · ${stage ? stage.title : ""}`),
         h("h1", {}, m.title),
@@ -20036,12 +20134,42 @@ const Academy = {
     if (this.win() === "max") this.setWin("normal");
   },
   /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
+  tdoc() { return (this.termEl && this.termEl.ownerDocument) || document; },
+  tsel() { return this.tdoc().getSelection() || getSelection(); },
   termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
   // close: a detached terminal docks back where it was; a docked one minimises (the session keeps running)
-  closeTerm() { const p = this.termPrefs(); if (p.detached) { p.win = "normal"; this.setDetached(false); } else this.setWin("min"); },
-  isFloat() { const p = this.termPrefs(); return !!p.detached && p.win !== "max"; },
+  closeTerm() { const p = this.termPrefs(); if (this.popped()) this.closePop(); else if (p.detached) { p.win = "normal"; this.setDetached(false); } else this.setWin("min"); },
+  isFloat() { const p = this.termPrefs(); return !!p.detached && p.win !== "max" && !this.popped(); },
+  popped() { return !!(this.pipWin && !this.pipWin.closed); },
+  /* Pop out: the terminal moves into its own browser window (Document Picture-in-Picture where the browser has it,
+     else a pop-up). It stays open when you minimise the page, and you can drag it to another screen. */
+  async popOut() {
+    const p = this.termPrefs(), r = p.pop || {}, wd = r.w || 760, ht = r.h || 480;
+    let win = null;
+    try { if (window.documentPictureInPicture) win = await documentPictureInPicture.requestWindow({ width: wd, height: ht }); } catch (e) { win = null; }
+    if (!win) { try { win = window.open("", "devops-quest-terminal", `popup,width=${wd},height=${ht}`); } catch (e) { win = null; } if (win) { win.document.open(); win.document.write("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"></head><body></body></html>"); win.document.close(); } }
+    if (!win) return false;
+    const d = win.document; d.title = "Terminal · DevOps Quest";
+    document.querySelectorAll("style, link[rel=stylesheet]").forEach(n => d.head.append(n.cloneNode(true)));
+    Object.assign(d.body.dataset, document.body.dataset); d.body.classList.add("ac-popbody");
+    acTermDocHandlers(d);
+    this.pipWin = win;
+    win.addEventListener("pagehide", () => { if (this.pipWin === win) this.dockFromPop(); });
+    win.addEventListener("resize", () => { this.termPrefs().pop = { w: win.innerWidth, h: win.innerHeight }; this.save(); });
+    return true;
+  },
+  // the pop-out window closed (by you, or by the browser): the terminal goes back to its place in the page
+  dockFromPop() { this.pipWin = null; const p = this.termPrefs(); p.detached = false; if (this.termEl) { this.applyWin(); this.save(); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); }); } },
+  closePop() { const win = this.pipWin; if (!win) return; this.dockFromPop(); try { win.close(); } catch (e) { /* already gone */ } },
   // detached: the terminal floats over the page (drag it anywhere) and the mission panel gets the full width
-  setDetached(on) { const p = this.termPrefs(), t = this.termEl, first = t && t.getBoundingClientRect(); p.detached = !!on; if (p.win === "max") p.win = "normal"; this.applyWin(); this.save(); this.glide(first); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); }); toast(on ? "Terminal detached: drag its title bar to move it, the corner to resize" : "Terminal docked"); },
+  setDetached(on) {
+    if (!on && this.popped()) { this.closePop(); toast("Terminal docked"); return; }
+    const p = this.termPrefs(), t = this.termEl, first = t && t.getBoundingClientRect(); if (p.win === "max") p.win = "normal";
+    const done = popped => { p.detached = !!on; this.applyWin(); this.save(); if (!popped) this.glide(first); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); });
+      toast(!on ? "Terminal docked" : popped ? "Terminal popped out into its own window: minimise this page or drag it to another screen. Close it to dock it back." : "Terminal detached: drag its title bar to move it, the corner to resize"); };
+    if (!on) return done(false);
+    this.popOut().then(ok => done(ok)).catch(() => done(false));
+  },
   // FLIP: the terminal slides from where it was to where it is now, instead of jumping
   glide(first) {
     const t = this.termEl; if (!t || !first || !t.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -20072,10 +20200,12 @@ const Academy = {
     const fl = this.isFloat(); t.classList.toggle("float", fl);
     if (this.playEl) this.playEl.classList.toggle("detached", !!p.detached);
     if (this.closeBtn) this.closeBtn.title = p.detached ? "Close: put the terminal back in its place" : "Close (minimises; your session keeps running)";
-    if (this.detachBtn) { this.detachBtn.title = p.detached ? "Dock the terminal back next to the mission" : "Detach: float the terminal over the page"; this.detachBtn.classList.toggle("on", !!p.detached); }
+    if (this.detachBtn) { this.detachBtn.title = p.detached ? "Dock the terminal back next to the mission" : "Detach: open the terminal in its own window (minimise the page, or drag it to another screen)"; this.detachBtn.classList.toggle("on", !!p.detached); }
     // a floating window sits outside the columns (so it also shows while you read the lesson); docked, it goes back above the views
-    const page = this.playEl && this.playEl.parentNode, main = this.viewsEl && this.viewsEl.parentNode;
-    if (p.detached && page && t.parentNode !== page) page.append(t);
+    const page = this.playEl && this.playEl.parentNode, main = this.viewsEl && this.viewsEl.parentNode, pop = this.popped();
+    t.classList.toggle("popout", pop);
+    if (pop) { const b = this.pipWin.document.body; if (t.parentNode !== b) b.replaceChildren(t); }
+    else if (p.detached && page && t.parentNode !== page) page.append(t);
     else if (!p.detached && main && t.parentNode !== main) main.insertBefore(t, this.viewsEl);
     this.placeFloat();
     document.body.classList.toggle("ac-noscroll", p.win === "max");
@@ -20115,7 +20245,7 @@ const Academy = {
       this.askEl.hidden = true; this.solEl.hidden = false; this.solBtn.textContent = "Hide solution"; this.solEl.innerHTML = "";
       this.solEl.append(h("p", { class: "ac-sol-tip" }, "Click a step to type it into the terminal. Editor steps open the editor with the file filled in."),
         h("ol", { class: "ac-steps" }, m.solution.map((s, i) => {
-          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.run ? s.run(this.w) : s.edit ? `✏️ edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
+          const label = typeof s === "string" ? (s === "" ? "(press Enter)" : s) : s.run ? s.run(this.w) : s.edit ? `edit ${s.edit}` : s.answer != null ? `submit ${typeof s.answer === "function" ? "…" : s.answer}` : JSON.stringify(s);
           return h("li", {}, h("button", { class: "ac-step mono", type: "button", onclick: () => this.useStep(s) }, label));
         })),
         h("div", { class: "ac-sol-actions" }, h("button", { class: "ac-btn small", type: "button", onclick: () => this.runNextStep() }, "Run the next step for me")));
@@ -20161,25 +20291,25 @@ const Academy = {
   // follow new output only when you're already at the bottom (or just ran something), so scrolling up to read or select isn't undone
   scrollTerm(force) { const o = this.out; if (!o) return; if (force || this.selecting() === false && o.scrollHeight - o.scrollTop - o.clientHeight < 60) o.scrollTop = o.scrollHeight; },
   copySelection() {
-    const sel = getSelection(); const text = (sel ? sel.toString() : "").replace(/\u00a0/g, " ").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
+    const sel = this.tsel(); const text = (sel ? sel.toString() : "").replace(/\u00a0/g, " ").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
     if (!text) return;
     const done = () => { this.copyBtn.textContent = "Copied"; this.copyBtn.classList.add("ok"); setTimeout(() => { this.copyBtn.hidden = true; this.copyBtn.textContent = "Copy"; this.copyBtn.classList.remove("ok"); }, 900); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { document.execCommand("copy"); done(); });
-    else { document.execCommand("copy"); done(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { this.tdoc().execCommand("copy"); done(); });
+    else { this.tdoc().execCommand("copy"); done(); }
   },
   placeCopyBtn() {
-    const sel = getSelection(), b = this.copyBtn, t = this.termEl; if (!b || !t) return;
+    const sel = this.tsel(), b = this.copyBtn, t = this.termEl; if (!b || !t) return;
     if (!sel || sel.isCollapsed || !this.out.contains(sel.anchorNode) || !sel.toString().trim()) { b.hidden = true; return; }
     const r = sel.getRangeAt(sel.rangeCount - 1).getBoundingClientRect(), tr = t.getBoundingClientRect();
     b.hidden = false; b.style.left = Math.max(8, Math.min(r.right - tr.left + 6, tr.width - 70)) + "px"; b.style.top = Math.max(42, Math.min(r.bottom - tr.top + 4, tr.height - 30)) + "px";
   },
   // is the user selecting text in the terminal right now?
-  selecting() { const sel = getSelection(); if (this.mouseDown) return true; return !!(sel && !sel.isCollapsed && this.out && this.out.contains(sel.anchorNode)) ? true : false; },
+  selecting() { const sel = this.tsel(); if (this.mouseDown) return true; return !!(sel && !sel.isCollapsed && this.out && this.out.contains(sel.anchorNode)) ? true : false; },
   setPrompt() { if (!this.promptEl) return; const p = this.rs ? `(reverse-i-search)\`${this.rs.q}': ` : Sim.prompt(this.w).split("\n").pop(); const html = this.rs ? esc(p) : this.colorPrompt(p); if (html !== this.promptEl.innerHTML && !this.selecting()) this.promptEl.innerHTML = html; this.drawLine(); },
   // the visible line: what you typed, with a block cursor at the caret (nothing at all for passwords)
   drawLine() {
     if (!this.mirror) return; const v = this.input.value, secret = this.input.type === "password", at = this.input.selectionStart ?? v.length;
-    const focused = document.activeElement === this.input, cur = c => `<span class="cur${focused ? "" : " off"}">${c === undefined || c === "" ? " " : esc(c)}</span>`;
+    const focused = this.tdoc().activeElement === this.input, cur = c => `<span class="cur${focused ? "" : " off"}">${c === undefined || c === "" ? " " : esc(c)}</span>`;
     const hint = this.input.dataset.hint ? `<span class="hint">${esc(this.input.dataset.hint)}</span>` : "";
     const html = secret ? cur("") + (v ? "" : hint) : esc(v.slice(0, at)) + cur(v[at]) + esc(v.slice(at + 1)) + (v ? "" : hint);
     if (html !== this.mirrorHTML && !this.selecting()) { this.mirror.innerHTML = html; this.mirrorHTML = html; }
@@ -20219,7 +20349,7 @@ const Academy = {
   },
   after() {
     const pg = this.w.pager || []; this.prog.pagerSeen = Math.min(this.prog.pagerSeen ?? pg.length, pg.length);
-    for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1m📟 PAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32m📟 RESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`📟 ${e.name}: ${e.summary}`); } }
+    for (const e of pg.slice(this.prog.pagerSeen)) { this.print([e.status === "firing" ? `\x1b[31m\x1b[1mPAGE [${e.severity}] ${e.name} is FIRING\x1b[0m\x1b[31m: ${e.summary}\x1b[0m` : `\x1b[32mRESOLVED ${e.name}\x1b[0m`]); if (e.status === "firing") { Sfx.play("bad"); toast(`Paged: ${e.name}: ${e.summary}`); } }
     this.prog.pagerSeen = pg.length;
     this.setPrompt();
     this.updateTitle(); this.evaluate(); this.renderViews(); this.animateFx(); this.save(); this.scrollTerm();
@@ -20231,7 +20361,7 @@ const Academy = {
     const w = this.w, hist = w.sess.hist, inp = this.input, v = inp.value, at = inp.selectionStart ?? v.length;
     if (this.busy) { if (e.ctrlKey && e.key === "c" && this.stream) { e.preventDefault(); this.stream.stop(); } return; }
     if (e.key !== "Tab") this.tabs = 0;
-    if (e.ctrlKey && e.shiftKey && (e.key === "C" || e.key === "c")) { e.preventDefault(); const sel = getSelection().toString(); if (sel && navigator.clipboard) navigator.clipboard.writeText(sel).catch(() => {}); return; }
+    if (e.ctrlKey && e.shiftKey && (e.key === "C" || e.key === "c")) { e.preventDefault(); const sel = this.tsel().toString(); if (sel && navigator.clipboard) navigator.clipboard.writeText(sel).catch(() => {}); return; }
     if (e.ctrlKey && e.shiftKey && (e.key === "V" || e.key === "v")) { e.preventDefault(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { t = t.replace(/\r?\n/g, " "); this.setInput(inp.value.slice(0, at) + t + inp.value.slice(at), at + t.length); }).catch(() => {}); return; }
     if (e.ctrlKey && !e.altKey && (e.key === "=" || e.key === "+")) { e.preventDefault(); this.zoom(1); return; }
     if (e.ctrlKey && !e.altKey && (e.key === "-" || e.key === "_")) { e.preventDefault(); this.zoom(-1); return; }
@@ -20258,7 +20388,7 @@ const Academy = {
       if (k === "l") { e.preventDefault(); this.clearScreen(); return; }
       if (k === "r") { e.preventDefault(); if (!w.pending) { this.rs = { q: "", k: hist.length }; this.setInput(""); this.setPrompt(); } return; }
       if (k === "d") { e.preventDefault(); if (!v && !w.pending) { if (w.sess.stack.length > 1) this.run("exit"); else this.bell(); } return; }
-      if (k === "c" && !getSelection().toString()) { e.preventDefault(); this.echo(v + "^C", Sim.prompt(w).split("\n").pop()); if (w.pending) { w.pending = null; inp.type = "text"; inp.dataset.hint = ""; } this.setInput(""); this.histPos = null; this.setPrompt(); this.scrollTerm(); return; }
+      if (k === "c" && !this.tsel().toString()) { e.preventDefault(); this.echo(v + "^C", Sim.prompt(w).split("\n").pop()); if (w.pending) { w.pending = null; inp.type = "text"; inp.dataset.hint = ""; } this.setInput(""); this.histPos = null; this.setPrompt(); this.scrollTerm(); return; }
     }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       if (w.pending) return; e.preventDefault();
@@ -20333,8 +20463,8 @@ const Academy = {
       close();
     };
     let clip = "";
-    const cutLine = () => { const v = ta.value, s = ta.selectionStart; const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", s); le = le < 0 ? v.length : le + 1; clip = v.slice(ls, le); ta.setSelectionRange(ls, le); document.execCommand("insertText", false, ""); refresh(); };
-    const pasteLine = () => { if (clip) { document.execCommand("insertText", false, clip); refresh(); } };
+    const cutLine = () => { const v = ta.value, s = ta.selectionStart; const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", s); le = le < 0 ? v.length : le + 1; clip = v.slice(ls, le); ta.setSelectionRange(ls, le); this.tdoc().execCommand("insertText", false, ""); refresh(); };
+    const pasteLine = () => { if (clip) { this.tdoc().execCommand("insertText", false, clip); refresh(); } };
     const find = () => { msg.dataset.sticky = "1"; msg.className = "ac-nano-msg ask"; msg.innerHTML = ""; const inp = h("input", { class: "ac-nano-find", placeholder: "Search", spellcheck: "false" }); msg.append("Search: ", inp); inp.focus(); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const at = ta.value.indexOf(inp.value, ta.selectionEnd); const pos = at >= 0 ? at : ta.value.indexOf(inp.value); delete msg.dataset.sticky; if (pos >= 0 && inp.value) { ta.focus(); ta.setSelectionRange(pos, pos + inp.value.length); const line = ta.value.slice(0, pos).split("\n").length; ta.scrollTop = Math.max(0, (line - 4) * 20); refresh(); } else { flash(`"${inp.value}" not found`, true); ta.focus(); } } else if (e.key === "Escape" || (e.ctrlKey && e.key === "c")) { e.preventDefault(); delete msg.dataset.sticky; lintNow(); ta.focus(); } }); };
     ta.addEventListener("input", refresh); ta.addEventListener("scroll", () => (gutter.scrollTop = ta.scrollTop));
     ta.addEventListener("keydown", e => {
@@ -20345,7 +20475,7 @@ const Academy = {
       else if (c && k === "k") { e.preventDefault(); cutLine(); }
       else if (c && k === "u") { e.preventDefault(); pasteLine(); }
       else if (c && k === "w") { e.preventDefault(); find(); }
-      else if (e.key === "Enter" && !c) { e.preventDefault(); const v = ta.value, s = ta.selectionStart; const line = v.slice(v.lastIndexOf("\n", s - 1) + 1, s); let ind = line.match(/^\s*/)[0]; if (/[:{]\s*$/.test(line) && kind !== "text") ind += "  "; document.execCommand("insertText", false, "\n" + ind); refresh(); }
+      else if (e.key === "Enter" && !c) { e.preventDefault(); const v = ta.value, s = ta.selectionStart; const line = v.slice(v.lastIndexOf("\n", s - 1) + 1, s); let ind = line.match(/^\s*/)[0]; if (/[:{]\s*$/.test(line) && kind !== "text") ind += "  "; this.tdoc().execCommand("insertText", false, "\n" + ind); refresh(); }
       else if (e.key === "Escape" && asking) { e.preventDefault(); asking = false; delete msg.dataset.sticky; lintNow(); }
     });
     const hostLabel = host && host.kind === "ctr" ? host.cname : host ? host.name : "?";
@@ -20562,16 +20692,20 @@ window.addEventListener("hashchange", () => { if (!/^#academy\/./.test(location.
 // a save is debounced; write it out right away if the tab is closed or reloaded first
 window.addEventListener("pagehide", () => { if (Academy._st) { clearTimeout(Academy._st); Academy._st = null; try { if (Academy.w) localStorage.setItem(Academy.key, JSON.stringify({ w: Academy.w, prog: Academy.prog })); } catch (e) { /* ignore */ } } });
 // terminal selection: finish a drag, show the Copy button, Ctrl+Shift+C anywhere, and typing returns to the prompt
-document.addEventListener("mouseup", () => { if (!Academy.mouseDown) return; Academy.mouseDown = false; setTimeout(() => Academy.placeCopyBtn(), 0); });
-document.addEventListener("selectionchange", () => { if (Academy.copyBtn && !Academy.mouseDown) { const sel = getSelection(); if (!sel || sel.isCollapsed) Academy.copyBtn.hidden = true; } });
-document.addEventListener("keydown", e => {
-  if (!Academy.termEl || !Academy.termEl.isConnected || App.screen !== "academy") return;
-  const sel = getSelection(), inTerm = sel && !sel.isCollapsed && Academy.out && Academy.out.contains(sel.anchorNode);
+// (also attached to the pop-out window's document, since the terminal can live there)
+const acTermDocHandlers = doc => {
+doc.addEventListener("mouseup", () => { if (!Academy.mouseDown) return; Academy.mouseDown = false; setTimeout(() => Academy.placeCopyBtn(), 0); });
+doc.addEventListener("selectionchange", () => { if (Academy.copyBtn && !Academy.mouseDown) { const sel = Academy.tsel(); if (!sel || sel.isCollapsed) Academy.copyBtn.hidden = true; } });
+doc.addEventListener("keydown", e => {
+  if (!Academy.termEl || !Academy.termEl.isConnected || (doc === document && App.screen !== "academy")) return;
+  const sel = Academy.tsel(), inTerm = sel && !sel.isCollapsed && Academy.out && Academy.out.contains(sel.anchorNode);
   if (!inTerm || e.target === Academy.input || e.target.closest && e.target.closest("input,textarea,.ac-code")) return;
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); Academy.copySelection(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { setTimeout(() => Academy.copyBtn && (Academy.copyBtn.hidden = true), 0); return; }
   if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) { sel.removeAllRanges(); Academy.copyBtn.hidden = true; Academy.input.focus({ preventScroll: true }); }
 });
+};
+acTermDocHandlers(document);
 // keep a floating terminal on screen when the window size changes
 addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnected && Academy.isFloat()) Academy.placeFloat(); });
 
@@ -20878,7 +21012,7 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
     const head = h("section", { class: "ac-card sn-head" },
       h("button", { class: "ac-link sn-back", type: "button", onclick: () => this.closeStageNotes() }, "← All stages"),
       h("div", { class: "sn-head-main" },
-        h("span", { class: "ac-stage-n", "aria-hidden": "true" }, st.icon || String(st.n)),
+        h("span", { class: "ac-stage-n", "aria-hidden": "true" }, String(st.n)),
         h("div", {}, h("span", { class: "ac-kicker" }, `Stage ${st.n} notes`), h("h1", {}, st.title), h("p", { class: "ac-muted" }, st.blurb),
           h("p", { class: "ac-read-meta" }, `${ms.length} missions · ${d} done · revision notes for the whole stage, in plain English`))),
       h("div", { class: "sn-head-btns" },
@@ -20925,7 +21059,7 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
   A.picker = function () {
     const page = picker0.call(this);
     page.querySelectorAll(".ac-stage").forEach((card, i) => { const st = Sim.stages[i]; const hd = card.querySelector(".ac-stage-h"); if (!st || !hd || !Sim.stageNotes[st.n]) return;
-      hd.after(h("div", { class: "sn-cardbar" }, h("button", { class: "sn-cardbtn", type: "button", onclick: () => this.openStageNotes(st.n) }, "📝 Stage notes"))); });
+      hd.after(h("div", { class: "sn-cardbar" }, h("button", { class: "sn-cardbtn", type: "button", onclick: () => this.openStageNotes(st.n) }, "Stage notes"))); });
     return page;
   };
   const brief0 = A.renderBriefing;
@@ -20979,7 +21113,7 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
     if (isEx(m)) { this.tab = "practice"; this.renderPanel(); }
   };
   const render0 = A.render;
-  A.render = function () { if (!this.cur) this.leaveExWorld(); return render0.call(this); };
+  A.render = function () { if (!this.cur) { this.leaveExWorld(); if (this.closePop) this.closePop(); } return render0.call(this); };
   const leave0 = A.leave;
   A.leave = function () { const m = Sim.mission(this.cur); if (isEx(m)) this.homeTab = "exercises"; return leave0.call(this); };
   const again0 = A.practiceAgain;
@@ -21008,7 +21142,7 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
       const st = Sim.stages.find(s => s.n === x.stage), n = solved(x), all = n === x.tasks.length;
       const concepts = [...new Set(x.tasks.map(d => d.concept))];
       return h("section", { class: "ac-card ex-card" + (all ? " done" : ""), style: `--hue:${(x.stage * 29 + 230) % 360}` },
-        h("header", { class: "ex-card-h" }, h("span", { class: "ac-stage-n", "aria-hidden": "true" }, x.icon),
+        h("header", { class: "ex-card-h" }, h("span", { class: "ac-stage-n", "aria-hidden": "true" }, String(x.stage)),
           h("div", {}, h("span", { class: "ac-stage-k" }, `Stage ${x.stage} · ${st ? st.title : ""}`), h("h3", {}, x.title)),
           h("span", { class: "ac-stage-c" + (all ? " done" : "") }, all ? "✓ Done" : `${n}/${x.tasks.length}`)),
         h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${n / x.tasks.length * 100}%` })),
@@ -21022,7 +21156,7 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
     const page = picker0.call(this);
     page.querySelectorAll(".ac-stage").forEach((card, i) => {
       const st = Sim.stages[i], x = st && Sim.exercises.find(e => e.stage === st.n); if (!x) return;
-      const btn = h("button", { class: "sn-cardbtn ex-cardbtn", type: "button", onclick: () => this.open(x.id) }, `🧪 Exercises · ${solved(x)}/${x.tasks.length}`);
+      const btn = h("button", { class: "sn-cardbtn ex-cardbtn", type: "button", onclick: () => this.open(x.id) }, `Exercises · ${solved(x)}/${x.tasks.length}`);
       const bar = card.querySelector(".sn-cardbar"); if (bar) bar.append(btn); else { const hd = card.querySelector(".ac-stage-h"); if (hd) hd.after(h("div", { class: "sn-cardbar" }, btn)); }
     });
     return page;
@@ -21047,7 +21181,7 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
     this.tasksEl = null;
     const st = this.prog.tasks[m.id] || {}, n = m.tasks.filter(d => st[d.id]).length, stage = Sim.stages.find(s => s.n === m.stage), done = this.prog.done[m.id];
     p.append(h("header", { class: "ac-ph" },
-      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, m.icon),
+      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, String(m.stage)),
       h("div", { class: "ac-ph-main" },
         h("span", { class: "ac-kicker" }, `Exercises · Stage ${m.stage} · ${stage ? stage.title : ""}`),
         h("h1", {}, m.title),
@@ -21076,11 +21210,11 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
       const ok = !!st[d.id]; if ((show === "todo" && ok) || (show === "done" && !ok)) return;
       const lv = s.lv[d.id] || 0, from = d.from && Sim.mission(d.from);
       const rungs = [];
-      if (lv >= 1) rungs.push(h("div", { class: "ex-rung r1" }, h("span", { class: "ex-rung-k" }, "💡 Nudge"), h("p", { html: this.md(d.hints[0]) })));
-      if (lv >= 2) rungs.push(h("div", { class: "ex-rung r2" }, h("span", { class: "ex-rung-k" }, "🔧 Tool"), h("p", { html: this.md(d.hints[1]) })));
-      if (lv >= 3) rungs.push(h("div", { class: "ex-rung r3" }, h("span", { class: "ex-rung-k" }, "✅ Answer"), h("p", { class: "ex-rung-tip" }, "Click a line to type it into the terminal, then press Enter."),
-        h("ol", { class: "ex-steps" }, d.sol.map(step => h("li", {}, h("button", { type: "button", class: "ac-step mono", onclick: () => this.useExStep(step) }, typeof step === "string" ? step : `✏️ edit ${step.edit}`))))));
-      const hintBtn = lv < RUNGS.length ? h("button", { type: "button", class: "ex-hintbtn", onclick: () => this.showRung(m, d) }, lv === 0 ? "💡 Hint" : lv === 1 ? "🔧 Show the tool" : "✅ Show the answer") : null;
+      if (lv >= 1) rungs.push(h("div", { class: "ex-rung r1" }, h("span", { class: "ex-rung-k" }, "Nudge"), h("p", { html: this.md(d.hints[0]) })));
+      if (lv >= 2) rungs.push(h("div", { class: "ex-rung r2" }, h("span", { class: "ex-rung-k" }, "Tool"), h("p", { html: this.md(d.hints[1]) })));
+      if (lv >= 3) rungs.push(h("div", { class: "ex-rung r3" }, h("span", { class: "ex-rung-k" }, "Answer"), h("p", { class: "ex-rung-tip" }, "Click a line to type it into the terminal, then press Enter."),
+        h("ol", { class: "ex-steps" }, d.sol.map(step => h("li", {}, h("button", { type: "button", class: "ac-step mono", onclick: () => this.useExStep(step) }, typeof step === "string" ? step : `edit ${step.edit}`))))));
+      const hintBtn = lv < RUNGS.length ? h("button", { type: "button", class: "ex-hintbtn", onclick: () => this.showRung(m, d) }, lv === 0 ? "Hint" : lv === 1 ? "Show the tool" : "Show the answer") : null;
       list.append(h("li", { class: "ex-item" + (ok ? " ok" : "") + (focus === d && !ok ? " focus" : "") + (flash && ok && !prev.has(d.id) ? " pop" : ""), "data-id": d.id, id: "ex-" + d.id },
         h("div", { class: "ex-item-h" },
           h("span", { class: "mark", "aria-label": ok ? "Solved" : `Challenge ${i + 1}` }, ok ? "" : String(i + 1)),
@@ -21380,7 +21514,7 @@ const App = {
     let mood = "normal", eyebrow, title, line;
     if (goalMet) { mood = "happy"; eyebrow = "Today: done ✓"; title = "You learned something new today!"; line = `Daily goal smashed. Your streak is ${streak} day${streak === 1 ? "" : "s"}. See you tomorrow, or keep going for bonus XP.`; }
     else if (lit) { mood = "happy"; eyebrow = "Today: in progress"; title = "Nice, you're learning today!"; line = `${goal - log.xp} more XP to hit your daily goal.`; }
-    else if (isNew) { eyebrow = "Hi, I'm Pip 👋"; title = "Learn DevOps by playing"; line = "Short lessons, quick games and real labs. Your first level takes about 5 minutes."; }
+    else if (isNew) { eyebrow = "Hi, I'm Pip"; title = "Learn DevOps by playing"; line = "Short lessons, quick games and real labs. Your first level takes about 5 minutes."; }
     else if (streak) { mood = "sad"; eyebrow = "Streak at risk!"; title = "You haven't learned anything today"; line = `One quick level keeps your 🔥 ${streak}-day streak alive.`; }
     else { mood = "think"; eyebrow = name ? `Welcome back, ${name}` : "Welcome back"; title = "Ready to learn something new?"; line = "Finish one level today to start a new streak."; }
 
@@ -21399,7 +21533,7 @@ const App = {
         h("p", {}, line),
         learned.length || log.practice ? h("div", { class: "learned" }, h("small", {}, "Learned today:"),
           learned.map(lv => h("span", { class: "learned-chip" }, `${lv.icon} ${lv.title}`)),
-          log.practice ? h("span", { class: "learned-chip" }, `💪 Practice ×${log.practice}`) : null) : null,
+          log.practice ? h("span", { class: "learned-chip" }, `Practice ×${log.practice}`) : null) : null,
         h("div", { class: "today-actions" }, cta)));
     setTimeout(() => setPipMood(pip, mood), 50);
 
@@ -21428,7 +21562,7 @@ const App = {
       h("div", { class: "streak-links" },
         h("button", { class: "link-btn", type: "button", onclick: () => this.openGoal() },
           `🎯 ${(DAY_GOALS.find(g => g.xp === goal) || {}).name || "Custom"} · ${goal} XP`),
-        h("button", { class: "link-btn", type: "button", onclick: () => openStats() }, "📊 Stats")));
+        h("button", { class: "link-btn", type: "button", onclick: () => openStats() }, "Stats")));
 
     root.append(h("div", { class: "home-top" }, today, streakCard));
 
@@ -21479,7 +21613,7 @@ const App = {
             h("div", { class: "progress" }, h("i", { style: `width:${done / total * 100}%` })),
             h("small", {}, `${done}/${total}`)),
           complete && !claimed
-            ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "🎁 Open reward")
+            ? h("button", { class: "btn btn-sun", type: "button", onclick: () => openChest(t.id, () => this.renderHome()) }, "Open reward")
             : h("button", { class: "btn " + (rec ? "btn-go" : ""), type: "button", onclick: go }, done === 0 ? "Start" : cur >= 0 ? "Continue" : "Open map"))));
     });
     root.append(grid);
@@ -21598,9 +21732,9 @@ const App = {
           return h("span", { class: "mini-badge" + (got ? " got" : ""), title: got ? `${n}-day streak reached` : `Reach a ${n}-day streak` }, h("b", {}, got ? "🔥" : "🔒"), h("small", {}, `${n} days`)); }),
         Object.keys(Store.data.monthly || {}).sort().map(ym => h("span", { class: "mini-badge got", title: `${monthName(ym)} challenge complete` }, h("b", {}, "🏅"), h("small", {}, `${monthName(ym).slice(0, 3)} ${ym.slice(2, 4)}`)))),
       h("div", { class: "profile-tools" },
-        h("button", { class: "btn btn-small", type: "button", onclick: () => openStats() }, "📊 Stats"),
-        h("button", { class: "btn btn-small", type: "button", onclick: () => openAppSettings() }, "📲 App & reminders"),
-        h("button", { class: "btn btn-small", type: "button", onclick: () => openBackup() }, "💾 Backup")),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openStats() }, "Stats"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openAppSettings() }, "App & reminders"),
+        h("button", { class: "btn btn-small", type: "button", onclick: () => openBackup() }, "Backup")),
       h("details", { class: "profile-more" }, h("summary", {}, `Achievements (${Object.keys(Store.data.ach).length}/${ACHIEVEMENTS.length})`), achList),
       h("details", { class: "profile-more" }, h("summary", {}, "All ranks"),
         h("ol", { class: "ranks" }, RANKS.map((r, i) => h("li", { class: i < rk.i ? "past" : i === rk.i ? "me" : "" },

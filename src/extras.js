@@ -52,7 +52,7 @@ function buyFreeze() {
   if ((Store.data.freezes || 0) >= FREEZE_MAX) return toast(`You can hold ${FREEZE_MAX} freezes at most.`);
   if ((Store.data.coins || 0) < FREEZE_COST) return toast(`You need 🪙 ${FREEZE_COST}. Earn coins from levels, quests and stories.`);
   Store.data.coins -= FREEZE_COST; Store.data.freezes = (Store.data.freezes || 0) + 1; Store.save();
-  Sfx.play("pop"); toast("🧊 Streak freeze ready! It's used automatically if you miss a day.");
+  Sfx.play("pop"); toast("Streak freeze ready! It's used automatically if you miss a day.");
 }
 // Called from touchStreak whenever the streak grows.
 function checkMilestone(n) {
@@ -88,14 +88,14 @@ function checkMonthly() {
 function openPractice() {
   const ms = QBank.mistakes(), canPlay = QBank.pool().length >= 3;
   const book = h("details", { class: "notebook", open: ms.length > 0 && ms.length <= 4 },
-    h("summary", {}, `📓 Mistakes notebook (${ms.length})`),
+    h("summary", {}, `Mistakes notebook (${ms.length})`),
     ms.length ? h("ul", {}, ms.map(m => h("li", {},
       h("b", {}, m.q), h("span", { class: "nb-ans" }, `✓ ${m.options[0]}`), m.why ? h("small", {}, m.why) : null,
       h("small", { class: "nb-meta" }, `${m.right || 0}/2 right in practice${m.lv && LEVEL_INDEX[m.lv] != null ? " · from " + LEVELS[LEVEL_INDEX[m.lv]].title : ""}`))))
       : h("p", {}, "Empty! Questions you get wrong in levels land here, and leave once you get them right twice in practice."));
   openOverlay(h("div", { class: "card modal practice" },
     h("div", { class: "eyebrow" }, "Practice"),
-    h("h2", {}, "💪 Quick review"),
+    h("h2", {}, "Quick review"),
     h("p", {}, ms.length ? `5 questions. ${ms.length === 1 ? "Your mistake comes" : `Your ${Math.min(3, ms.length)} newest mistakes come`} first. +5 XP per right answer, +10 XP for finishing.` : "5 questions from levels you've played. +5 XP per right answer, +10 XP for finishing."),
     book,
     h("div", { class: "modal-actions" },
@@ -117,7 +117,7 @@ function runPractice(qs) {
       if (o.k === 0) {
         right++; e.currentTarget.classList.add("right"); Sfx.play("good");
         let extra = "";
-        if (m[q.k]) { m[q.k].right = (m[q.k].right || 0) + 1; if (m[q.k].right >= 2) { delete m[q.k]; extra = " Mastered! It's out of your notebook. 🎉"; } }
+        if (m[q.k]) { m[q.k].right = (m[q.k].right || 0) + 1; if (m[q.k].right >= 2) { delete m[q.k]; extra = " Mastered! It's out of your notebook."; } }
         note.innerHTML = `<b>${pickOne(CHEERS)}</b> ${esc(q.why || "")}${extra}`;
       } else {
         e.currentTarget.classList.add("wrong"); Sfx.play("bad");
@@ -138,7 +138,7 @@ function runPractice(qs) {
     addXp(gain); Sfx.play("win"); if (right === qs.length) Confetti.fire();
     openOverlay(h("div", { class: "card modal" },
       h("div", { class: "eyebrow" }, "Practice done"),
-      h("h2", {}, right === qs.length ? "Perfect review! 🌟" : right >= qs.length / 2 ? "Nice work! 💪" : "Good effort!"),
+      h("h2", {}, right === qs.length ? "Perfect review!" : right >= qs.length / 2 ? "Nice work!" : "Good effort!"),
       h("div", { class: "xp-gain" }, `${right}/${qs.length} right · +${gain} XP`),
       h("p", {}, `${QBank.mistakes().length} question${QBank.mistakes().length === 1 ? "" : "s"} left in your notebook.`),
       h("div", { class: "modal-actions" },
@@ -195,7 +195,7 @@ function openStats() {
 
   openOverlay(h("div", { class: "card modal stats" },
     h("div", { class: "eyebrow" }, "Your learning"),
-    h("h2", {}, "📊 Stats"),
+    h("h2", {}, "Stats"),
     h("div", { class: "profile-stats" }, [["Days learned", days], ["Current streak", liveStreak()], ["Best streak", Math.max(Store.data.bestStreak || 0, liveStreak())], ["Levels played", lessons], ["Practice runs", Store.data.practiceTotal || 0], ["Total XP", Store.data.xp]]
       .map(([l, v]) => h("div", {}, h("b", {}, v), h("small", {}, l)))),
     h("h3", { class: "profile-h" }, "XP per day · last 14 days"), bars,
@@ -216,7 +216,7 @@ const STORIES = [
         { t: "Open the monitoring dashboard and check what changed recently", ok: true, why: "Look before you touch. Dashboards and the change log tell you where to start." },
         { t: "Restart every server right away", why: "Restarting can wipe the evidence (logs, memory) and often doesn't fix the real cause." },
         { t: "Email the whole company that the site is down", why: "Tell people, yes, but through the incident channel. First find out what's going on." }] },
-    { text: "📈 The dashboard shows errors jumped at <b>2:51 AM</b>. The deploy log shows <b>v2.14 went out at 2:50 AM</b>. What now?",
+    { text: "The dashboard shows errors jumped at <b>2:51 AM</b>. The deploy log shows <b>v2.14 went out at 2:50 AM</b>. What now?",
       choices: [
         { t: "Roll back to v2.13", ok: true, why: "Fix the customer impact first. Roll back now, debug tomorrow with coffee." },
         { t: "Debug v2.14's code live on the production servers", why: "Slow and risky at 3 AM while customers are failing. Restore service first." },
@@ -227,7 +227,7 @@ const STORIES = [
         { t: "Find out who wrote the bug", why: "Blame makes people hide mistakes. Ask what let the bug through, not who." },
         { t: "Nothing, it's fixed", why: "Then it happens again. Every incident should make the system stronger." }] }] },
   { id: "disk", icon: "💾", title: "No space left on device", blurb: "The app crashed and the logs mention a full disk.", steps: [
-    { text: "💥 CatShop's API crashed. Its last log line says <code>No space left on device</code>. What do you run first?",
+    { text: "CatShop's API crashed. Its last log line says <code>No space left on device</code>. What do you run first?",
       choices: [
         { t: "<code>df -h</code> to see which disk is full", ok: true, why: "df shows free space per filesystem. Confirm the problem before fixing it." },
         { t: "Reboot the server", why: "A full disk is still full after a reboot. The app will crash again." },
@@ -237,23 +237,23 @@ const STORIES = [
         { t: "Empty it with <code>truncate -s 0 /var/log/app.log</code> (save a copy first if you need it)", ok: true, why: "Truncating frees the space even while the app keeps the file open. Deleting an open file doesn't free space until the process restarts." },
         { t: "Delete the database files, they're big too", why: "That's your customers' data! Never free space by deleting things you don't understand." },
         { t: "Order a bigger disk and wait for it", why: "A bigger disk helps later. Right now the app is down, and the log will fill any disk eventually." }] },
-    { text: "😮‍💨 The app is back. How do you stop this from happening again?",
+    { text: "The app is back. How do you stop this from happening again?",
       choices: [
         { t: "Set up logrotate and an alert at 80% disk usage", ok: true, why: "Rotation keeps logs small. The alert warns you days before the disk fills." },
         { t: "Remember to check the disk every Monday", why: "Humans forget. Automate it and alert on it." },
         { t: "Turn off logging", why: "Then the next incident is a mystery. Keep logs, just rotate them." }] }] },
   { id: "secret", icon: "🔑", title: "A secret leaked on GitHub", blurb: "A cloud access key was pushed to a public repo.", steps: [
-    { text: "😱 A teammate pushed a commit with a <b>cloud access key</b> to a <b>public</b> GitHub repo 10 minutes ago. What's the first move?",
+    { text: "A teammate pushed a commit with a <b>cloud access key</b> to a <b>public</b> GitHub repo 10 minutes ago. What's the first move?",
       choices: [
         { t: "Revoke the key in the cloud console right now, then make a new one", ok: true, why: "Bots scan GitHub for keys within minutes. Only revoking the key makes it useless." },
         { t: "Delete the commit and force-push", why: "Too late. Bots and forks may already have it, and the key still works." },
         { t: "Make the repo private", why: "It was public, so assume it's already copied. The key still works until you revoke it." }] },
-    { text: "🔒 The old key is revoked. What do you check next?",
+    { text: "The old key is revoked. What do you check next?",
       choices: [
         { t: "The cloud audit logs (like AWS CloudTrail) for anything that key did", ok: true, why: "Find out if someone used it: new servers, new users, data downloads." },
         { t: "Nothing, the key is dead now", why: "Attackers often create their own keys or servers while they have access. Check the logs." },
         { t: "Ask the teammate to promise not to do it again", why: "Promises don't scale. You still need to know if the key was abused." }] },
-    { text: "🛡️ The logs are clean. Phew! How do you prevent the next leak?",
+    { text: "The logs are clean. Phew! How do you prevent the next leak?",
       choices: [
         { t: "Turn on secret scanning and a pre-commit hook, and keep keys in a secrets manager", ok: true, why: "Tools catch keys before they're pushed, and apps read secrets at runtime instead of from code." },
         { t: "Put a note in the README: “don't commit keys”", why: "Everyone has a bad day. Automated checks catch what people miss." },
@@ -263,7 +263,7 @@ function openStories() {
   const done = Store.data.stories || {};
   openOverlay(h("div", { class: "card modal" },
     h("div", { class: "eyebrow" }, "Incident stories"),
-    h("h2", {}, "📖 What would you do?"),
+    h("h2", {}, "What would you do?"),
     h("p", {}, `Real situations DevOps engineers face. Pick the best move at each step. +${STORY_XP} XP and 🪙 ${STORY_COINS} the first time you finish one.`),
     h("div", { class: "story-list" }, STORIES.map(s => h("button", { class: "story-pick" + (done[s.id] ? " done" : ""), type: "button", onclick: () => runStory(s) },
       h("span", { class: "story-ic" }, s.icon),
@@ -299,7 +299,7 @@ function runStory(s) {
     addXp(gain); Sfx.play("win"); Confetti.fire();
     openOverlay(h("div", { class: "card modal" },
       h("div", { class: "eyebrow" }, "Incident resolved"),
-      h("h2", {}, first === s.steps.length ? "Flawless! You'd be great on call 😎" : "Incident resolved! 🎉"),
+      h("h2", {}, first === s.steps.length ? "Flawless! You'd be great on call" : "Incident resolved!"),
       h("div", { class: "xp-gain" }, `${first}/${s.steps.length} best moves on the first try · +${gain} XP${firstTime ? ` · +🪙 ${STORY_COINS}` : ""}`),
       h("div", { class: "modal-actions" },
         h("button", { class: "btn", type: "button", onclick: openStories }, "More stories"),
@@ -324,7 +324,7 @@ function openBackup() {
   const msg = h("p", { class: "daily-note" });
   openOverlay(h("div", { class: "card modal" },
     h("div", { class: "eyebrow" }, "Backup & restore"),
-    h("h2", {}, "💾 Move your progress"),
+    h("h2", {}, "Move your progress"),
     h("p", {}, "Your progress is saved in this browser only. Copy this code to keep it safe, or paste it on another device."),
     out,
     h("div", { class: "modal-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: async () => {
@@ -368,7 +368,7 @@ async function setReminders(on) {
 function eveningNudge() {
   if (!Store.data.remind || learnedToday() || new Date().getHours() < 18 || Store.data.nudged === todayStr()) return;
   Store.data.nudged = todayStr(); Store.save();
-  setTimeout(() => toast(liveStreak() ? `🔥 Don't lose your ${liveStreak()}-day streak! One quick level is enough.` : "🌙 Still time to learn something today!"), 2500);
+  setTimeout(() => toast(liveStreak() ? `Don't lose your ${liveStreak()}-day streak! One quick level is enough.` : "Still time to learn something today!"), 2500);
 }
 function openAppSettings() {
   const status = h("p", { class: "daily-note" });
@@ -384,14 +384,14 @@ function openAppSettings() {
   const installBtn = installPrompt ? h("button", { class: "btn btn-go", type: "button", onclick: async () => {
     installPrompt.prompt(); const r = await installPrompt.userChoice; installPrompt = null;
     installBtn.disabled = true; installBtn.textContent = r.outcome === "accepted" ? "Installed ✓" : "Install";
-  } }, "📲 Install DevOps Quest") : null;
+  } }, "Install DevOps Quest") : null;
   openOverlay(h("div", { class: "card modal" },
     h("div", { class: "eyebrow" }, "App & reminders"),
-    h("h2", {}, "📲 Make it a daily habit"),
+    h("h2", {}, "Make it a daily habit"),
     h("p", {}, installBtn ? "Install DevOps Quest like an app: its own icon, full screen, and it works offline." :
       "To install: open the browser menu and pick “Install app” or “Add to Home Screen”. On iPhone, use Share → Add to Home Screen."),
     installBtn ? h("div", { class: "modal-actions" }, installBtn) : null,
-    h("h3", { class: "profile-h" }, "🔔 Streak reminders"),
+    h("h3", { class: "profile-h" }, "Streak reminders"),
     h("p", {}, "A friendly evening nudge from Pip on days you haven't learned anything yet."),
     h("div", { class: "modal-actions" }, remindBtn), status,
     h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", onclick: () => App.openProfile() }, "Back"))));

@@ -94,7 +94,7 @@ LEVELS.push(
         { task: "Read the logs of <b>shop</b>.", hint: "docker logs shop", accept: [/^docker (container )?logs (-f )?shop$/], out: "CatShop listening on port 3000\nGET /health 200 2ms", why: "Logs are your best friend when things break. <code>-f</code> follows them live.", tip: "<code>docker logs NAME</code>" },
         { task: "Open a shell <b>inside</b> the shop container.", hint: "docker exec -it shop sh", accept: [/^docker exec -it shop (sh|bash|\/bin\/sh|\/bin\/bash)$/], out: "/app # (you're inside the box! type exit to leave)", why: "You're inside the container. Great for debugging.", tip: "<code>docker exec -it NAME sh</code>" },
         { task: "Stop the shop container.", hint: "docker stop shop", accept: [/^docker (container )?stop shop$/], out: "shop", why: "Stopped. <code>docker rm shop</code> would delete it completely.", tip: "<code>docker stop NAME</code>" }
-      ], doneSay: "You build, run, inspect and stop containers like a pro! 🐳"
+      ], doneSay: "You build, run, inspect and stop containers like a pro!"
     }, next),
     next => quizRound(api, [
       { q: "What's the difference between an image and a container?", options: ["Image = frozen box. Container = a running copy of it", "They are the same", "A container is a picture", "Images run, containers sleep"], why: "One image → many containers." },
@@ -132,7 +132,7 @@ LEVELS.push(
         { options: ["node:20-slim", "node:20 AS build", "ubuntu:latest", "scratch-everything"], why: "A slim base image = smaller and fewer security holes.", hint: "We want a SMALL image for running." },
         { options: ["--from=build", "--from=internet", "--all", "../"], why: "Copy the built files from stage 1.", hint: "Copy from the build stage." },
         { options: ["node", "root", "admin", "everyone"], why: "Don't run as root! The node image has a normal user called node.", hint: "Not the boss user." }
-      ], doneSay: "A small, fast, cache-friendly, non-root image. Chef's kiss! 👌"
+      ], doneSay: "A small, fast, cache-friendly, non-root image. Chef's kiss!"
     }, next),
     next => secretHunt(api, [
       { name: "Dockerfile (written in a hurry)", lines: [
@@ -181,7 +181,7 @@ LEVELS.push(
         { options: ["db", "localhost", "192.168.1.1", "postgres.com"], why: "Services find each other by name on the Compose network.", hint: "Use the database's service name." },
         { options: ["postgres:16", "catshop:latest", "nginx", "node:20"], why: "The official PostgreSQL image, version 16.", hint: "Which database are we using?" },
         { options: ["volumes", "ports", "backup", "disk"], why: "A volume keeps the data safe when the container is replaced.", hint: "Database data must survive restarts." }
-      ], doneSay: "Two services, one network, data that survives. Beautiful! 🎶"
+      ], doneSay: "Two services, one network, data that survives. Beautiful!"
     }, next),
     next => shellGame(api, {
       title: "deploy@catshop-server ~/catshop", prompt: "deploy@catshop-server:~/catshop$", intro: "Now run the stack on the server!",

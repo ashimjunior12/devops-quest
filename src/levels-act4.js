@@ -22,38 +22,38 @@ LEVELS.push(
   game: api => {
     const flat = (v, n = 10) => Array(n).fill(v);
     const A = dashboard([
-      spark("👥 Requests/s", [100, 110, 120, 300, 800, 1500, 1600, 1600, 1550, 1600], { max: 1800, unit: "", color: "#3fd6a8" }),
-      spark("🔥 CPU", [30, 32, 35, 45, 70, 92, 99, 99, 98, 99], { warn: 90 }),
-      spark("🧠 Memory", [40, 41, 40, 42, 44, 45, 45, 46, 45, 46], { warn: 90 }),
-      spark("🐢 Latency", [0.2, 0.2, 0.2, 0.4, 1.2, 3.1, 4.5, 4.8, 4.6, 4.9], { max: 5, unit: "s", warn: 2 })
-    ], ["INFO  Black Friday sale started! 🎉", "WARN  request queue is very long", "WARN  CPU at 99% on all pods"]);
+      spark("Requests/s", [100, 110, 120, 300, 800, 1500, 1600, 1600, 1550, 1600], { max: 1800, unit: "", color: "#3fd6a8" }),
+      spark("CPU", [30, 32, 35, 45, 70, 92, 99, 99, 98, 99], { warn: 90 }),
+      spark("Memory", [40, 41, 40, 42, 44, 45, 45, 46, 45, 46], { warn: 90 }),
+      spark("Latency", [0.2, 0.2, 0.2, 0.4, 1.2, 3.1, 4.5, 4.8, 4.6, 4.9], { max: 5, unit: "s", warn: 2 })
+    ], ["INFO  Black Friday sale started!", "WARN  request queue is very long", "WARN  CPU at 99% on all pods"]);
     const B = dashboard([
-      spark("👥 Requests/s", [200, 210, 190, 205, 200, 210, 195, 200, 205, 200], { max: 400, unit: "", color: "#3fd6a8" }),
-      spark("🔥 CPU", [30, 31, 30, 32, 31, 30, 33, 31, 30, 32], { warn: 90 }),
-      spark("🧠 Memory", [30, 42, 55, 68, 81, 94, 99, 30, 44, 58], { warn: 90 }),
+      spark("Requests/s", [200, 210, 190, 205, 200, 210, 195, 200, 205, 200], { max: 400, unit: "", color: "#3fd6a8" }),
+      spark("CPU", [30, 31, 30, 32, 31, 30, 33, 31, 30, 32], { warn: 90 }),
+      spark("Memory", [30, 42, 55, 68, 81, 94, 99, 30, 44, 58], { warn: 90 }),
       spark("❌ Errors", [0, 0, 0, 0, 1, 3, 12, 0, 0, 0], { max: 15, warn: 5 })
     ], ["WARN  memory at 94%", "ERROR OOMKilled: container used too much memory", "INFO  pod restarted", "WARN  memory growing again…"]);
     const C = dashboard([
-      spark("👥 Requests/s", flat(300).map((v, i) => v + (i % 3) * 5), { max: 600, unit: "", color: "#3fd6a8", mark: 5 }),
-      spark("🔥 CPU", [35, 34, 36, 35, 34, 36, 35, 37, 36, 35], { warn: 90, mark: 5 }),
-      spark("🧠 Memory", [50, 51, 50, 52, 51, 50, 52, 51, 50, 51], { warn: 90, mark: 5 }),
+      spark("Requests/s", flat(300).map((v, i) => v + (i % 3) * 5), { max: 600, unit: "", color: "#3fd6a8", mark: 5 }),
+      spark("CPU", [35, 34, 36, 35, 34, 36, 35, 37, 36, 35], { warn: 90, mark: 5 }),
+      spark("Memory", [50, 51, 50, 52, 51, 50, 52, 51, 50, 51], { warn: 90, mark: 5 }),
       spark("❌ Errors", [0.4, 0.5, 0.4, 0.5, 0.4, 12, 15, 14, 16, 15], { max: 20, warn: 5, mark: 5 })
     ], ["INFO  deployed version v2.3", "ERROR TypeError: cart is undefined", "ERROR checkout failed for user 4412"]);
     const D = dashboard([
-      spark("👥 Requests/s", [150, 160, 150, 155, 160, 150, 155, 150, 160, 150], { max: 300, unit: "", color: "#3fd6a8" }),
-      spark("🔥 CPU", [25, 26, 25, 27, 26, 25, 24, 22, 20, 18], { warn: 90 }),
-      spark("💽 Disk", [70, 74, 79, 84, 89, 94, 98, 100, 100, 100], { warn: 90 }),
+      spark("Requests/s", [150, 160, 150, 155, 160, 150, 155, 150, 160, 150], { max: 300, unit: "", color: "#3fd6a8" }),
+      spark("CPU", [25, 26, 25, 27, 26, 25, 24, 22, 20, 18], { warn: 90 }),
+      spark("Disk", [70, 74, 79, 84, 89, 94, 98, 100, 100, 100], { warn: 90 }),
       spark("❌ Errors", [0, 0, 0, 0, 0, 1, 4, 9, 11, 12], { max: 15, warn: 5 })
     ], ["WARN  log file app.log is 40 GB", "ERROR No space left on device", "ERROR could not save upload"]);
     rounds(api, [
       next => quizRound(api, [
-        { pic: A, say: "Case 1: The big sale started and everything got slow.", q: "🕵️ Case 1: What's wrong?", options: ["Way more traffic than usual. The servers are too busy", "A memory leak", "The disk is full", "A bad new version"], why: "Traffic jumped 15× and CPU hit 99%. Saturation!", hint: "Look at Requests and CPU together." },
+        { pic: A, say: "Case 1: The big sale started and everything got slow.", q: "Case 1: What's wrong?", options: ["Way more traffic than usual. The servers are too busy", "A memory leak", "The disk is full", "A bad new version"], why: "Traffic jumped 15× and CPU hit 99%. Saturation!", hint: "Look at Requests and CPU together." },
         { pic: A, say: "You found it! Now pick the fix.", q: "How do we fix Case 1?", options: ["Scale out: add more pods or servers (or let the autoscaler do it)", "Turn the website off", "Delete the logs", "Roll back the code"], why: "More pods share the crowd." },
-        { pic: B, say: "Case 2: Pods keep restarting, but traffic is normal.", q: "🕵️ Case 2: What's wrong?", options: ["Memory keeps growing until the container is killed (a memory leak)", "Too much traffic", "The CPU is too slow", "DNS is broken"], why: "Memory climbs, OOMKilled, restart, climbs again. Classic leak!", hint: "Which chart looks like a saw?" },
+        { pic: B, say: "Case 2: Pods keep restarting, but traffic is normal.", q: "Case 2: What's wrong?", options: ["Memory keeps growing until the container is killed (a memory leak)", "Too much traffic", "The CPU is too slow", "DNS is broken"], why: "Memory climbs, OOMKilled, restart, climbs again. Classic leak!", hint: "Which chart looks like a saw?" },
         { pic: B, say: "Now pick the fix for the leak.", q: "How do we fix Case 2?", options: ["Restarts buy time; find and fix the leak in the code", "Ignore it, it restarts by itself", "Remove the memory limit forever", "Add more traffic"], why: "Restarts are a bandage. Fix the code." },
-        { pic: C, say: "Case 3: Checkout broke right after lunch. See the dashed line?", q: "🕵️ Case 3: What's wrong?", options: ["The new version v2.3 has a bug", "Too much traffic", "The disk is full", "A memory leak"], why: "Errors jumped exactly when v2.3 was deployed.", hint: "What happened at the dashed line?" },
+        { pic: C, say: "Case 3: Checkout broke right after lunch. See the dashed line?", q: "Case 3: What's wrong?", options: ["The new version v2.3 has a bug", "Too much traffic", "The disk is full", "A memory leak"], why: "Errors jumped exactly when v2.3 was deployed.", hint: "What happened at the dashed line?" },
         { pic: C, say: "Users can't pay! Fastest safe fix?", q: "How do we fix Case 3?", options: ["Roll back to v2.2, then fix the bug calmly", "Add 10 more servers", "Restart the router", "Wait and see"], why: "Rollback first. Fix later." },
-        { pic: D, say: "Case 4: Uploads fail, but CPU is quiet.", q: "🕵️ Case 4: What's wrong?", options: ["The disk is full of giant log files", "Too much traffic", "A bad deploy", "The CPU is too hot"], why: "Disk 100% and \"No space left on device\".", hint: "Read the logs." },
+        { pic: D, say: "Case 4: Uploads fail, but CPU is quiet.", q: "Case 4: What's wrong?", options: ["The disk is full of giant log files", "Too much traffic", "A bad deploy", "The CPU is too hot"], why: "Disk 100% and \"No space left on device\".", hint: "Read the logs." },
         { pic: D, say: "How do we stop this for good?", q: "How do we fix Case 4?", options: ["Clean old logs, turn on log rotation, and alert at 80% disk", "Write even more logs", "Turn off monitoring", "Buy a new keyboard"], why: "Rotate logs and get warned BEFORE the disk is full." }
       ], next),
       next => binGame(api, {
@@ -64,7 +64,7 @@ LEVELS.push(
           { icon: "📝", label: "2026-11-24 10:02 ERROR payment declined for order 881", bin: "l", why: "A line describing one event.", hint: "A diary line." },
           { icon: "🧭", label: "Request #42: web 20ms → cart 15ms → payments 900ms", bin: "t", why: "Traces show where time is spent across services.", hint: "One request through many services." },
           { icon: "⏱️", label: "95% of requests finish in under 300ms", bin: "m", why: "Latency percentiles are metrics.", hint: "A number about speed." }
-        ], doneSay: "Detective skills unlocked! 🕵️"
+        ], doneSay: "Detective skills unlocked!"
       }, next)
     ]);
   }
@@ -110,7 +110,7 @@ LEVELS.push(
         { icon: "🏚️", label: "catshop.com is completely down", bin: "page", why: "Total outage = page.", hint: "Everything is down!" },
         { icon: "📈", label: "One pod's CPU hit 85% for 1 minute, then dropped", bin: "ticket", why: "A blip with no user impact. Maybe not even a ticket!", hint: "Did users feel it?" },
         { icon: "💽", label: "Database disk will be full in 3 hours", bin: "page", why: "It will become an outage tonight. Act now.", hint: "When will it break?" }
-      ], doneSay: "Smart alerts = rested engineers = better engineers. 😴"
+      ], doneSay: "Smart alerts = rested engineers = better engineers."
     }, next),
     next => quizRound(api, [
       { q: "CatShop's SLO is 99.9% availability per month. About how much downtime is allowed?", options: ["About 43 minutes", "About 7 hours", "Zero seconds", "About 4 days"], why: "0.1% of 30 days ≈ 43 minutes. That's the error budget.", hint: "30 days × 24 h × 60 min × 0.001" },
@@ -244,7 +244,7 @@ LEVELS.push(
         { icon: "🏗️", label: "Terraform infra", desc: "Network, servers/cluster, DB." }, { icon: "🎭", label: "Deploy to staging", desc: "Test the real thing safely." },
         { icon: "🔒", label: "DNS + HTTPS", desc: "catshop.com with a certificate." }, { icon: "🚀", label: "Deploy to production", desc: "Canary or rolling." },
         { icon: "📈", label: "Monitoring + alerts", desc: "Dashboards, SLOs, on-call." }, { icon: "💾", label: "Backups + runbook", desc: "Ready for disasters." }
-      ], doneSay: "That's a complete, professional launch plan! 🗺️"
+      ], doneSay: "That's a complete, professional launch plan!"
     }, next),
     next => fillGame(api, {
       file: ".github/workflows/deploy.yml", prompt: "Write the final CD job: after the tests pass, log in to the server over SSH and roll out the new version.",
@@ -255,7 +255,7 @@ LEVELS.push(
         { options: ["pull", "push", "init", "destroy"], why: "Download the new image version.", hint: "Get the new images." },
         { options: ["-d", "--delete", "-forever", "--build-everything"], why: "Start in the background. Only changed containers are replaced.", hint: "Run in the background." },
         { options: ["health", "admin", "delete-all", "login"], why: "A smoke test: if /health fails, the job turns red and you know right away.", hint: "Check the app is healthy." }
-      ], doneSay: "Push to main → tested → built → deployed → checked. Fully automatic! 🎉"
+      ], doneSay: "Push to main → tested → built → deployed → checked. Fully automatic!"
     }, next),
     next => bossFight(api, [
       { q: "Users can't open catshop.com, but the IP address works. What's broken?", options: ["DNS", "Docker", "Git", "The CPU"], why: "Name fails, IP works = DNS." },

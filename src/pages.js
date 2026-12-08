@@ -262,7 +262,7 @@ jobs:
             docker image prune -f
             sleep 5
             curl --fail https://yourdomain.com/health`]],
-    after: `<p class="tip">Push a small change and watch the Actions tab. When it's green, refresh your site. You just did continuous deployment! 🤖</p>`
+    after: `<p class="tip">Push a small change and watch the Actions tab. When it's green, refresh your site. You just did continuous deployment!</p>`
   },
   {
     id: "pb-11", icon: "⏪", title: "Roll back when something breaks", level: "release",

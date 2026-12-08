@@ -34,7 +34,7 @@ LEVELS.push(
     { q: "What does -p 8080:3000 mean in docker run?", options: ["Port 8080 on your computer goes to 3000 in the container", "Use 8080 CPUs", "Start 3000 containers", "Retry 8080 times"], why: "host:container." },
     { q: "Which file stops .env and node_modules from going into Git?", options: [".gitignore", "Dockerfile", "README.md", "package.json"], why: ".gitignore lists files Git should ignore." },
     { q: "A tiny URL that tells you \"the app is OK\" is called…", options: ["a health check (/health)", "a commit", "a branch", "a firewall"], why: "Load balancers and deploy scripts call it." }
-  ], () => api.win(), { name: "Laptop Gremlin", hue: 140, win: "The Laptop Gremlin is gone! CatShop can leave the laptop now. 🎓" })
+  ], () => api.win(), { name: "Laptop Gremlin", hue: 140, win: "The Laptop Gremlin is gone! CatShop can leave the laptop now." })
 },
 /* ---------- Intermediate boss ---------- */
 {
@@ -62,7 +62,7 @@ LEVELS.push(
     { q: "Which Kubernetes object keeps 3 copies of your app running?", options: ["Deployment", "ConfigMap", "Namespace", "Secret"], why: "A Deployment manages a ReplicaSet of pods." },
     { q: "Which object gives pods one stable address inside the cluster?", options: ["Service", "Pod", "Volume", "Job"], why: "Pods come and go. The Service stays." },
     { q: "The four golden signals are latency, traffic, errors and…", options: ["saturation", "happiness", "colors", "commits"], why: "Saturation = how full your resources are." }
-  ], () => api.win(), { name: "Pipeline Kraken", hue: 200, win: "The Pipeline Kraken lets go! CatShop's pipeline flows again. 🏅" })
+  ], () => api.win(), { name: "Pipeline Kraken", hue: 200, win: "The Pipeline Kraken lets go! CatShop's pipeline flows again." })
 },
 /* ---------- Pro: GitOps ---------- */
 {
@@ -103,7 +103,7 @@ LEVELS.push(
         { options: ["apps/catshop/prod", "/etc/passwd", "node_modules", "src/server.js"], why: "The folder in the config repo with prod's manifests.", hint: "Which folder holds the prod YAML?" },
         { options: ["true", "false", "maybe", "\"later\""], why: "prune: true deletes resources you removed from Git.", hint: "We want removed things deleted." },
         { options: ["selfHeal", "autoBreak", "ignoreDrift", "pushNow"], why: "selfHeal undoes manual changes in the cluster.", hint: "Undo drift automatically." }
-      ], doneSay: "Argo CD now flies CatShop on autopilot! ✈️"
+      ], doneSay: "Argo CD now flies CatShop on autopilot!"
     }, next),
     next => quizRound(api, [
       { q: "Version 3.2 is broken in prod. What's the GitOps way to roll back?", options: ["git revert the commit that bumped the tag", "kubectl edit the deployment by hand", "Delete the cluster", "Email the Argo CD team"], why: "Git goes back, Argo CD follows. History stays clean.", hint: "In GitOps, everything starts with Git." },
@@ -163,7 +163,7 @@ LEVELS.push(
         { options: ["batch", "delete", "shuffle", "sleep"], why: "batch groups data before sending: fewer, bigger requests.", hint: "Group data before sending." },
         { options: ["otlp/tempo", "prometheus", "email", "stdout-only"], why: "Traces go to Tempo.", hint: "Which exporter stores traces?" },
         { options: ["prometheus", "otlp/tempo", "jaeger-ui", "git"], why: "Metrics are exposed for Prometheus to scrape.", hint: "Which exporter is for metrics?" }
-      ], doneSay: "Every signal flows to the right place! 🧭"
+      ], doneSay: "Every signal flows to the right place!"
     }, next)
   ])
 },
@@ -209,7 +209,7 @@ LEVELS.push(
         { options: ["1", "0", "-1", "maybe"], why: "Exit code 1 fails the job when a critical CVE is found.", hint: "We want the build to fail." },
         { options: ["sign", "delete", "pull", "login"], why: "cosign sign creates the signature.", hint: "What do we do to the image?" },
         { options: ["${{ steps.build.outputs.digest }}", ":latest", "${{ github.actor }}", "\"any\""], why: "Sign the digest (sha256:…): it names the exact bytes. Tags can move.", hint: "Tags can move. What can't?" }
-      ], doneSay: "CatShop's supply chain is locked tight! 🔏"
+      ], doneSay: "CatShop's supply chain is locked tight!"
     }, next)
   ])
 },
@@ -240,7 +240,7 @@ LEVELS.push(
         { icon: "💥", label: "Inject the failure", desc: "Kill a pod, add latency, block a zone." },
         { icon: "👀", label: "Observe the metrics", desc: "Did steady state hold?" },
         { icon: "🛠️", label: "Fix and automate", desc: "Fix the weakness, run the test regularly." }
-      ], doneSay: "A safe, scientific chaos experiment! 🔬"
+      ], doneSay: "A safe, scientific chaos experiment!"
     }, next),
     next => binGame(api, {
       prompt: "Which pattern fixes each problem?",
@@ -252,7 +252,7 @@ LEVELS.push(
         { icon: "🛍️", label: "Reviews service is down, but people still want to buy", bin: "gd", why: "Hide reviews, keep checkout working." },
         { icon: "🌩️", label: "After an outage, 10,000 clients retry at the exact same second", bin: "rb", why: "Jitter spreads retries out so the service can recover." },
         { icon: "🖼️", label: "Image CDN is slow: show a placeholder and keep the page fast", bin: "gd", why: "A worse picture beats a broken page." }
-      ], doneSay: "CatShop can take a punch now! 🥊"
+      ], doneSay: "CatShop can take a punch now!"
     }, next),
     next => quizRound(api, [
       { q: "Why add jitter (randomness) to retry delays?", options: ["So many clients don't retry at the same moment and flatten the service again", "To make logs prettier", "So tests run faster", "It's required by HTTP"], why: "Synchronized retries create a thundering herd." },
@@ -301,7 +301,7 @@ LEVELS.push(
         { options: ["Pod", "Node", "Secret", "Namespace"], why: "Pods run the images, so check Pods (Kyverno also auto-applies it to Deployments etc.).", hint: "Which object runs containers?" },
         { options: ["Enforce", "Audit", "Ignore", "Maybe"], why: "Enforce blocks it. Audit only reports.", hint: "We want to block, not just report." },
         { options: ["!*:latest", "*:latest", "latest", "*"], why: "! means \"must NOT match\". Any image except *:latest.", hint: "The image must NOT end in :latest." }
-      ], doneSay: "Bad configs now bounce off the cluster! 👮"
+      ], doneSay: "Bad configs now bounce off the cluster!"
     }, next),
     next => binGame(api, {
       prompt: "FinOps time! Does this <b>save money</b> or <b>waste money</b>?",
@@ -313,7 +313,7 @@ LEVELS.push(
         { icon: "📸", label: "3 years of daily disk snapshots, never deleted", bin: "waste", why: "Add a lifecycle/retention rule." },
         { icon: "🏷️", label: "Every resource tagged with team and app", bin: "save", why: "You can see who spends what." },
         { icon: "🌍", label: "A test cluster someone forgot in another region", bin: "waste", why: "Budgets + alerts catch these." }
-      ], doneSay: "The CFO wants to buy you lunch! 🥪"
+      ], doneSay: "The CFO wants to buy you lunch!"
     }, next)
   ])
 }

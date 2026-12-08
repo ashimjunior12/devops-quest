@@ -16,7 +16,7 @@ LEVELS.push(
   blurb: "Meet CatShop, your new job, and the big idea behind DevOps.",
   gameName: "Fix the broken DevOps loop, then answer 3 quick questions.", hearts: 3,
   lesson: [
-    { pic: pic("🐱", "🛒", "💻"), title: "Your new job!", text: "You're the first <b>DevOps engineer</b> at <b>CatShop</b>, a small online shop for cat toys. Right now the website only runs on Mia's laptop. 😬 Your mission: get CatShop online for the whole world, safely and automatically." },
+    { pic: pic("🐱", "🛒", "💻"), title: "Your new job!", text: "You're the first <b>DevOps engineer</b> at <b>CatShop</b>, a small online shop for cat toys. Right now the website only runs on Mia's laptop. Your mission: get CatShop online for the whole world, safely and automatically." },
     { pic: pic("👩‍💻", "+", "👨‍🔧"), title: "Two jobs, one app", text: "<b>Developers (Dev)</b> write the code. <b>Operations (Ops)</b> keep it running on servers. Long ago they worked apart, threw work \"over the wall\", and blamed each other when things broke." },
     { pic: pic("🤝", "🤖", "📦"), title: "DevOps breaks the wall", text: "<b>DevOps</b> means Dev and Ops work as <b>one team</b>. They <b>automate</b> boring jobs and ship <b>small changes often</b>. Small changes = small problems = easy fixes." },
     { pic: pic(tag("Plan"), "→", tag("Code", "b"), "→", tag("Test", "c"), "→", tag("Deploy", "d"), "→", "🔁"), title: "The loop", text: "The work goes round and round: <b>Plan → Code → Build → Test → Release → Deploy → Operate → Monitor</b>, then back to Plan. In this game you'll build tools for every step." },
@@ -106,7 +106,7 @@ LEVELS.push(
         { task: "Check how much disk space is free (human-readable).", hint: "df -h", accept: ["df -h", "df -H"], out: "Filesystem  Size  Used Avail Use% Mounted on\n/dev/sda1    25G  4.1G   21G  17% /", why: "17% used. Plenty of room! <code>-h</code> means human-readable (GB, not bytes).", tip: "Disk free = <code>df</code>." },
         { task: "Make <b>deploy.sh</b> runnable by everyone, but only writable by you (7-5-5).", hint: "chmod 755 deploy.sh", accept: [/^(sudo )?chmod 755 deploy\.sh$/], out: "", why: "755: owner rwx (7), group r-x (5), everyone r-x (5).", tip: "Use the number 755." }
       ],
-      doneSay: "nginx is installed, running, and starts on boot. You're a real sysadmin now! 🦸"
+      doneSay: "nginx is installed, running, and starts on boot. You're a real sysadmin now!"
     }, next),
     next => binGame(api, {
       prompt: "Pick the right permission number for each file. Remember: r=4, w=2, x=1, and 3 digits = owner, group, everyone.",
@@ -118,7 +118,7 @@ LEVELS.push(
         { icon: "⚠️", label: "Which number should you almost NEVER use?", bin: "777", why: "777 lets anyone change or run the file. Dangerous!", hint: "The one where everyone can do everything." },
         { icon: "🗝️", label: ".env file with database passwords", bin: "600", why: "Secrets = owner only.", hint: "Passwords are secret." }
       ],
-      doneSay: "You cracked the permission code! 🔓"
+      doneSay: "You cracked the permission code!"
     }, next)
   ])
 },
@@ -248,7 +248,7 @@ LEVELS.push(
       missions: [
         { task: "Make a new SSH key pair (type ed25519).", hint: "ssh-keygen -t ed25519", accept: [/^ssh-keygen -t ed25519( -C .+)?$/], out: "Generating public/private ed25519 key pair.\nYour identification has been saved in ~/.ssh/id_ed25519\nYour public key has been saved in ~/.ssh/id_ed25519.pub", why: "Two files: <b>id_ed25519</b> (private, secret!) and <b>id_ed25519.pub</b> (public).", tip: "Use <code>ssh-keygen</code> with <code>-t ed25519</code>." },
         { task: "Copy your <b>public</b> key to the server for user <b>deploy</b>.", hint: "ssh-copy-id deploy@203.0.113.10", accept: ["ssh-copy-id deploy@203.0.113.10"], out: "Number of key(s) added: 1\nNow try logging in with: ssh deploy@203.0.113.10", why: "Your public key is now in the server's ~/.ssh/authorized_keys.", tip: "There's a command made just for this: <code>ssh-copy-id</code>." },
-        { task: "Log in to the server as deploy.", hint: "ssh deploy@203.0.113.10", accept: ["ssh deploy@203.0.113.10"], out: "Welcome to Ubuntu 24.04 LTS\nNo password needed — logged in with your key 🔑", prompt: "deploy@catshop-server:~$", why: "In with your key, no password! You're on the server now.", tip: "Use <code>ssh user@ip</code>." },
+        { task: "Log in to the server as deploy.", hint: "ssh deploy@203.0.113.10", accept: ["ssh deploy@203.0.113.10"], out: "Welcome to Ubuntu 24.04 LTS\nNo password needed — logged in with your key", prompt: "deploy@catshop-server:~$", why: "In with your key, no password! You're on the server now.", tip: "Use <code>ssh user@ip</code>." },
         { task: "Allow SSH through the firewall (do this FIRST!).", hint: "sudo ufw allow 22", accept: [/^sudo ufw allow (22|ssh|openssh|OpenSSH)(\/tcp)?$/], out: "Rule added", why: "Always allow SSH before turning the firewall on, or you lock yourself out!", tip: "Use <code>sudo ufw allow</code> with the SSH port." },
         { task: "Allow HTTPS (port 443).", hint: "sudo ufw allow 443", accept: [/^sudo ufw allow (443|https)(\/tcp)?$/], out: "Rule added", why: "Port 443 is open for safe web traffic.", tip: "HTTPS is port 443." },
         { task: "Turn the firewall on.", hint: "sudo ufw enable", accept: ["sudo ufw enable"], out: "Firewall is active and enabled on system startup", why: "Every other door is now closed. Databases are safe from the internet.", tip: "The word is <b>enable</b>." },
