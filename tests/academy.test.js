@@ -242,3 +242,41 @@ test("every review goal has a hint and its own solution, and following the goals
     assert.deepStrictEqual(miss, [], `${r.id}: the goal steps leave ${miss} unfinished`);
   }
 });
+
+test("every stage has an exercise sandbox, and every challenge has a hint ladder and a solution", () => {
+  for (const st of Sim.stages) assert.ok(Sim.exercises.some(x => x.stage === st.n), `stage ${st.n} needs exercises`);
+  const ids = new Set();
+  for (const x of Sim.exercises) {
+    assert.ok(Sim.mission(x.id) === x && x.ex && x.tasks.length >= 6, `${x.id} sandbox`);
+    for (const d of x.tasks) {
+      assert.ok(!ids.has(d.id), `duplicate challenge id ${d.id}`); ids.add(d.id);
+      assert.ok(d.text && d.concept && d.hints.length === 2 && d.hints.every(Boolean) && d.sol.length, `${x.id}/${d.id} needs text, concept, two hints and a solution`);
+      if (d.from) assert.ok(Sim.mission(d.from), `${d.id} links to a mission that doesn't exist: ${d.from}`);
+    }
+  }
+});
+test("exercise challenges start unsolved, and each one's answer solves it in a fresh sandbox", () => {
+  for (const x of Sim.exercises) {
+    const w0 = Sim.newWorld(500); Sim.startMission(w0, x.id);
+    const pre = Sim.evaluate(w0, x);
+    assert.deepStrictEqual(Array.from(x.tasks.filter(d => pre[d.id]), d => d.id), [], `${x.id}: challenges already ticked before any work`);
+    for (const d of x.tasks) {
+      const w = Sim.newWorld(500); Sim.startMission(w, x.id); const trace = [];
+      for (const s of d.sol) { const r = Sim.runStep(w, s); trace.push(`> ${typeof s === "string" ? s : JSON.stringify(s)}`, ...(r.out || []).map(l => "  " + Sim.strip(l))); }
+      Sim.tick(w, 1);
+      assert.ok(Sim.evaluate(w, x)[d.id], `${x.id}/${d.id} is not solved by its answer\n${trace.slice(-30).join("\n")}`);
+    }
+  }
+});
+test("an exercise sandbox starts on the laptop, and reopening it keeps your work", () => {
+  const w = Sim.newWorld(7); Sim.startMission(w, "ex1");
+  assert.strictEqual(w.sess.stack.length, 1); assert.strictEqual(Sim.frame(w).host, "laptop");
+  Sim.exec(w, "touch ~/marker");
+  assert.match(Sim.startMission(w, "ex1"), /Welcome back/);
+  assert.ok(Sim.fs.get(w.hosts.laptop, "/home/dev/marker"));
+});
+test("kubectl create deployment in a namespace that doesn't exist fails like real kubectl", () => {
+  const w = Sim.newWorld(8); Sim.startMission(w, "ex8");
+  const r = Sim.exec(w, "kubectl create deployment hi --image=nginx:1.27-alpine -n nowhere");
+  assert.match(Sim.strip(r.out.join("\n")), /namespaces "nowhere" not found/);
+});

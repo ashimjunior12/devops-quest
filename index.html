@@ -2189,6 +2189,87 @@ body.ac-noscroll .build-stamp{display:none}
 .sn-cardbar{padding:0 18px 8px;display:flex;justify-content:flex-end}
 .sn-cardbtn{font-family:inherit;font-weight:700;font-size:.82rem;color:hsl(var(--hue,240) 55% 40%);background:hsl(var(--hue,240) 80% 97%);border:1px solid hsl(var(--hue,240) 60% 88%);border-radius:99px;padding:4px 12px;cursor:pointer}
 .sn-cardbtn:hover{background:hsl(var(--hue,240) 80% 93%)}
+/* ---------- detached (floating) terminal: the mission panel takes the full width ---------- */
+.ac-wbtns .w-detach{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='1.8' y='4' width='6.2' height='6.2' rx='1' fill='none' stroke='%23fff' stroke-width='1.3'/%3E%3Cpath d='M6 1.8h4.2V6M10.2 1.8L6.2 5.8' fill='none' stroke='%23fff' stroke-width='1.3'/%3E%3C/svg%3E")}
+.ac-wbtns .w-detach.on{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='1.8' y='1.8' width='8.4' height='8.4' rx='1' fill='none' stroke='%23fff' stroke-width='1.3'/%3E%3Cpath d='M1.8 6.5h8.4' stroke='%23fff' stroke-width='1.3'/%3E%3C/svg%3E");background-color:#5b5b5b}
+.ac-term.float{position:fixed;z-index:150;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 24px 60px -12px rgba(10,12,20,.6)}
+.ac-term.float .ac-term-bar{cursor:move;touch-action:none}
+.ac-term.float .ac-term-bar button{cursor:pointer}
+.ac-term.float .ac-out{height:auto;flex:1;min-height:0}
+.ac-term.float .ac-grip{display:none}
+.ac-term.float .ac-now-mini:not(:empty){display:flex}
+.ac-term.float.min{height:auto}
+.ac-term.float.dragging{opacity:.94;user-select:none}
+.ac-term.float.dragging .ac-out{pointer-events:none}
+.ac-fresize{display:none;position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,transparent 50%,#4a4f59 50%,#4a4f59 58%,transparent 58%,transparent 70%,#4a4f59 70%,#4a4f59 78%,transparent 78%)}
+.ac-term.float:not(.min) .ac-fresize{display:block}
+.ac-play.detached{grid-template-columns:minmax(0,1fr)}
+.ac-play.detached .ac-panel{position:static;max-height:none;overflow:visible}
+.ac-play.detached .ac-now{display:none}
+.ac-play.detached .ac-ph{padding:22px 28px 16px}
+.ac-play.detached .ac-pbody{padding:20px 28px 40px}
+
+.ac-play.detached .ac-tabs2{padding:0 24px}
+/* ---------- exercises: a sandbox per stage ---------- */
+.ex-home{display:grid;gap:16px;margin-top:16px}
+.ex-head{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr);gap:24px;padding:22px 26px;align-items:center}
+.ex-head h2{margin:0 0 6px;font-size:1.3rem}
+.ex-how{margin:12px 0 0;padding-left:20px;display:grid;gap:4px;color:var(--a-soft);font-size:.93rem}
+.ex-head-stat b{display:block;font-size:2.2rem;line-height:1;color:var(--a-accent)}
+.ex-head-stat span{display:block;color:var(--a-soft);margin:4px 0 10px;font-size:.9rem}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ex-card{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.ex-card.done{border-color:#bbf7d0}
+.ex-card-h{display:flex;gap:12px;align-items:center}
+.ex-card-h>div{flex:1;min-width:0}
+.ex-card-h h3{margin:2px 0 0;font-size:1.05rem}
+.ex-card .ac-stage-bar{margin:0}
+.ex-card>.ac-btn{align-self:flex-start;margin-top:auto}
+.ex-concepts{display:flex;flex-wrap:wrap;gap:5px}
+.ex-chip{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.02em;color:hsl(var(--hue,240) 50% 38%);background:hsl(var(--hue,240) 80% 96%);border:1px solid hsl(var(--hue,240) 55% 88%);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.ex-cardbtn{margin-left:6px}
+.sn-cardbar{gap:6px}
+.ex-tip{font-size:.85rem;color:var(--a-soft);margin:8px 0 0}
+.ex-brief-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ex-filter{display:inline-flex;border:1px solid var(--a-line);border-radius:9px;overflow:hidden;margin:0 0 10px}
+.ex-filter button{font:600 .8rem var(--a-sans);background:#fff;border:0;padding:5px 12px;color:var(--a-soft);cursor:pointer}
+.ex-filter button+button{border-left:1px solid var(--a-line)}
+.ex-filter button.on{background:var(--a-accent-2);color:var(--a-accent)}
+.ex-list{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.ex-item{border:1px solid var(--a-line);border-radius:10px;background:#fff;padding:10px 12px}
+.ex-item.focus{border-color:hsl(var(--hue,240) 70% 80%);box-shadow:0 0 0 3px hsl(var(--hue,240) 85% 96%)}
+.ex-item.ok{background:#f7fdf9;border-color:#d1f2dc}
+.ex-item.ok .ex-item-t p{color:var(--a-soft)}
+.ex-item-h{display:flex;gap:10px;align-items:flex-start}
+.ex-item .mark{flex:none;width:24px;height:24px;margin-top:1px;border:1.5px solid var(--a-line-2,#cfd5e1);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:.74rem;font-weight:800;color:var(--a-faint)}
+.ex-item.focus .mark{background:var(--a-accent);border-color:var(--a-accent);color:#fff}
+.ex-item.ok .mark{color:transparent;border-color:var(--a-ok);background:var(--a-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.ex-item.pop .mark{animation:heartpop .5s}
+.ex-item-t{flex:1;min-width:0}
+.ex-item-t p{margin:3px 0 0;font-size:.92rem;line-height:1.5}
+.ex-item-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 0 34px}
+.ex-item-f:empty{display:none}
+.ex-hintbtn{font:700 .78rem var(--a-sans);background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:8px;padding:4px 10px;cursor:pointer}
+.ex-hintbtn:hover{background:#fef3c7}
+.ex-item.ok .ex-hintbtn{background:#fff;color:var(--a-soft);border-color:var(--a-line)}
+.ex-lv{display:inline-flex;gap:3px}
+.ex-lv i{width:7px;height:7px;border-radius:50%;background:var(--a-line)}
+.ex-lv i.on{background:#f59e0b}
+.ex-from{font-size:.8rem;margin-left:auto}
+.ex-rungs{display:grid;gap:6px;margin:10px 0 0 34px}
+.ex-rung{border-radius:8px;padding:8px 10px;font-size:.88rem;line-height:1.5}
+.ex-rung p{margin:2px 0 0}
+.ex-rung.r1{background:#fffbeb;border:1px solid #fde68a}
+.ex-rung.r2{background:#eff6ff;border:1px solid #bfdbfe}
+.ex-rung.r3{background:#f0fdf4;border:1px solid #bbf7d0}
+.ex-rung.new{animation:popin .35s ease-out}
+.ex-rung-k{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--a-soft)}
+.ex-rung-tip{font-size:.78rem;color:var(--a-soft)}
+.ex-steps{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}
+.ex-steps .ac-step{width:100%;text-align:left}
+.ex-empty{padding:14px;text-align:center;border:1px dashed var(--a-line);border-radius:10px}
+.ac-play.detached .ex-list{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start}
+@media (max-width:760px){.ex-head{grid-template-columns:minmax(0,1fr)}.ex-item-f,.ex-rungs{margin-left:0}}
 
 </style>
 </head>
@@ -2264,7 +2345,7 @@ body.ac-noscroll .build-stamp{display:none}
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-07 12:14</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-08 09:52</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -7698,7 +7779,7 @@ K.create = (x, c, ops, f, ns) => {
   }
   const w = x.w; const [what, name] = ops;
   if (what === "namespace" || what === "ns") { const r = K.applyObj(w, c, { apiVersion: "v1", kind: "Namespace", metadata: { name } }); if (/unchanged|configured/.test(r.out)) { x.error(`Error from server (AlreadyExists): namespaces "${name}" already exists`); return 1; } x.print(`namespace/${name} created`); return 0; }
-  if (what === "deployment" || what === "deploy") { if (!f.image) { x.error("error: required flag(s) \"image\" not set"); return 1; } const cn = f.image.split("/").pop().split(":")[0].replace(/[^a-z0-9-]/g, "-"); const r = K.applyObj(w, c, { apiVersion: "apps/v1", kind: "Deployment", metadata: { name, namespace: ns, labels: { app: name } }, spec: { replicas: Number(f.replicas || 1), selector: { matchLabels: { app: name } }, template: { metadata: { labels: { app: name } }, spec: { containers: [{ name: cn, image: f.image, ...(f.port ? { ports: [{ containerPort: Number(f.port) }] } : {}) }] } } } }, ns); if (/unchanged|configured/.test(r.out)) { x.error(`error: failed to create deployment: deployments.apps "${name}" already exists`); return 1; } x.print(`deployment.apps/${name} created`); return 0; }
+  if (what === "deployment" || what === "deploy") { if (!f.image) { x.error("error: required flag(s) \"image\" not set"); return 1; } const cn = f.image.split("/").pop().split(":")[0].replace(/[^a-z0-9-]/g, "-"); const r = K.applyObj(w, c, { apiVersion: "apps/v1", kind: "Deployment", metadata: { name, namespace: ns, labels: { app: name } }, spec: { replicas: Number(f.replicas || 1), selector: { matchLabels: { app: name } }, template: { metadata: { labels: { app: name } }, spec: { containers: [{ name: cn, image: f.image, ...(f.port ? { ports: [{ containerPort: Number(f.port) }] } : {}) }] } } } }, ns); if (r.err) { x.error(`error: failed to create deployment: namespaces "${ns}" not found`); return 1; } if (/unchanged|configured/.test(r.out)) { x.error(`error: failed to create deployment: deployments.apps "${name}" already exists`); return 1; } x.print(`deployment.apps/${name} created`); return 0; }
   if (what === "configmap" || what === "cm" || what === "secret") {
     const isSecret = what === "secret"; const sub = isSecret ? ops[1] : null; const nm = isSecret ? ops[2] : name;
     const lits = x.kLits || [];
@@ -13840,6 +13921,660 @@ Sim.stageNotes = {
   }
 };
 
+/* ===================== Academy: exercises (sandbox drills) =====================
+   One sandbox per stage: a fresh world with everything that stage's missions set up, plus a list of
+   short challenges that practise every idea from the stage. There's no story to follow: do them in any
+   order, try anything, reset whenever you like. Each challenge has a hint ladder, revealed one rung at a time
+   (research on tiered hints: nudge first, then the tool, then the worked answer):
+     1. a nudge: which idea to use, in plain English
+     2. the tool: the command's shape, with blanks
+     3. the answer: the exact commands (click one to type it into the terminal)
+   Exercise sets look like missions to the engine (tasks + checks), so the terminal, the live checks and the
+   views all just work. They live in Sim.exercises, not Sim.missions, so mission order, lessons and notes are untouched. */
+Sim.exercises = [];
+{
+  const m0 = Sim.mission;
+  Sim.mission = id => m0(id) || Sim.exercises.find(x => x.id === id);
+  const strip = s => Sim.strip ? Sim.strip(s || "") : String(s || "");
+  // did the learner run a command matching re (on host), whose output matches outRe?
+  const out = (H, re, outRe, host) => H.logs().some(l => (!host || l.host === host) && re.test(l.cmd) && outRe.test(strip(l.out)));
+  const task = (mid, tid) => (w, H) => { const m = m0(mid), t = m && m.tasks.find(x => x.id === tid); return !!t && !!t.check(w, H); };
+  const ctr = (w, name) => { const d = w.hosts.laptop.docker; return d ? Object.values(d.ctrs).find(c => c.cname === name) : null; };
+  const kc = w => w.k8s && w.k8s.clusters && w.k8s.clusters.catshop;
+  const kget = (w, kind, ns, name) => { const c = kc(w); return c ? Sim.k8s.get(c, kind, ns, name) : null; };
+  const lap = (w, p) => FS.read(w.hosts.laptop, p);
+  // D(id, concept, text, nudge, tool, solution steps, check, mission it comes from)
+  const D = (id, concept, text, nudge, tool, sol, check, from) => ({ id, concept, text, hints: [nudge, tool], sol, check, from });
+  const EX = x => {
+    const base = x.base || Sim.missions.filter(m => m.stage === x.stage).map(m => m.id);
+    const set = {
+      id: x.id, stage: x.stage, ex: true, icon: x.icon, title: x.title, xp: x.xp || x.drills.length * 10,
+      story: x.story, why: x.why || "", base, tasks: x.drills, hints: [],
+      solution: x.drills.flatMap(d => d.sol),
+      setup(w) {
+        if (w.exReady === x.id) return "Welcome back to your sandbox. Everything is as you left it.";
+        // every mission of the stage sets up its piece of the world; then you start on your laptop
+        for (const id of base) { const m = m0(id); if (m && m.setup) { try { m.setup(w); } catch (e) { /* one piece failing shouldn't block the sandbox */ } } }
+        if (x.extra) x.extra(w);
+        w.sess.stack.length = 1; Object.assign(w.sess.stack[0], { cwd: "/home/dev" });
+        w.pending = null; w.editor = null; w.exReady = x.id;
+        return x.note || "Sandbox ready. Pick any challenge on the left, or just explore.";
+      }
+    };
+    Sim.exercises.push(set); return set;
+  };
+
+  /* ================= Stage 0: Terminal & Linux ================= */
+  EX({ id: "ex0", stage: 0, icon: "🐧", title: "Linux sandbox",
+    story: "Your laptop has an `incident` folder of app logs, web server logs in `logs`, a `scripts` folder and a Git repo in `shop-config`. The shared server `devbox` is one `ssh dev@devbox` away.",
+    drills: [
+      D("e0-where", "Navigation", "Print the folder you're in, then list everything in your home folder in long format, hidden files too",
+        "Two separate commands: one prints the current folder, one lists files. The list needs two options: long format and all files (names starting with a dot are hidden).",
+        "`pwd`, then `ls -__ ~` (two letters: one for long, one for all)",
+        ["pwd", "ls -la ~"], (w, H) => H.ran(/^pwd\b/) && H.ran(/\bls\b(?=.*-\w*a)(?=.*-\w*l)/), "s0-first-day"),
+      D("e0-tail", "Reading files", "Show only the last 5 lines of `~/incident/app.log`",
+        "There's a command for the start of a file and one for the end. You want the end, and you can say how many lines.",
+        "`tail -n __ <file>`",
+        ["tail -n 5 ~/incident/app.log"], (w, H) => H.ran(/\btail\b.*(-n\s*5\b|-5\b)/), "s0-first-day"),
+      D("e0-count", "Pipes", "Count how many WARN lines are in `~/incident/app.log`",
+        "Find the matching lines first, then count them. Either chain two tools with a pipe, or use the search tool's own count option.",
+        "`grep WARN <file> | wc -l`, or `grep -c WARN <file>`",
+        ["grep -c WARN ~/incident/app.log"], (w, H) => out(H, /grep\b(?=.*WARN)(?=.*(-c\b|\|\s*wc\s+-l))/, /^\s*\d+/m), "s0-first-day"),
+      D("e0-append", "Redirection", "Put every ERROR line and then every WARN line from `app.log` into `~/incident/problems.txt` (two commands: write, then append)",
+        "`>` writes a file from scratch (and wipes what was there). `>>` adds to the end of a file. Use one, then the other.",
+        "`grep ERROR app.log > problems.txt`, then `grep WARN app.log __ problems.txt`",
+        ["cd ~/incident", "grep ERROR app.log > problems.txt", "grep WARN app.log >> problems.txt"],
+        w => { const t = lap(w, "/home/dev/incident/problems.txt"), app = lap(w, "/home/dev/incident/app.log"); if (!t || !app) return false; const want = app.split("\n").filter(l => /ERROR|WARN/.test(l)).length; const got = t.split("\n").filter(l => /ERROR|WARN/.test(l)); return got.length === want && /ERROR/.test(t) && /WARN/.test(t) && !/INFO/.test(t); }, "s0-first-day"),
+      D("e0-copy", "Files", "Make a backup copy of `~/shop-config/prices.yaml` called `prices.yaml.bak`, in the same folder",
+        "Copy, don't move: the original must stay where it is.",
+        "`cp <file> <file>.bak`",
+        ["cp ~/shop-config/prices.yaml ~/shop-config/prices.yaml.bak"], w => { const a = lap(w, "/home/dev/shop-config/prices.yaml"), b = lap(w, "/home/dev/shop-config/prices.yaml.bak"); return !!a && a === b; }, "s0-first-day"),
+      D("e0-find", "Finding files", "Find every compressed `.gz` file anywhere under your home folder",
+        "One command walks through folders for you and filters by name. Put the pattern in quotes so the shell doesn't expand the `*` first.",
+        "`find ~ -name '*.__'`",
+        ["find ~ -name '*.gz'"], (w, H) => out(H, /\bfind\b.*-i?name\s+['"]?\*\.gz/, /\.gz/), "s0-text"),
+      D("e0-du", "Disk space", "Find out how much space the `~/logs` folder uses, in human-readable units",
+        "`df` is for whole disks. For one folder, use the \"disk usage\" tool with a summary and human sizes.",
+        "`du -sh <folder>`",
+        ["du -sh ~/logs"], (w, H) => H.ran(/\bdu\b.*-\w*h\w*.*logs|\bdu\b.*logs.*-\w*h/), "s0-perms-procs"),
+      D("e0-top", "Text tools", "In `~/logs/access.log`, show the 3 most requested paths, busiest first (the path is field 7)",
+        "Cut out field 7, sort so equal paths sit together, count each group, sort by the count (biggest first), keep the top 3.",
+        "`awk '{print $7}' <file> | sort | uniq -c | sort -rn | head -3`",
+        ["awk '{print $7}' ~/logs/access.log | sort | uniq -c | sort -rn | head -3"], (w, H) => H.ran(/awk\b.*\$7.*\|\s*sort\b.*\|\s*uniq\s+-c.*\|\s*sort\s+-\w*n/), "s0-text"),
+      D("e0-script", "Scripts", "Write `~/scripts/hello.sh` that prints `hello`, make it executable, and run it as `./hello.sh`",
+        "A script is just a text file of commands. Linux won't run it until it has the execute permission.",
+        "`echo 'echo hello' > hello.sh`, `chmod +_ hello.sh`, `./hello.sh`",
+        ["cd ~/scripts", "echo 'echo hello' > hello.sh", "chmod +x hello.sh", "./hello.sh"],
+        (w, H) => { const n = FS.get(w.hosts.laptop, "/home/dev/scripts/hello.sh"); return !!n && !!(n.m & 0o100) && out(H, /hello\.sh/, /hello/); }, "s0-bash"),
+      D("e0-exit", "Exit codes", "Run a command that fails, then print its exit code",
+        "Every command leaves a number behind: 0 means it worked, anything else means it failed. A special variable holds the last one.",
+        "`ls /nope`, then `echo $_`",
+        ["ls /nope", "echo $?"], (w, H) => out(H, /echo\s+["']?\$\?/, /^\s*[1-9]\d*\s*$/m), "s0-bash"),
+      D("e0-loop", "Loops", "Use a `for` loop to print the numbers 1 to 5, one per line",
+        "A for loop runs the same command once for each word in a list.",
+        "`for i in 1 2 3 4 5; do echo $i; done`",
+        ["for i in 1 2 3 4 5; do echo $i; done"], (w, H) => out(H, /\bfor\b.*\bdo\b/, /1\n2\n3\n4\n5/), "s0-bash"),
+      D("e0-env", "Variables", "Set an environment variable `SHOP` to `catshop` with `export`, then print its value",
+        "Variables are set with NAME=value (no spaces around =). Read one back by putting a `$` in front of its name.",
+        "`export SHOP=catshop`, then `echo $____`",
+        ["export SHOP=catshop", "echo $SHOP"], (w, H) => H.ran(/export\s+SHOP=/) && out(H, /echo\s+.*\$\{?SHOP|printenv\s+SHOP/, /catshop/), "s0-bash"),
+      D("e0-ps", "Processes", "Log in to `devbox` and list its processes, the biggest CPU users first",
+        "SSH in first. Then list every process, sorted by CPU use, highest first.",
+        "`ssh dev@devbox`, then `ps aux --sort=-%cpu | head`",
+        ["ssh dev@devbox", "ps aux --sort=-%cpu | head -5", "exit"], (w, H) => H.ran(/\bps\b.*(--sort|aux)|\btop\b/, "devbox"), "s0-perms-procs"),
+      D("e0-kill", "Processes", "On `devbox`, stop the runaway Python process that's eating the CPU",
+        "It belongs to another user, so you need root. Ask it nicely first (SIGTERM); if it ignores you, force it (SIGKILL, -9).",
+        "`sudo pkill -f <name>`, then `sudo pkill -9 -f <name>` if it's still there",
+        ["ssh dev@devbox", "sudo pkill -f crunch.py", "sudo pkill -9 -f crunch.py", "exit"], task("s0-perms-procs", "cpu"), "s0-perms-procs"),
+      D("e0-branch", "Git", "In `~/shop-config`, create and switch to a new branch `try/discount`, then list the branches",
+        "A branch is a cheap, separate line of work. One command can create it and switch to it at the same time.",
+        "`git switch -c <name>` (or `git checkout -b <name>`), then `git branch`",
+        ["cd ~/shop-config", "git switch -c try/discount", "git branch"], (w, H) => H.ran(/git\s+(switch\s+-c|checkout\s+-b)\s+try\/discount/) && H.ran(/git\s+branch\b/), "s0-git"),
+      D("e0-blame", "Git", "In `~/shop-config`, find out who added the `log_customer_emails` line to `app.conf`",
+        "Git can show, for every line of a file, the commit and author that last changed it.",
+        "`git blame <file>`",
+        ["cd ~/shop-config", "git blame app.conf"], (w, H) => out(H, /git\s+(blame|log\b.*-S)/, /alex/), "s0-git")
+    ] });
+
+  /* ================= Stage 1: Servers & SSH ================= */
+  EX({ id: "ex1", stage: 1, icon: "🔑", title: "Servers & SSH sandbox",
+    story: "Two Ubuntu servers: `web1` (log in as `deploy`, which has sudo) runs the `orders` service, and `worker1` (log in as `root`) is struggling. Your laptop already has an SSH key that both accept.",
+    drills: [
+      D("e1-who", "SSH", "Log in to `web1` as `deploy`, then print which user you are and the server's name",
+        "Once you're in, two tiny commands answer \"who am I?\" and \"which machine is this?\".",
+        "`ssh deploy@web1`, then `whoami` and `hostname`",
+        ["ssh deploy@web1", "whoami", "hostname", "exit"], (w, H) => H.ran(/^whoami\b/, "web1") && H.ran(/^hostname\b/, "web1"), "s1-keys"),
+      D("e1-keygen", "SSH keys", "Make a new ed25519 key pair at `~/.ssh/lab_key`, with no passphrase",
+        "`ssh-keygen` makes the pair. You can give the file name and an empty passphrase as options instead of answering its questions.",
+        "`ssh-keygen -t ed25519 -f <path> -N ''`",
+        ["ssh-keygen -t ed25519 -f ~/.ssh/lab_key -N ''"], w => !!lap(w, "/home/dev/.ssh/lab_key") && !!lap(w, "/home/dev/.ssh/lab_key.pub"), "s1-keys"),
+      D("e1-status", "systemd", "On `web1`, check whether the `orders` service is running, and whether it starts at boot",
+        "systemd's control tool can show a service's full status (running? enabled?).",
+        "`systemctl status <service>` (or `systemctl is-active` / `is-enabled`)",
+        ["ssh deploy@web1", "systemctl status orders", "exit"], (w, H) => H.ran(/systemctl\s+(status|is-active|is-enabled)\s+orders/, "web1"), "s1-systemd"),
+      D("e1-journal", "Logs", "On `web1`, show only the `orders` service's error messages from the journal",
+        "The journal can filter by unit (`-u`) and by priority (`-p`).",
+        "`journalctl -u <service> -p err`",
+        ["ssh deploy@web1", "journalctl -u orders -p err", "exit"], (w, H) => H.ran(/journalctl\b(?=.*-u\s*orders)(?=.*-p\s*err)/, "web1"), "s1-logs"),
+      D("e1-user", "Users", "On `web1`, create a user `intern` (no sudo for them), then check which groups it's in",
+        "Adding users needs root, so use sudo. `adduser` asks for a password twice. Then ask for the user's identity.",
+        "`sudo adduser <name>`, then `id <name>` or `groups <name>`",
+        ["ssh deploy@web1", "sudo adduser intern", "intern-Pa55", "intern-Pa55", "id intern", "exit"], (w, H) => !!w.hosts.web1.users.intern && H.ran(/\b(id|groups)\s+intern\b/, "web1"), "s1-harden"),
+      D("e1-ufw", "Firewall", "On `web1`, allow TCP port 8080 in the firewall, then list the rules",
+        "ufw is Ubuntu's simple firewall. Changing it needs root. Allow first, then check its status.",
+        "`sudo ufw allow 8080/tcp`, then `sudo ufw status`",
+        ["ssh deploy@web1", "sudo ufw allow 8080/tcp", "sudo ufw status", "exit"], (w, H) => H.ran(/ufw\s+allow\s+8080/, "web1") && H.ran(/ufw\s+status/, "web1"), "s1-harden"),
+      D("e1-cron", "cron", "On `web1`, give `deploy` a cron job that runs `/home/deploy/backup.sh` every day at 04:15, then list deploy's crontab",
+        "The five time fields are: minute, hour, day of month, month, day of week. Use full paths: cron has almost no PATH.",
+        "write `15 4 * * * /home/deploy/backup.sh` into a file, `crontab <file>`, then `crontab -l`",
+        ["ssh deploy@web1", "echo '15 4 * * * /home/deploy/backup.sh' > mycron", "crontab mycron", "crontab -l", "exit"],
+        (w, H) => out(H, /crontab\s+-l/, /^\s*15\s+4\s+\*\s+\*\s+\*\s+\/home\/deploy\/backup\.sh/m, "web1"), "s1-cron"),
+      D("e1-du", "Disk space", "On `web1`, find which folder under `/var/log` is taking the most space",
+        "Ask for the size of each item under /var/log, then sort the human-readable sizes so the biggest ends up last.",
+        "`sudo du -sh /var/log/* | sort -h`",
+        ["ssh deploy@web1", "sudo du -sh /var/log/* | sort -h", "exit"], (w, H) => H.ran(/\bdu\b.*\/var\/log/, "web1"), "s1-logs"),
+      D("e1-scp", "Copying files", "Copy `/etc/hostname` from `web1` to your laptop as `~/web1-hostname`",
+        "scp copies files over SSH. The remote side is written user@host:path.",
+        "`scp deploy@web1:/etc/hostname ~/web1-hostname`",
+        ["scp deploy@web1:/etc/hostname ~/web1-hostname"], w => /web1/.test(lap(w, "/home/dev/web1-hostname") || ""), "s5-backup"),
+      D("e1-load", "Performance", "On `worker1` (as root), check the load average and how many CPUs it has",
+        "Load average means something only next to the number of CPUs: a load of 2 on 2 CPUs means \"fully busy\".",
+        "`uptime`, then `nproc`",
+        ["ssh root@worker1", "uptime", "nproc", "exit"], (w, H) => H.ran(/^uptime\b/, "worker1") && H.ran(/^nproc\b/, "worker1"), "s1-perf"),
+      D("e1-mem", "Performance", "On `worker1`, list the processes using the most memory, biggest first",
+        "The same process list as for CPU, just sorted by a different column.",
+        "`ps aux --sort=-%mem | head`",
+        ["ssh root@worker1", "ps aux --sort=-%mem | head -5", "exit"], (w, H) => H.ran(/ps\b.*--sort=-?%?mem|top\b.*-o\s*%?MEM/i, "worker1"), "s1-perf"),
+      D("e1-oom", "Performance", "On `worker1`, find proof in the kernel log that a process was killed for using too much memory",
+        "When memory runs out, the kernel's OOM killer picks a victim and writes it in the kernel ring buffer.",
+        "`dmesg -T | grep -i 'killed process'`",
+        ["ssh root@worker1", "dmesg -T | grep -i 'killed process'", "exit"], (w, H) => out(H, /dmesg|journalctl\b.*-k/, /killed process|out of memory/i, "worker1"), "s1-perf"),
+      D("e1-nice", "Performance", "On `worker1`, lower the priority of the report build (don't kill it) so other programs get the CPU first",
+        "\"Niceness\" goes from -20 (greedy) to 19 (polite). Raise the number to make a process yield. Find its PID first.",
+        "`renice -n 10 -p $(pgrep -f <name>)`",
+        ["ssh root@worker1", "renice -n 10 -p $(pgrep -f build_all.py)", "exit"], task("s1-perf", "nice"), "s1-perf")
+    ] });
+
+  /* ================= Stage 2: Networking ================= */
+  EX({ id: "ex2", stage: 2, icon: "🌐", title: "Networking sandbox",
+    story: "There's `web1` (nginx in front of an app on port 3000), `api1` (nginx with a broken backend), a load balancer `lb1` with `app1`-`app3` behind it, and a small subnet lab (`app-ams1`, `db-ams1`, `report-ams1`). `dnsctl` manages the `catshop.example` zone.",
+    drills: [
+      D("e2-ip", "IP addresses", "Find your laptop's IP address and its default route (the gateway)",
+        "The `ip` tool shows addresses (`a`) and the routing table (`r`).",
+        "`ip a`, then `ip r`",
+        ["ip a", "ip r"], (w, H) => H.ran(/^ip\s+(-4\s+)?a(ddr)?\b/) && H.ran(/^ip\s+r(oute)?\b/), "s2-listening"),
+      D("e2-dig", "DNS", "Look up the IP address of `shop.catshop.example`, short answer only",
+        "dig asks DNS a question. One option trims the answer down to just the value.",
+        "`dig +short <name>`",
+        ["dig +short shop.catshop.example"], (w, H) => out(H, /\b(dig|host|nslookup)\b.*shop\.catshop\.example/, /\d+\.\d+\.\d+\.\d+/), "s2-dns"),
+      D("e2-auth", "DNS", "Ask the zone's authoritative name server, `ns1.simdns.example`, directly about `www.catshop.example`",
+        "Normally your resolver answers (maybe from cache). Put the server's name after `@` to ask it instead.",
+        "`dig @<server> <name>`",
+        ["dig @ns1.simdns.example www.catshop.example"], (w, H) => H.ran(/dig\s+.*@ns1\.simdns\.example.*www\.catshop\.example|dig\s+www\.catshop\.example\s+@ns1/), "s2-dns"),
+      D("e2-txt", "DNS", "Add a TXT record `v=spf1 -all` on `catshop.example`, then read it back with dig",
+        "Records are created in the DNS provider's dashboard (here: `dnsctl`). Then ask dig for that record type.",
+        "`dnsctl add catshop.example TXT @ 'v=spf1 -all'`, then `dig +short TXT catshop.example`",
+        ["dnsctl add catshop.example TXT @ 'v=spf1 -all'", "dig +short TXT catshop.example"], (w, H) => out(H, /\bdig\b.*\bTXT\b/i, /spf1/), "s2-dns"),
+      D("e2-port", "Ports", "From your laptop, check whether port 22 is open on `web1`, without logging in",
+        "netcat can just try a TCP connection and report whether it worked (`-z` = only test, `-v` = tell me).",
+        "`nc -zv <host> <port>`",
+        ["nc -zv web1 22"], (w, H) => H.ran(/\bnc\b.*-\w*z.*web1\s+22/), "s2-subnets"),
+      D("e2-ss", "Ports", "Log in to `web1` and list which programs listen on which TCP ports",
+        "`ss` shows sockets: TCP (`t`), listening only (`l`), numbers not names (`n`), with the program (`p`, needs root).",
+        "`sudo ss -tlnp`",
+        ["ssh deploy@web1", "sudo ss -tlnp", "exit"], (w, H) => H.ran(/\bss\b\s+-\w*l|netstat\b/, "web1"), "s2-listening"),
+      D("e2-code", "HTTP", "Print only the HTTP status code of `http://api1/api/search/?q=yarn`",
+        "curl can throw the body away (`-o /dev/null`), stay quiet (`-s`) and print chosen details with `-w`.",
+        "`curl -s -o /dev/null -w '%{http_code}\\n' <url>`",
+        ["curl -s -o /dev/null -w '%{http_code}\\n' http://api1/api/search/?q=yarn"], (w, H) => out(H, /curl\b.*-w.*http_code.*api1/, /\b[1-5]\d\d\b/), "s2-gateway"),
+      D("e2-headers", "HTTP", "Fetch only the response headers of `http://api1/`",
+        "One curl option makes a HEAD request and shows just the headers.",
+        "`curl -I <url>`",
+        ["curl -I http://api1/"], (w, H) => out(H, /curl\b.*(-I\b|--head)/, /HTTP\/\d/), "s2-proxy"),
+      D("e2-errlog", "nginx", "On `api1` (as root), read the last lines of nginx's error log to see why search returns 502",
+        "nginx writes upstream problems (\"connection refused\", \"timed out\") to its error log under /var/log/nginx.",
+        "`tail -n 5 /var/log/nginx/error.log`",
+        ["ssh root@api1", "tail -n 5 /var/log/nginx/error.log", "exit"], (w, H) => H.ran(/(tail|cat|less|grep)\b.*\/var\/log\/nginx\/error\.log/, "api1"), "s2-gateway"),
+      D("e2-nginxt", "nginx", "On `lb1`, test nginx's configuration without reloading it",
+        "Always test before you reload: a typo can take the site down. nginx has a test flag.",
+        "`sudo nginx -t`",
+        ["ssh deploy@lb1", "sudo nginx -t", "exit"], (w, H) => H.ran(/nginx\s+-t\b/, "lb1"), "s2-proxy"),
+      D("e2-calc", "Subnets", "Use `ipcalc` to find the first and last usable address in `10.20.1.0/26`",
+        "A /26 keeps 26 bits for the network and leaves 6 for hosts. ipcalc does the maths for you.",
+        "`ipcalc <network>/<bits>`",
+        ["ipcalc 10.20.1.0/26"], (w, H) => H.ran(/ipcalc\s+10\.20\.1\.0\/26/), "s2-subnets"),
+      D("e2-trace", "Routing", "See the path packets take from your laptop to `web1`",
+        "Each router on the way is a \"hop\". One tool lists them in order.",
+        "`traceroute <host>` (or `tracepath`)",
+        ["traceroute web1"], (w, H) => H.ran(/\b(traceroute|tracepath|mtr)\b.*web1/), "s2-listening")
+    ] });
+
+  /* ================= Stage 3: Containers ================= */
+  EX({ id: "ex3", stage: 3, icon: "🐳", title: "Containers sandbox",
+    story: "Docker is running on your laptop: a Compose stack in `~/catshop` (web + Postgres), plus `shop` and `cache` containers. Images you can pull include `alpine:3.20`, `nginx:1.27-alpine`, `redis:7-alpine`, `busybox:1.36` and the `node` family.",
+    drills: [
+      D("e3-psa", "Containers", "List every container, including stopped ones",
+        "By default Docker only lists running containers. One flag shows all of them.",
+        "`docker ps -_`",
+        ["docker ps -a"], (w, H) => H.ran(/docker\s+(ps|container\s+ls)\s+.*-a\b|docker\s+(ps|container\s+ls)\s+--all/), "s3-box"),
+      D("e3-rm", "Containers", "Run a throwaway `alpine` container that prints `hello`, and is deleted as soon as it exits",
+        "Anything after the image name is the command to run. One flag cleans the container up when it stops.",
+        "`docker run --__ alpine echo hello`",
+        ["docker run --rm alpine echo hello"], (w, H) => out(H, /docker\s+run\b.*--rm\b.*alpine/, /hello/), "s3-box"),
+      D("e3-nginx", "Ports", "Start `nginx:1.27-alpine` in the background as `web`, publishing laptop port 8085 to the container's port 80",
+        "`-d` runs it in the background, `--name` names it, `-p` maps a port: laptop first, container second.",
+        "`docker run -d --name web -p 8085:80 nginx:1.27-alpine`",
+        ["docker run -d --name web -p 8085:80 nginx:1.27-alpine"], w => { const c = ctr(w, "web"); return !!c && c.state === "running"; }, "s3-box"),
+      D("e3-logs", "Debugging", "Read only the last 5 log lines of the `shop` container",
+        "Containers log to their stdout, and Docker keeps it. You can ask for just the tail.",
+        "`docker logs --tail 5 <container>`",
+        ["docker logs --tail 5 shop"], (w, H) => H.ran(/docker\s+(container\s+)?logs\b.*(--tail|-n)\b/), "s3-box"),
+      D("e3-env", "Debugging", "Print the environment variables inside the running `shop` container",
+        "You can run any command inside a running container. The command that prints environment variables is short.",
+        "`docker exec <container> env`",
+        ["docker exec shop env"], (w, H) => out(H, /docker\s+exec\b.*\bshop\b.*\b(env|printenv)\b/, /PATH=/), "s3-netdocker"),
+      D("e3-inspect", "Debugging", "Find out the state of the `cache` container using `docker inspect`",
+        "inspect prints everything Docker knows as JSON. `--format` picks out one field.",
+        "`docker inspect <container>` (or `--format '{{.State.Status}}'`)",
+        ["docker inspect cache --format '{{.State.Status}}'"], (w, H) => H.ran(/docker\s+inspect\b.*\bcache\b/), "s3-netdocker"),
+      D("e3-net", "Networks", "Create a network `labnet`, and start a `redis:7-alpine` container called `lab-redis` on it",
+        "Containers on the same user-defined network can reach each other by name. Make the network first, then attach at `docker run`.",
+        "`docker network create labnet`, then `docker run -d --name lab-redis --network labnet redis:7-alpine`",
+        ["docker network create labnet", "docker run -d --name lab-redis --network labnet redis:7-alpine"],
+        w => { const c = ctr(w, "lab-redis"); return !!c && c.state === "running" && !!w.hosts.laptop.docker.nets.labnet; }, "s3-netdocker"),
+      D("e3-vol", "Volumes", "Create a named volume `scratch`, then list the volumes",
+        "Named volumes keep data outside a container's life. Docker has a `volume` sub-command for them.",
+        "`docker volume create <name>`, then `docker volume ls`",
+        ["docker volume create scratch", "docker volume ls"], (w, H) => !!w.hosts.laptop.docker.vols.scratch && H.ran(/docker\s+volume\s+ls/), "s3-compose"),
+      D("e3-tag", "Images", "Give the image `catshop:2.4` a second name, `catshop:stable`, then list your images",
+        "A tag is just another name pointing at the same image ID. Nothing gets copied.",
+        "`docker tag <image> <new name>`, then `docker images`",
+        ["docker tag catshop:2.4 catshop:stable", "docker images"], w => !!w.hosts.laptop.docker.tags["catshop:stable"], "s3-box"),
+      D("e3-compose", "Compose", "In `~/catshop`, show the state of the Compose stack's services",
+        "Compose has its own `ps`, which only lists this project's containers.",
+        "`docker compose ps`",
+        ["cd ~/catshop", "docker compose ps"], (w, H) => H.ran(/docker\s+compose\s+ps/), "s3-compose"),
+      D("e3-dump", "Backups", "Back up the `catshop` database to `~/catshop/lab.sql` with `pg_dump`, run inside the Compose `db` service",
+        "Run pg_dump inside the db container and redirect its output to a file on your laptop. `-T` stops Compose adding a terminal that would garble the file.",
+        "`docker compose exec -T db pg_dump -U postgres catshop > lab.sql`",
+        ["cd ~/catshop", "docker compose exec -T db pg_dump -U postgres catshop > lab.sql"], w => /CREATE TABLE/i.test(lap(w, "/home/dev/catshop/lab.sql") || ""), "s3-backup"),
+      D("e3-df", "Housekeeping", "See how much disk space Docker's images, containers and volumes use",
+        "Docker has a `system` sub-command with a disk-usage report.",
+        "`docker system df`",
+        ["docker system df"], (w, H) => H.ran(/docker\s+system\s+df/), "s3-slim"),
+      D("e3-cleanup", "Containers", "Stop and remove a container called `web` in one command (start one first if you haven't)",
+        "Stop it, then remove it. Or do both at once with a force flag.",
+        "`docker rm -f web`",
+        ["docker run -d --name web -p 8085:80 nginx:1.27-alpine", "docker rm -f web"], (w, H) => H.ran(/docker\s+(rm\s+-f|stop|rm)\s+.*\bweb\b/) && !ctr(w, "web"), "s3-box")
+    ] });
+
+  /* ================= Stage 4: CI/CD ================= */
+  EX({ id: "ex4", stage: 4, icon: "🤖", title: "CI/CD sandbox",
+    story: "`~/catshop` is a Git repo pushed to GitHub (`you/catshop`), with a workflow in `.github/workflows/ci.yml` that tests, builds and deploys to Pawku (staging, then production). `gh` is logged in; your Pawku token is in `~/pawku-token.txt`.",
+    drills: [
+      D("e4-runs", "GitHub Actions", "List the recent workflow runs",
+        "The GitHub CLI can show Actions runs straight from the terminal.",
+        "`gh run list`",
+        ["cd ~/catshop", "gh run list"], (w, H) => H.ran(/gh\s+run\s+list/), "s4-pipeline"),
+      D("e4-wf", "Workflows", "Read the workflow file and find what triggers it",
+        "Workflows live in `.github/workflows/`. The `on:` section lists the events.",
+        "`cat .github/workflows/ci.yml`",
+        ["cd ~/catshop", "cat .github/workflows/ci.yml"], (w, H) => H.ran(/(cat|less|head|grep)\b.*\.github\/workflows\//), "s4-pipeline"),
+      D("e4-diff", "Git", "In `~/catshop`, see exactly which lines have changed but aren't committed yet",
+        "`git status` lists changed files. Another command shows the changed lines themselves.",
+        "`git diff`",
+        ["cd ~/catshop", "git diff"], (w, H) => H.ran(/git\s+diff\b/), "s4-rollback"),
+      D("e4-branch", "Pull requests", "Make a branch `lab/readme`, add a line to `README.md`, commit it and push the branch to GitHub",
+        "Never push straight to main: branch, commit, then push with `-u` so Git remembers where the branch lives.",
+        "`git switch -c lab/readme`, `echo '...' >> README.md`, `git commit -am '...'`, `git push -u origin lab/readme`",
+        ["cd ~/catshop", "git switch -c lab/readme", "echo 'Practice line' >> README.md", "git commit -am 'Practice change'", "git push -u origin lab/readme"],
+        (w, H) => H.ran(/git\s+push\b.*lab\/readme/), "s4-gates"),
+      D("e4-pr", "Pull requests", "Open a pull request for `lab/readme`, then watch its checks",
+        "The gh CLI can open a PR with the commit message as its text, then follow the checks live.",
+        "`gh pr create --fill`, then `gh pr checks --watch`",
+        ["cd ~/catshop", "git switch -c lab/readme", "echo 'Practice line' >> README.md", "git commit -am 'Practice change'", "git push -u origin lab/readme", "gh pr create --fill", "gh pr checks --watch"], (w, H) => H.ran(/gh\s+pr\s+create/) && H.ran(/gh\s+pr\s+checks/), "s4-gates"),
+      D("e4-secrets", "Secrets", "List the secrets stored on the GitHub repo (names only: GitHub never shows values)",
+        "Secrets are managed with `gh secret`.",
+        "`gh secret list`",
+        ["cd ~/catshop", "gh secret list"], (w, H) => H.ran(/gh\s+secret\s+list/), "s4-envs"),
+      D("e4-releases", "Deploys", "Log in to Pawku with your token, and list production's releases (`catshop-prod`)",
+        "Log in by passing the token from the file (`$(cat ...)`), then ask for the release history.",
+        "`pawku login --token $(cat ~/pawku-token.txt)`, then `pawku releases --app catshop-prod`",
+        ["pawku login --token $(cat ~/pawku-token.txt)", "pawku releases --app catshop-prod"], (w, H) => H.ran(/pawku\s+releases\b/), "s4-rollback"),
+      D("e4-logs", "Deploys", "Read production's app logs on Pawku",
+        "Most platforms let you stream an app's logs from the CLI.",
+        "`pawku logs --app catshop-prod`",
+        ["pawku login --token $(cat ~/pawku-token.txt)", "pawku logs --app catshop-prod"], (w, H) => H.ran(/pawku\s+logs\b/), "s11-baddeploy"),
+      D("e4-smoke", "Smoke tests", "Check production is healthy: request `https://catshop-prod.pawku.example/health`",
+        "A smoke test is one quick request that proves the app is up.",
+        "`curl -s <url>`",
+        ["curl -s https://catshop-prod.pawku.example/health"], (w, H) => H.ran(/curl\b.*catshop-prod\.pawku\.example\/health/), "s4-envs"),
+      D("e4-revert", "Git", "On a new branch, undo the latest commit with a new commit (no history rewrite)",
+        "`reset` rewrites history, which breaks everyone who already pulled. `revert` adds a new commit that does the opposite.",
+        "`git switch -c <branch>`, then `git revert HEAD`",
+        ["cd ~/catshop", "git switch main", "git switch -c lab/revert", "git revert HEAD"], (w, H) => H.ran(/git\s+revert\b/), "s4-rollback")
+    ] });
+
+  /* ================= Stage 5: Self-hosting ================= */
+  EX({ id: "ex5", stage: 5, icon: "🏠", title: "Self-hosting sandbox",
+    story: "You have a fresh VPS, `vps1` (203.0.113.30, log in as `deploy`), DNS for `catshop.example` through `dnsctl`, and a GitHub repo in `~/catshop`. Your registry token is in `~/ghcr-token.txt`.",
+    drills: [
+      D("e5-os", "Servers", "Log in to `vps1` and find out which OS and version it runs",
+        "Every modern Linux describes itself in one small file under /etc.",
+        "`cat /etc/os-release`",
+        ["ssh deploy@vps1", "cat /etc/os-release", "exit"], (w, H) => H.ran(/(cat|less|head)\s+\/etc\/os-release|lsb_release/, "vps1"), "s5-vps"),
+      D("e5-login", "Registries", "On `vps1`, log Docker in to `ghcr.io` as `you`, passing the token on stdin (never as an argument), then list the running containers",
+        "Anything on the command line ends up in your shell history and the process list. `--password-stdin` reads the secret from a pipe instead. The token is `ghp_simCatShopReadPackages2026`.",
+        "`echo <token> | docker login ghcr.io -u you --password-stdin`, then `docker ps`",
+        ["ssh deploy@vps1", "echo ghp_simCatShopReadPackages2026 | docker login ghcr.io -u you --password-stdin", "docker ps", "exit"], (w, H) => H.ran(/docker\s+login\b.*--password-stdin/, "vps1") && H.ran(/docker\s+(ps|container\s+ls)\b/, "vps1"), "s5-vps"),
+      D("e5-oneshot", "SSH", "Run `uptime` on `vps1` from your laptop without opening an interactive shell",
+        "Anything after the host in an ssh command is run remotely, and the output comes back to you.",
+        "`ssh deploy@vps1 uptime`",
+        ["ssh deploy@vps1 uptime"], (w, H) => H.ran(/^ssh\s+(-\S+\s+)*\S*vps1\s+\S+/), "s5-cideploy"),
+      D("e5-cikey", "CI keys", "Make a key pair just for CI at `~/.ssh/lab_ci`, with no passphrase",
+        "A robot can't type a passphrase, so CI keys have none, and each key does one job only.",
+        "`ssh-keygen -t ed25519 -f ~/.ssh/lab_ci -N '' -C ci`",
+        ["ssh-keygen -t ed25519 -f ~/.ssh/lab_ci -N '' -C ci"], w => !!lap(w, "/home/dev/.ssh/lab_ci") && !!lap(w, "/home/dev/.ssh/lab_ci.pub"), "s5-cideploy"),
+      D("e5-copyid", "CI keys", "Authorize that `lab_ci` key for `deploy` on `vps1` (make the key first if you skipped that challenge)",
+        "ssh-copy-id appends a public key to the server's authorized_keys. Say which key with `-i`.",
+        "`ssh-copy-id -i ~/.ssh/lab_ci.pub deploy@vps1`",
+        ["ssh-keygen -t ed25519 -f ~/.ssh/lab_ci -N '' -C ci", "ssh-copy-id -i ~/.ssh/lab_ci.pub deploy@vps1"], w => { const k = lap(w, "/home/dev/.ssh/lab_ci.pub"), a = FS.read(w.hosts.vps1, "/home/deploy/.ssh/authorized_keys"); return !!k && !!a && a.includes(k.trim().split(/\s+/)[1]); }, "s5-cideploy"),
+      D("e5-scp", "Copying files", "Copy `~/catshop/README.md` from your laptop into deploy's home folder on `vps1`",
+        "scp works both ways. Remote paths look like user@host:path; an empty path means the home folder.",
+        "`scp <file> deploy@vps1:`",
+        ["scp ~/catshop/README.md deploy@vps1:"], w => !!FS.read(w.hosts.vps1, "/home/deploy/README.md"), "s5-backup"),
+      D("e5-secret", "Secrets", "In `~/catshop`, save a GitHub secret `VPS_HOST` with the value `203.0.113.30`",
+        "Secrets are stored encrypted on GitHub, and workflows read them as `${{ secrets.NAME }}`.",
+        "`gh secret set VPS_HOST --body <value>`",
+        ["cd ~/catshop", "gh secret set VPS_HOST --body 203.0.113.30"], (w, H) => H.ran(/gh\s+secret\s+set\s+VPS_HOST\b/), "s5-cideploy"),
+      D("e5-dns", "DNS", "Point `lab.catshop.example` at vps1 (an A record), and confirm with dig",
+        "Make the record at the DNS provider (`dnsctl`), then ask DNS for it. The `@` name means the zone itself; here you want the name `lab`.",
+        "`dnsctl add catshop.example A lab 203.0.113.30`, then `dig +short lab.catshop.example`",
+        ["dnsctl add catshop.example A lab 203.0.113.30", "dig +short lab.catshop.example"], (w, H) => out(H, /\bdig\b.*lab\.catshop\.example/, /203\.0\.113\.30/), "s5-vps"),
+      D("e5-ss", "Ports", "On `vps1`, list the listening TCP ports and the programs behind them",
+        "Same tool as on any server: sockets, TCP, listening, numeric, with processes.",
+        "`sudo ss -tlnp`",
+        ["ssh deploy@vps1", "sudo ss -tlnp", "exit"], (w, H) => H.ran(/\bss\b\s+-\w*l|netstat\b/, "vps1"), "s5-vps")
+    ] });
+
+  /* ================= Stage 6: Infrastructure as Code ================= */
+  const LAB_TF = "terraform {\nrequired_providers {\naws = {\nsource = \"hashicorp/aws\"\nversion = \"~> 5.0\"\n}\n}\n}\n\nprovider \"aws\" {\nregion = \"eu-central-1\"\n}\n\nvariable \"env\" {\ndefault = \"lab\"\n}\n\nresource \"aws_s3_bucket\" \"lab\" {\nbucket = \"catshop-${var.env}-bucket\"\n}\n\noutput \"bucket_name\" {\nvalue = aws_s3_bucket.lab.bucket\n}\n";
+  EX({ id: "ex6", stage: 6, icon: "🏗️", title: "Infrastructure as Code sandbox",
+    story: "`~/infra/lab/main.tf` is ready (an S3 bucket, a variable and an output), but nobody has formatted, planned or applied it. Your AWS CLI is logged in. The other folders in `~/infra` are empty, for your own experiments.",
+    extra: w => { const h = w.hosts.laptop; if (!FS.get(h, "/home/dev/infra/lab/main.tf")) { FS.mkdir(h, "/home/dev/infra/lab", { o: "dev" }); FS.write(h, "/home/dev/infra/lab/main.tf", LAB_TF, { o: "dev" }); } },
+    drills: [
+      D("e6-who", "AWS CLI", "Check which AWS account and identity your CLI is using",
+        "Before you change anything in the cloud, make sure you're in the right account. STS answers \"who am I?\".",
+        "`aws sts get-caller-identity`",
+        ["aws sts get-caller-identity"], (w, H) => H.ran(/aws\s+sts\s+get-caller-identity/), "s6-tf101"),
+      D("e6-init", "Terraform", "In `~/infra/lab`, initialise Terraform so it downloads the AWS provider",
+        "A new Terraform folder needs one setup command before anything else.",
+        "`terraform init`",
+        ["cd ~/infra/lab", "terraform init"], (w, H) => H.ran(/terraform\s+init\b/), "s6-tf101"),
+      D("e6-fmt", "Terraform", "Format the code in `~/infra/lab`, then validate it",
+        "`main.tf` has no indentation at all. Terraform has a built-in formatter, and a separate check for mistakes.",
+        "`terraform fmt`, then `terraform validate`",
+        ["cd ~/infra/lab", "terraform init", "terraform fmt", "terraform validate"], (w, H) => H.ran(/terraform\s+fmt\b/) && H.ran(/terraform\s+validate\b/), "s6-tf101"),
+      D("e6-plan", "Terraform", "Preview what Terraform would create, without changing anything",
+        "Always read the plan first: `+` means create, `~` change, `-` destroy.",
+        "`terraform plan`",
+        ["cd ~/infra/lab", "terraform init", "terraform plan"], (w, H) => H.ran(/terraform\s+plan\b/), "s6-tf101"),
+      D("e6-apply", "Terraform", "Apply it, so the bucket `catshop-lab-bucket` really exists",
+        "apply shows the plan again and waits for you to type `yes` (or pass `-auto-approve`).",
+        "`terraform apply`, then type `yes`",
+        ["cd ~/infra/lab", "terraform init", "terraform apply -auto-approve"], w => !!(w.aws && w.aws.buckets["catshop-lab-bucket"]), "s6-tf101"),
+      D("e6-state", "State", "List the resources Terraform now manages, then read the `bucket_name` output",
+        "Terraform remembers what it built in its state. Outputs are the values a configuration hands back.",
+        "`terraform state list`, then `terraform output bucket_name`",
+        ["cd ~/infra/lab", "terraform init", "terraform apply -auto-approve", "terraform state list", "terraform output bucket_name"], (w, H) => H.ran(/terraform\s+state\s+list/) && H.ran(/terraform\s+output\b/), "s6-state"),
+      D("e6-s3", "AWS CLI", "After applying, confirm with the AWS CLI that the bucket exists",
+        "The AWS CLI lists S3 buckets with a short command.",
+        "`aws s3 ls`",
+        ["cd ~/infra/lab", "terraform init", "terraform apply -auto-approve", "aws s3 ls"], (w, H) => out(H, /aws\s+s3\s+ls/, /catshop-lab-bucket/), "s6-tf101"),
+      D("e6-var", "Variables", "Preview what would change if `env` were `test` instead of `lab`, without editing any file",
+        "Variables can be set on the command line with `-var`. The plan should show the bucket being replaced.",
+        "`terraform plan -var env=test`",
+        ["cd ~/infra/lab", "terraform init", "terraform plan -var env=test"], (w, H) => H.ran(/terraform\s+plan\b.*-var\b/), "s6-state"),
+      D("e6-destroy", "Terraform", "Clean up: destroy everything Terraform created in `~/infra/lab` (apply it first if you haven't)",
+        "Labs cost money while they run. One command removes everything in the state.",
+        "`terraform destroy`, then type `yes`",
+        ["cd ~/infra/lab", "terraform init", "terraform apply -auto-approve", "terraform destroy -auto-approve"], (w, H) => H.ran(/terraform\s+destroy\b/) && !!w.aws && !w.aws.buckets["catshop-lab-bucket"], "s6-tf101")
+    ] });
+
+  /* ================= Stage 7: Cloud load balancing ================= */
+  const LB_TF = (m0("s7-alb").solution.find(s => s && s.edit) || {}).text || "";
+  EX({ id: "ex7", stage: 7, icon: "⚖️", title: "Cloud load balancing sandbox",
+    story: "`~/infra/lb/main.tf` is written for you: 3 instances behind an application load balancer, with a `/health` health check. Build it, watch traffic spread, break a server and watch the load balancer route around it.",
+    extra: w => { const h = w.hosts.laptop; if (!FS.get(h, "/home/dev/infra/lb/main.tf") && LB_TF) FS.write(h, "/home/dev/infra/lb/main.tf", LB_TF, { o: "dev" }); },
+    drills: [
+      D("e7-read", "Terraform", "Read `~/infra/lb/main.tf` and find the health check's path",
+        "The target group's `health_check` block says which URL the load balancer polls.",
+        "`grep -A5 health_check main.tf` (or just `cat main.tf`)",
+        ["cd ~/infra/lb", "grep -A5 health_check main.tf"], (w, H) => H.ran(/(cat|less|grep|head)\b.*main\.tf/), "s7-alb"),
+      D("e7-apply", "Terraform", "Build it all: initialise and apply in `~/infra/lb`",
+        "Init once, then apply. `-auto-approve` skips the yes prompt.",
+        "`terraform init`, then `terraform apply -auto-approve`",
+        ["cd ~/infra/lb", "terraform init", "terraform apply -auto-approve"], task("s7-alb", "apply"), "s7-alb"),
+      D("e7-health", "Health checks", "Wait for the health checks, then show the health of every target",
+        "Targets start as `initial` and need a couple of passing checks. The target group's ARN is a Terraform output.",
+        "`sleep 24`, then `aws elbv2 describe-target-health --target-group-arn $(terraform output -raw target_group_arn)`",
+        ["cd ~/infra/lb", "terraform init", "terraform apply -auto-approve", "sleep 24", "aws elbv2 describe-target-health --target-group-arn $(terraform output -raw target_group_arn)"], (w, H) => out(H, /describe-target-health/, /healthy/), "s7-alb"),
+      D("e7-rr", "Load balancing", "Send 6 requests to the load balancer and see different servers answer",
+        "Loop over curl. The load balancer's DNS name is a Terraform output.",
+        "`for i in $(seq 1 6); do curl -s http://$(terraform output -raw lb_dns)/health; echo; done`",
+        ["cd ~/infra/lb", "terraform init", "terraform apply -auto-approve", "sleep 24", "for i in $(seq 1 6); do curl -s http://$(terraform output -raw lb_dns)/health; echo; done"], task("s7-alb", "rr"), "s7-alb"),
+      D("e7-kill", "Failure", "Terminate one of the instances",
+        "Instance IDs are a Terraform output (a list). jq picks one out.",
+        "`aws ec2 terminate-instances --instance-ids $(terraform output -json instance_ids | jq -r '.[1]')`",
+        ["cd ~/infra/lb", "terraform init", "terraform apply -auto-approve", "aws ec2 terminate-instances --instance-ids $(terraform output -json instance_ids | jq -r '.[1]')"], task("s7-alb", "kill"), "s7-alb"),
+      D("e7-heal", "Self-healing", "Let Terraform notice the missing server and replace it",
+        "The code says 3 instances, the cloud has 2. Plan shows the difference; apply fixes it.",
+        "`terraform plan`, then `terraform apply -auto-approve`",
+        ["cd ~/infra/lb", "terraform init", "terraform apply -auto-approve", "aws ec2 terminate-instances --instance-ids $(terraform output -json instance_ids | jq -r '.[1]')", "terraform plan", "terraform apply -auto-approve"], (w, H) => H.ran(/terraform\s+plan\b/) && task("s7-alb", "kill")(w, H) && H.logs().filter(l => /terraform\s+apply\b/.test(l.cmd)).length >= 2, "s7-alb")
+    ] });
+
+  /* ================= Stage 8: Kubernetes ================= */
+  EX({ id: "ex8", stage: 8, icon: "☸️", title: "Kubernetes sandbox",
+    story: "A kind cluster called `catshop` is running, with some broken workloads to explore: `thumbnailer` and `reports` in `default`, `api` in `backend`, `frontend` in `web`, and `web` in `shop`. You can create anything you like on top.",
+    drills: [
+      D("e8-nodes", "Cluster", "List the cluster's nodes with extra detail (internal IP, OS, runtime)",
+        "Most `get` commands accept an output format; one of them adds more columns.",
+        "`kubectl get nodes -o wide`",
+        ["kubectl get nodes -o wide"], (w, H) => H.ran(/kubectl\s+get\s+(nodes?|no)\b.*-o\s*wide/), "s8-cluster"),
+      D("e8-all", "Pods", "List the pods in every namespace at once",
+        "kubectl looks at one namespace (default) unless you tell it otherwise. One flag means \"all of them\".",
+        "`kubectl get pods -A`",
+        ["kubectl get pods -A"], (w, H) => H.ran(/kubectl\s+get\s+(pods?|po)\b.*(-A\b|--all-namespaces)/), "s8-probes"),
+      D("e8-why", "Debugging", "Find out why the `thumbnailer` pods keep restarting",
+        "describe shows a pod's events and its last state, including why the last container died.",
+        "`kubectl describe pods -l app=thumbnailer` (or describe one pod by name)",
+        ["kubectl describe pods -l app=thumbnailer"], (w, H) => out(H, /kubectl\s+describe\b/, /OOMKilled/), "s8-resources"),
+      D("e8-labels", "Labels", "Show the labels of the pods in the `backend` namespace",
+        "Labels are how Services and Deployments find their pods. One flag prints them next to each pod.",
+        "`kubectl get pods -n backend --show-labels`",
+        ["kubectl get pods -n backend --show-labels"], (w, H) => H.ran(/kubectl\s+get\s+(pods?|po)\b.*--show-labels/), "s8-svcdebug"),
+      D("e8-ns", "Namespaces", "Create a namespace called `lab`",
+        "Namespaces keep teams' and apps' objects apart. You can create one in a single command.",
+        "`kubectl create namespace <name>`",
+        ["kubectl create namespace lab"], w => !!kget(w, "Namespace", null, "lab"), "s8-rbac"),
+      D("e8-deploy", "Deployments", "Create a Deployment `hello` in `lab` with 2 replicas of `nginx:1.27-alpine`",
+        "`kubectl create deployment` makes one without writing YAML. Don't forget the namespace.",
+        "`kubectl create deployment hello --image=nginx:1.27-alpine --replicas=2 -n lab`",
+        ["kubectl create namespace lab", "kubectl create deployment hello --image=nginx:1.27-alpine --replicas=2 -n lab"], w => { const d = kget(w, "Deployment", "lab", "hello"); return !!d && d.spec.replicas >= 2; }, "s10-eks"),
+      D("e8-scale", "Scaling", "Scale `hello` in `lab` to 4 replicas",
+        "Changing the replica count is so common it has its own command.",
+        "`kubectl scale deployment hello --replicas=4 -n lab`",
+        ["kubectl create namespace lab", "kubectl create deployment hello --image=nginx:1.27-alpine --replicas=2 -n lab", "kubectl scale deployment hello --replicas=4 -n lab"], w => { const d = kget(w, "Deployment", "lab", "hello"); return !!d && d.spec.replicas === 4; }, "s8-probes"),
+      D("e8-expose", "Services", "Expose `hello` inside the cluster as a Service on port 80",
+        "A Service gives pods one stable name and IP. `expose` builds it from the Deployment's labels.",
+        "`kubectl expose deployment hello --port=80 -n lab`",
+        ["kubectl create namespace lab", "kubectl create deployment hello --image=nginx:1.27-alpine --replicas=2 -n lab", "kubectl expose deployment hello --port=80 -n lab"], w => !!kget(w, "Service", "lab", "hello"), "s8-cluster"),
+      D("e8-cm", "Config", "Create a ConfigMap `lab-config` in `lab` with `COLOR=blue`, then print it as YAML",
+        "ConfigMaps hold plain settings. `--from-literal` takes KEY=value; `-o yaml` shows the stored object.",
+        "`kubectl create configmap lab-config --from-literal=COLOR=blue -n lab`, then `kubectl get configmap lab-config -n lab -o yaml`",
+        ["kubectl create namespace lab", "kubectl create configmap lab-config --from-literal=COLOR=blue -n lab", "kubectl get configmap lab-config -n lab -o yaml"], (w, H) => !!kget(w, "ConfigMap", "lab", "lab-config") && H.ran(/kubectl\s+get\s+(configmaps?|cm)\b.*-o\s*yaml/), "s8-config"),
+      D("e8-secret", "Secrets", "Create a Secret `lab-secret` in `lab` with `PASSWORD=meow`, then read the value back decoded",
+        "Secrets are stored base64-encoded (encoded, not encrypted!). jsonpath picks the field, base64 -d decodes it.",
+        "`kubectl create secret generic lab-secret --from-literal=PASSWORD=meow -n lab`, then `kubectl get secret lab-secret -n lab -o jsonpath='{.data.PASSWORD}' | base64 -d`",
+        ["kubectl create namespace lab", "kubectl create secret generic lab-secret --from-literal=PASSWORD=meow -n lab", "kubectl get secret lab-secret -n lab -o jsonpath='{.data.PASSWORD}' | base64 -d"], (w, H) => out(H, /base64\s+(-d|--decode)/, /meow/), "s8-config"),
+      D("e8-cani", "RBAC", "Check whether the CI service account `ci:deployer` may delete secrets in `shop`",
+        "You can ask the API server \"can this identity do this?\" while pretending to be someone else with `--as`.",
+        "`kubectl auth can-i delete secrets -n shop --as=system:serviceaccount:ci:deployer`",
+        ["kubectl auth can-i delete secrets -n shop --as=system:serviceaccount:ci:deployer"], (w, H) => H.ran(/kubectl\s+auth\s+can-i\b.*--as=system:serviceaccount:ci:deployer/), "s8-rbac"),
+      D("e8-events", "Debugging", "List recent events in `default`, oldest first, newest at the bottom",
+        "Events explain what the cluster did and why. Sorting by time makes the story readable.",
+        "`kubectl get events --sort-by=.metadata.creationTimestamp`",
+        ["kubectl get events --sort-by=.metadata.creationTimestamp"], (w, H) => H.ran(/kubectl\s+get\s+(events?|ev)\b/), "s8-probes"),
+      D("e8-delete", "Cleanup", "Delete the whole `lab` namespace, and everything in it",
+        "Deleting a namespace deletes everything inside it. Handy for labs, dangerous in production.",
+        "`kubectl delete namespace lab`",
+        ["kubectl create namespace lab", "kubectl delete namespace lab"], (w, H) => H.ran(/kubectl\s+delete\s+(namespace|ns)\s+lab\b/) && !kget(w, "Namespace", null, "lab"), "s8-rbac")
+    ] });
+
+  /* ================= Stage 9: Observability ================= */
+  EX({ id: "ex9", stage: 9, icon: "📈", title: "Observability sandbox",
+    story: "In `~/catshop` a Compose stack runs the app on :8080, Postgres, Prometheus on :9090 (config in `monitoring/`) and Loki with Promtail on :3100. `hey` makes load, `promtool` queries Prometheus and `logcli` queries Loki.",
+    drills: [
+      D("e9-raw", "Metrics", "Look at the app's raw metrics, the way Prometheus sees them",
+        "Apps expose metrics as plain text on an HTTP path, usually /metrics.",
+        "`curl -s localhost:8080/metrics`",
+        ["curl -s localhost:8080/metrics"], (w, H) => out(H, /curl\b.*\/metrics/, /http_requests_total/), "s9-metrics"),
+      D("e9-check", "Prometheus", "Check Prometheus's config file for mistakes",
+        "Prometheus ships a checker called promtool.",
+        "`promtool check config monitoring/prometheus.yml`",
+        ["cd ~/catshop", "promtool check config monitoring/prometheus.yml"], (w, H) => H.ran(/promtool\s+check\s+config/), "s9-metrics"),
+      D("e9-up", "Prometheus", "Ask Prometheus which targets are up",
+        "`up` is a metric Prometheus makes itself: 1 if the last scrape worked, 0 if not.",
+        "`promtool query instant http://localhost:9090 'up'`",
+        ["promtool query instant http://localhost:9090 'up'"], (w, H) => H.ran(/promtool\s+query\s+instant\b.*\bup\b/), "s9-metrics"),
+      D("e9-load", "Load", "Send 200 requests to `http://localhost:8080/api/toys`, 10 at a time",
+        "`hey` is a small load generator: `-n` total requests, `-c` how many at once.",
+        "`hey -n 200 -c 10 <url>`",
+        ["hey -n 200 -c 10 http://localhost:8080/api/toys"], (w, H) => H.ran(/\bhey\b.*-n\s*\d+/), "s9-metrics"),
+      D("e9-rate", "PromQL", "Query the total requests per second over the last minute",
+        "Counters only go up, so you look at their rate. `sum` adds up all the series.",
+        "`promtool query instant http://localhost:9090 'sum(rate(http_requests_total[1m]))'`",
+        ["hey -n 200 -c 10 http://localhost:8080/api/toys", "sleep 10", "promtool query instant http://localhost:9090 'sum(rate(http_requests_total[1m]))'"], (w, H) => H.ran(/promtool\s+query\b.*rate\(http_requests_total/), "s9-metrics"),
+      D("e9-status", "PromQL", "Break the request rate down by HTTP status code",
+        "`sum by (label)` keeps one series per value of that label.",
+        "`... 'sum by (status) (rate(http_requests_total[1m]))'`",
+        ["promtool query instant http://localhost:9090 'sum by (status) (rate(http_requests_total[1m]))'"], (w, H) => H.ran(/promtool\s+query\b.*sum\s+by\s*\(\s*status\s*\)/), "s9-metrics"),
+      D("e9-p95", "PromQL", "Query the 95th percentile request latency",
+        "Latency is stored as a histogram (buckets). histogram_quantile turns the bucket rates into a percentile.",
+        "`... 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))'`",
+        ["promtool query instant http://localhost:9090 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))'"], (w, H) => H.ran(/histogram_quantile\(0\.95/), "s9-metrics"),
+      D("e9-labels", "Loki", "List the values of the `service` label in Loki",
+        "Loki indexes logs only by labels, so first see which labels exist.",
+        "`logcli labels service`",
+        ["logcli labels service"], (w, H) => H.ran(/logcli\s+labels\b/), "s9-logs"),
+      D("e9-query", "LogQL", "Show the 5 most recent log lines from the `web` service",
+        "A LogQL query starts with a label selector in curly braces.",
+        "`logcli query '{service=\"web\"}' --limit 5`",
+        ["logcli query '{service=\"web\"}' --limit 5"], (w, H) => H.ran(/logcli\s+query\b.*service="web"/), "s9-logs"),
+      D("e9-errors", "LogQL", "Stop the database, send a few requests to `/api/orders`, then find the failed requests in Loki (status 500 and up)",
+        "Parse each JSON log line with `| json`, then filter on its fields.",
+        "`docker compose stop db`, `hey -n 50 http://localhost:8080/api/orders`, then `logcli query '{service=\"web\"} | json | status >= 500'`",
+        ["cd ~/catshop", "docker compose stop db", "hey -n 50 http://localhost:8080/api/orders", "sleep 6", "logcli query '{service=\"web\"} | json | status >= 500' --limit 5"], (w, H) => out(H, /logcli\s+query\b.*\|\s*json\b.*status\s*>=?\s*5/, /50\d/), "s9-logs"),
+      D("e9-fix", "Recovery", "Start the database again and check the stack is all up",
+        "Compose can start a single stopped service, then show the whole stack.",
+        "`docker compose start db`, then `docker compose ps`",
+        ["cd ~/catshop", "docker compose stop db", "docker compose start db", "docker compose ps"], (w, H) => H.ran(/docker\s+compose\s+(start|up)\b/) && !!Object.values(w.hosts.laptop.docker.ctrs).find(c => c.svc === "db" && c.state === "running"), "s9-logs")
+    ] });
+
+  /* ================= Stage 10: Cloud depth (AWS) ================= */
+  EX({ id: "ex10", stage: 10, icon: "☁️", title: "AWS sandbox",
+    story: "Your AWS account has IAM users (including `ci-bot` with two access keys), a VPC with `shop-web` and `shop-db` instances and their security groups. Policies and trust documents live in `~/infra`.",
+    drills: [
+      D("e10-users", "IAM", "List the IAM users, then `ci-bot`'s access keys",
+        "IAM commands follow the pattern `aws iam <verb>-<noun>`.",
+        "`aws iam list-users`, then `aws iam list-access-keys --user-name ci-bot`",
+        ["aws iam list-users", "aws iam list-access-keys --user-name ci-bot"], (w, H) => H.ran(/aws\s+iam\s+list-users/) && H.ran(/aws\s+iam\s+list-access-keys\b.*ci-bot/), "s10-iam"),
+      D("e10-used", "IAM", "Find out when access key `AKIA3OLDKEY4CATSHOP1` was last used",
+        "IAM tracks the last time (and service) each key was used: the quickest way to spot a stale key.",
+        "`aws iam get-access-key-last-used --access-key-id <key>`",
+        ["aws iam get-access-key-last-used --access-key-id AKIA3OLDKEY4CATSHOP1"], (w, H) => H.ran(/get-access-key-last-used\b.*AKIA3OLDKEY4CATSHOP1/), "s10-iam"),
+      D("e10-policies", "IAM", "List the policies attached to `ci-bot`",
+        "Policies say what an identity may do. See which ones are attached directly to the user.",
+        "`aws iam list-attached-user-policies --user-name ci-bot`",
+        ["aws iam list-attached-user-policies --user-name ci-bot"], (w, H) => H.ran(/list-attached-user-policies\b.*ci-bot/), "s10-iam"),
+      D("e10-sim", "Least privilege", "Ask IAM whether `ci-bot` may run `s3:DeleteBucket`, without actually trying it",
+        "The policy simulator evaluates policies for an action and gives allowed or denied.",
+        "`aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::123456789012:user/ci-bot --action-names s3:DeleteBucket`",
+        ["aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::123456789012:user/ci-bot --action-names s3:DeleteBucket --resource-arns arn:aws:s3:::catshop-assets"], (w, H) => H.ran(/simulate-principal-policy\b/), "s10-iam"),
+      D("e10-deactivate", "IAM", "Deactivate the stale key `AKIA3OLDKEY4CATSHOP1` of `ci-bot` (deactivate only: deleting comes once nothing breaks)",
+        "Turning a key off first is reversible: if something breaks you can switch it back on. Deleting is forever.",
+        "`aws iam update-access-key --user-name ci-bot --access-key-id <key> --status Inactive`",
+        ["aws iam update-access-key --user-name ci-bot --access-key-id AKIA3OLDKEY4CATSHOP1 --status Inactive"],
+        w => { const u = w.aws && w.aws.iam.users["ci-bot"], k = u && u.keys.find(z => z.id === "AKIA3OLDKEY4CATSHOP1"); return !!k && k.status === "Inactive"; }, "s10-iam"),
+      D("e10-sgs", "Security groups", "List the security groups and find the rule that opens port 5432 to the whole internet",
+        "`describe-security-groups` returns everything. `--query` trims the JSON down to what you want.",
+        "`aws ec2 describe-security-groups --query 'SecurityGroups[].[GroupName,IpPermissions]'`",
+        ["aws ec2 describe-security-groups --query 'SecurityGroups[].[GroupName,IpPermissions]'"], (w, H) => H.ran(/aws\s+ec2\s+describe-security-groups/), "s10-vpc"),
+      D("e10-ip", "EC2", "Print only the public IP of the instance tagged `Name=shop-db`",
+        "Filter instances by tag, then query out one field as plain text.",
+        "`aws ec2 describe-instances --filters Name=tag:Name,Values=shop-db --query 'Reservations[].Instances[].PublicIpAddress' --output text`",
+        ["aws ec2 describe-instances --filters Name=tag:Name,Values=shop-db --query 'Reservations[].Instances[].PublicIpAddress' --output text"], (w, H) => out(H, /describe-instances\b.*shop-db/, /^\s*\d+\.\d+\.\d+\.\d+\s*$/m), "s10-vpc"),
+      D("e10-nc", "Security groups", "From your laptop, test whether Postgres (5432) on shop-db is reachable from the internet",
+        "Use the public IP from the previous challenge, and try a TCP connection.",
+        "`nc -zv $(aws ec2 describe-instances ... --output text) 5432`",
+        ["nc -zv $(aws ec2 describe-instances --filters Name=tag:Name,Values=shop-db --query 'Reservations[].Instances[].PublicIpAddress' --output text) 5432"], (w, H) => H.ran(/\bnc\b.*5432/), "s10-vpc"),
+      D("e10-oidc", "OIDC", "List the OIDC identity providers registered in IAM",
+        "GitHub Actions can log in to AWS with short-lived tokens once GitHub's OIDC provider is registered.",
+        "`aws iam list-open-id-connect-providers`",
+        ["aws iam list-open-id-connect-providers"], (w, H) => H.ran(/list-open-id-connect-providers/), "s10-oidc")
+    ] });
+
+  /* ================= Stage 11: Game days ================= */
+  EX({ id: "ex11", stage: 11, icon: "🔥", title: "Incident sandbox",
+    story: "Every game day's broken world at once: `gd-disk` (disk full), `gd-tls` (expired certificate), `gd-port` (port taken), `shop-prod` (old version), a leaked key in `~/shop-tools`, a crash-looping `orders` app in the cluster and a stale `www` DNS record. Log in as `deploy` everywhere. Investigate like on call.",
+    drills: [
+      D("e11-symptom", "Triage", "See the symptom yourself: request `/api/toys` on `gd-disk` port 3000",
+        "On call, always reproduce the problem before you touch anything.",
+        "`curl -s http://gd-disk:3000/api/toys`",
+        ["curl -s http://gd-disk:3000/api/toys"], (w, H) => H.ran(/curl\b.*gd-disk:3000/), "s11-disk"),
+      D("e11-df", "Disk", "On `gd-disk`, check how full the disks are, then find what's using the space under `/var/log`",
+        "`df` shows whole filesystems, `du` shows folders. Go from the disk down to the folder.",
+        "`df -h`, then `sudo du -h --max-depth=1 /var/log`",
+        ["ssh deploy@gd-disk", "df -h", "sudo du -h --max-depth=1 /var/log", "exit"], (w, H) => H.ran(/^df\b/, "gd-disk") && H.ran(/\bdu\b/, "gd-disk"), "s11-disk"),
+      D("e11-lsof", "Disk", "On `gd-disk`, list files that were deleted but are still held open (they still use space)",
+        "A deleted file that a program still has open keeps its space until the program closes it. lsof can list files with zero links.",
+        "`sudo lsof +L1`",
+        ["ssh deploy@gd-disk", "sudo lsof +L1", "exit"], (w, H) => H.tried(/lsof\s+\+L1/, "gd-disk"), "s11-disk"),
+      D("e11-cert", "TLS", "Read the validity dates of the certificate served by `tls.catshop.example`",
+        "openssl can connect like a browser, then print the certificate's dates.",
+        "`echo | openssl s_client -connect tls.catshop.example:443 -servername tls.catshop.example | openssl x509 -noout -dates`",
+        ["echo | openssl s_client -connect tls.catshop.example:443 -servername tls.catshop.example | openssl x509 -noout -dates"], (w, H) => out(H, /openssl\b/, /notAfter/), "s11-tls"),
+      D("e11-timer", "TLS", "On `gd-tls`, check whether certbot's renewal timer is running",
+        "Certificates auto-renew through a systemd timer. Is it enabled and active?",
+        "`systemctl status certbot.timer`",
+        ["ssh deploy@gd-tls", "systemctl status certbot.timer", "exit"], (w, H) => H.tried(/systemctl\s+(status|is-active|is-enabled|list-timers)\b.*(certbot|timer)/, "gd-tls"), "s11-tls"),
+      D("e11-port", "Ports", "On `gd-port`, find which process holds port 8080",
+        "Two tools can answer \"who's using this port?\": ss with processes, or lsof on the port.",
+        "`sudo ss -tlnp` or `sudo lsof -i :8080`",
+        ["ssh deploy@gd-port", "sudo lsof -i :8080", "exit"], (w, H) => H.ran(/\b(ss\s+-\w*p|lsof\s+-i\s*:?8080|fuser)\b/, "gd-port"), "s11-port"),
+      D("e11-leak", "Secrets", "In `~/shop-tools`, find the commit that added an AWS access key (they start with `AKIA`)",
+        "Git can search every commit's changes for a string (the \"pickaxe\").",
+        "`git log -S AKIA -p`",
+        ["cd ~/shop-tools", "git log -S AKIA -p"], (w, H) => out(H, /git\s+log\b.*-S/, /AKIA/), "s11-leak"),
+      D("e11-crash", "Kubernetes", "Read why the `orders` pods crash: the output of the last crashed container",
+        "The current container just restarted and has nothing to say yet. Ask for the previous one's logs.",
+        "`kubectl logs deployment/orders --previous`",
+        ["kubectl logs deployment/orders --previous"], (w, H) => H.ran(/kubectl\s+logs\b.*(--previous|-p\b)/), "s11-crashloop"),
+      D("e11-dns", "DNS", "Compare what DNS says for `catshop.example` and `www.catshop.example`",
+        "Ask for both names. A stale record often points at an old server.",
+        "`dig +short catshop.example`, then `dig www.catshop.example`",
+        ["dig +short catshop.example", "dig www.catshop.example"], (w, H) => H.ran(/\bdig\b.*\bcatshop\.example/) && H.ran(/\bdig\b.*www\.catshop\.example/), "s11-dns"),
+      D("e11-version", "Deploys", "Find out which version `shop-prod` is really running",
+        "The app reports its version on its health endpoint. Ask it directly rather than trusting CI.",
+        "`curl -s http://shop-prod/health`",
+        ["curl -s http://shop-prod/health"], (w, H) => out(H, /curl\b.*shop-prod/, /version/i), "s11-oldver"),
+      D("e11-impact", "Postmortem", "Count the failed checkouts (status 500) in `~/incidents/2026-12-01-checkout/checkout-access.log`",
+        "Field 9 of an access log line is the status. Filter on it with awk, then count the lines.",
+        "`awk '$9 == 500' <file> | wc -l`",
+        ["cd ~/incidents/2026-12-01-checkout", "awk '$9 == 500' checkout-access.log | wc -l"], (w, H) => out(H, /awk\b.*\$9.*500.*\|\s*wc\s+-l|grep\b.*500.*\|\s*wc|grep\s+-c.*500/, /^\s*\d+\s*$/m), "s11-postmortem")
+    ] });
+}
+
 /* ===================== generic game pieces ===================== */
 
 // Run a list of rounds one after another, then win.
@@ -19018,8 +19753,8 @@ const Academy = {
             h("span", { class: "ac-mrow-meta" }, L ? `${L.min} min read · ` : "", isDone ? "Done" : `${m.xp} XP`))); })));
     }));
     const tab = this.homeTab || "missions";
-    const tabs = h("div", { class: "ac-home-tabs", role: "tablist" }, [["missions", "Missions"], ["map", "Skill map"], ["guide", "Troubleshooting guide"]].map(([id, label]) => h("button", { type: "button", role: "tab", class: "ac-home-tab" + (tab === id ? " on" : ""), "aria-selected": String(tab === id), onclick: () => { this.homeTab = id; this.render(); } }, label)));
-    return h("div", { class: "ac-page" }, head, tabs, tab === "map" ? this.skillMap() : tab === "guide" ? this.guide() : stages);
+    const tabs = h("div", { class: "ac-home-tabs", role: "tablist" }, [["missions", "Missions"], ["exercises", "Exercises"], ["map", "Skill map"], ["guide", "Troubleshooting guide"]].map(([id, label]) => h("button", { type: "button", role: "tab", class: "ac-home-tab" + (tab === id ? " on" : ""), "aria-selected": String(tab === id), onclick: () => { this.homeTab = id; this.render(); } }, label)));
+    return h("div", { class: "ac-page" }, head, tabs, tab === "map" ? this.skillMap() : tab === "guide" ? this.guide() : tab === "exercises" && this.exercisesHome ? this.exercisesHome() : stages);
   },
   // the path from first command to job-ready, grouped into skill areas
   skillMap() {
@@ -19101,9 +19836,12 @@ const Academy = {
       h("dl", {}, ...[["Tab", "complete (Tab twice lists choices)"], ["↑ / ↓", "previous / next command"], ["Ctrl+R", "search your history"], ["Ctrl+A / Ctrl+E", "start / end of line"], ["Ctrl+U / Ctrl+K", "delete before / after the cursor"], ["Ctrl+W", "delete the previous word"], ["Ctrl+Y", "paste what you deleted"], ["Ctrl+C", "cancel the line or stop output"], ["Ctrl+L", "clear the screen"], ["Ctrl+D", "log out of ssh"], ["Ctrl+Shift+C / V", "copy / paste"], ["Ctrl + = / − / 0", "bigger / smaller / normal text"], ["double-click title", "maximise or restore"], ["Esc", "leave maximised view"]].flatMap(([k, d]) => [h("dt", {}, k), h("dd", {}, d)])));
     this.grip = h("div", { class: "ac-grip", title: "Drag to resize", "aria-hidden": "true" });
     this.grip.addEventListener("pointerdown", e => this.dragResize(e));
+    // detached (floating) window: drag it by the title bar, resize it from the corner
+    this.fgrip = h("div", { class: "ac-fresize", title: "Drag to resize", "aria-hidden": "true" });
+    this.fgrip.addEventListener("pointerdown", e => this.floatDrag(e, "size"));
     this.copyBtn = h("button", { type: "button", class: "ac-copysel", hidden: true, onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); this.copySelection(); } }, "Copy");
     const term = this.termEl = h("section", { class: "ac-term", onmousedown: e => { if (e.button === 0 && !e.target.closest("button,.ac-keys")) this.mouseDown = true; }, onclick: e => { if (!getSelection().toString() && !e.target.closest("button,.ac-keys")) this.input.focus({ preventScroll: true }); } },
-      h("div", { class: "ac-term-bar", ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
+      h("div", { class: "ac-term-bar", onpointerdown: e => { if (this.isFloat() && !e.target.closest("button")) this.floatDrag(e, "move"); }, ondblclick: e => { if (!e.target.closest("button")) this.setWin(this.win() === "max" ? "normal" : "max"); } },
         h("span", { class: "ac-term-tools" },
           tb("A−", "Smaller text (Ctrl+−)", () => this.zoom(-1)), tb("A+", "Bigger text (Ctrl+=)", () => this.zoom(1)),
           tb("⌫", "Clear the screen (Ctrl+L or type clear)", () => this.clearScreen()),
@@ -19111,10 +19849,11 @@ const Academy = {
         this.termTitle,
         // GNOME / Ubuntu window buttons: minimise, maximise, close on the right
         h("span", { class: "ac-wbtns" },
+          this.detachBtn = h("button", { type: "button", class: "w-detach", title: "Detach: float the terminal over the page", "aria-label": "Detach or dock the terminal", onclick: stop(() => this.setDetached(!this.termPrefs().detached)) }),
           h("button", { type: "button", class: "w-min", title: "Minimise", "aria-label": "Minimise terminal", onclick: stop(() => this.setWin(this.win() === "min" ? "normal" : "min")) }),
           h("button", { type: "button", class: "w-max", title: "Maximise / restore (or double-click the title bar)", "aria-label": "Maximise or restore terminal", onclick: stop(() => this.setWin(this.win() === "max" ? "normal" : "max")) }),
           h("button", { type: "button", class: "w-close", title: "Close (minimises; your session keeps running)", "aria-label": "Close terminal window", onclick: stop(() => this.setWin("min")) }))),
-      this.nowMini, this.out, this.copyBtn, this.helpEl, this.grip,
+      this.nowMini, this.out, this.copyBtn, this.helpEl, this.grip, this.fgrip,
       h("button", { type: "button", class: "ac-restore", onclick: stop(() => this.setWin("normal")) }, "Terminal minimised. Your session is still running. ", h("u", {}, "Open it")));
     this.viewsEl = h("section", { class: "ac-card ac-views" });
     const wrap = this.playEl = h("div", { class: "ac-play" }, this.panel, h("div", { class: "ac-main" }, this.nowEl, term, this.viewsEl));
@@ -19132,7 +19871,9 @@ const Academy = {
         h("button", { class: "ac-link", type: "button", onclick: () => this.leave() }, "Academy"), h("span", { "aria-hidden": "true" }, "/"),
         h("span", {}, `Stage ${m.stage}: ${Sim.stages[m.stage].title}`), h("span", { "aria-hidden": "true" }, "/"), h("b", {}, m.title)),
       more);
-    return h("div", { class: "ac-page" }, this.topEl, wrap);
+    const page = h("div", { class: "ac-page" }, this.topEl, wrap);
+    this.applyWin(); // a detached terminal lives outside the two columns, so place it now the page exists
+    return page;
   },
   // inline markdown: `code`, **bold**, *italic* (never inside code)
   md: s => esc(s).split(/(`[^`]+`)/).map(part => part.startsWith("`") && part.endsWith("`") && part.length > 1 ? `<code>${part.slice(1, -1)}</code>` : part.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)!?]|$)/g, "$1<em>$2</em>")).join(""),
@@ -19289,14 +20030,41 @@ const Academy = {
   },
   /* ---------- terminal window: minimise / maximise / resize / zoom ---------- */
   termPrefs() { return (this.prog.term = this.prog.term || { win: "normal", font: 14, h: 0 }); },
+  isFloat() { const p = this.termPrefs(); return !!p.detached && p.win !== "max"; },
+  // detached: the terminal floats over the page (drag it anywhere) and the mission panel gets the full width
+  setDetached(on) { const p = this.termPrefs(); p.detached = !!on; if (p.win === "max") p.win = "normal"; this.applyWin(); this.save(); setTimeout(() => { this.scrollTerm(); this.input && this.input.focus({ preventScroll: true }); this.drawLine && this.drawLine(); }); toast(on ? "Terminal detached: drag its title bar to move it, the corner to resize" : "Terminal docked"); },
+  floatRect() {
+    const p = this.termPrefs(), vw = window.innerWidth, vh = window.innerHeight;
+    const r = p.float || {}; const wd = Math.max(320, Math.min(r.w || Math.min(660, Math.max(420, vw * 0.46)), vw - 16)), ht = Math.max(180, Math.min(r.h || Math.min(440, vh * 0.55), vh - 16));
+    const x = Math.max(8, Math.min(r.x ?? vw - wd - 16, vw - wd - 8)), y = Math.max(8, Math.min(r.y ?? vh - ht - 16, vh - 46));
+    return { x, y, w: wd, h: ht };
+  },
+  placeFloat() { const t = this.termEl; if (!t) return; if (!this.isFloat()) { ["left", "top", "width", "height"].forEach(k => (t.style[k] = "")); return; } const r = this.floatRect(); Object.assign(t.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: this.win() === "min" ? "" : r.h + "px" }); },
+  floatDrag(e, kind) {
+    if (!this.isFloat() || e.button !== 0) return; e.preventDefault();
+    const t = this.termEl, r0 = this.floatRect(), sx = e.clientX, sy = e.clientY, el = e.currentTarget; el.setPointerCapture(e.pointerId);
+    t.classList.add("dragging");
+    const move = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; const p = this.termPrefs();
+      p.float = kind === "move" ? { ...r0, x: r0.x + dx, y: r0.y + dy } : { ...r0, w: r0.w + dx, h: r0.h + dy }; this.placeFloat(); };
+    const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); t.classList.remove("dragging"); this.termPrefs().float = this.floatRect(); this.save(); this.scrollTerm(); };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+  },
   win() { return this.termPrefs().win; },
   setWin(mode) { this.termPrefs().win = mode; this.applyWin(); this.save(); if (mode !== "min") setTimeout(() => { this.scrollTerm(); this.input.focus({ preventScroll: true }); this.drawLine(); }); },
   applyWin() {
     const t = this.termEl; if (!t) return; const p = this.termPrefs();
     t.classList.toggle("max", p.win === "max"); t.classList.toggle("min", p.win === "min");
+    const fl = this.isFloat(); t.classList.toggle("float", fl);
+    if (this.playEl) this.playEl.classList.toggle("detached", !!p.detached);
+    if (this.detachBtn) { this.detachBtn.title = p.detached ? "Dock the terminal back next to the mission" : "Detach: float the terminal over the page"; this.detachBtn.classList.toggle("on", !!p.detached); }
+    // a floating window sits outside the columns (so it also shows while you read the lesson); docked, it goes back above the views
+    const page = this.playEl && this.playEl.parentNode, main = this.viewsEl && this.viewsEl.parentNode;
+    if (p.detached && page && t.parentNode !== page) page.append(t);
+    else if (!p.detached && main && t.parentNode !== main) main.insertBefore(t, this.viewsEl);
+    this.placeFloat();
     document.body.classList.toggle("ac-noscroll", p.win === "max");
     this.out.style.fontSize = p.font + "px";
-    this.out.style.height = p.win === "normal" && p.h ? p.h + "px" : "";
+    this.out.style.height = p.win === "normal" && p.h && !fl ? p.h + "px" : "";
     this.helpEl.hidden = true;
   },
   zoom(d) { const p = this.termPrefs(); p.font = d === 0 ? 14 : Math.max(11, Math.min(22, p.font + d)); this.applyWin(); this.save(); this.scrollTerm(); },
@@ -19788,6 +20556,8 @@ document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { setTimeout(() => Academy.copyBtn && (Academy.copyBtn.hidden = true), 0); return; }
   if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) { sel.removeAllRanges(); Academy.copyBtn.hidden = true; Academy.input.focus({ preventScroll: true }); }
 });
+// keep a floating terminal on screen when the window size changes
+addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnected && Academy.isFloat()) Academy.placeFloat(); });
 
 /* ===================== Academy: stage reviews (UI) =====================
    A review is an incident ticket, not a checklist: outcome criteria you can't see ticking live, a "Check my work"
@@ -20147,6 +20917,189 @@ document.addEventListener("keydown", e => {
     brief0.call(this, body, m);
     const btn = [...body.querySelectorAll("button")].find(b => /stage's notes/.test(b.textContent));
     if (btn) btn.replaceWith(h("button", { class: "ac-btn", type: "button", onclick: () => this.openStageNotes(m.stage) }, "Read this stage's notes"));
+  };
+}
+
+/* ===================== Academy: exercises (UI) =====================
+   A sandbox per stage (src/sim-exercises.js): an "Exercises" tab on the Academy home, a challenge list
+   that ticks itself as you work, and a three-rung hint ladder per challenge (nudge → tool → answer).
+   Each sandbox runs in its own world, saved separately, so playing never touches your missions' world.
+   Patches the Academy object; missions, reviews and notes are unchanged. */
+{
+  const A = Academy;
+  const EXKEY = "devopsquest.academy.ex.v1";
+  const isEx = m => !!(m && m.ex);
+  const exs = id => { const all = (A.prog.ex = A.prog.ex || {}); return (all[id] = all[id] || { lv: {}, resets: 0 }); };
+  const solved = x => { const st = A.prog.tasks[x.id] || {}; return x.tasks.filter(d => st[d.id]).length; };
+  const RUNGS = ["Nudge", "Tool", "Answer"];
+
+  /* ---------- each sandbox has its own world ---------- */
+  A.enterExWorld = function (id) {
+    if (!this.mainW) this.mainW = this.w;
+    let d = null; try { d = JSON.parse(localStorage.getItem(EXKEY) || "null"); } catch (e) { /* unreadable: start fresh */ }
+    this.w = d && d.id === id && d.w && d.w.v === 1 ? Sim.upgradeWorld(d.w) : Sim.newWorld(5000 + exs(id).resets);
+    this.lastFx = this.w.seq;
+  };
+  A.saveExWorld = function () { if (this.mainW && this.w) try { localStorage.setItem(EXKEY, JSON.stringify({ id: this.w.exReady, w: this.w })); } catch (e) { /* storage full: keep playing */ } };
+  A.leaveExWorld = function () { if (!this.mainW) return; this.saveExWorld(); this.w = this.mainW; this.mainW = null; this.lastFx = this.w.seq; };
+  A.save = function () {
+    clearTimeout(this._st);
+    this._st = setTimeout(() => { this._st = null; try { localStorage.setItem(this.key, JSON.stringify({ w: this.mainW || this.w, prog: this.prog })); } catch (e) { /* storage full or blocked */ } this.saveExWorld(); }, 300);
+  };
+  A.resetEx = function (id) {
+    const s = exs(id); s.resets++; s.lv = {}; s.focus = null;
+    this.prog.tasks[id] = {}; (this.prog.replays = this.prog.replays || {})[id] = (this.prog.replays[id] || 0) + 1;
+    try { localStorage.removeItem(EXKEY); } catch (e) { /* ignore */ }
+    if (this.mainW) { this.w = this.mainW; this.mainW = null; }
+    this.open(id); toast("Fresh sandbox. Every challenge is open again (XP is only awarded once).");
+  };
+
+  const open0 = A.open;
+  A.open = function (id) {
+    const m = Sim.mission(id);
+    if (isEx(m)) { if (!(this.mainW && this.w.exReady === id)) { this.leaveExWorld(); this.enterExWorld(id); } }
+    else this.leaveExWorld();
+    open0.call(this, id);
+    if (isEx(m)) { this.tab = "practice"; this.renderPanel(); }
+  };
+  const render0 = A.render;
+  A.render = function () { if (!this.cur) this.leaveExWorld(); return render0.call(this); };
+  const leave0 = A.leave;
+  A.leave = function () { const m = Sim.mission(this.cur); if (isEx(m)) this.homeTab = "exercises"; return leave0.call(this); };
+  const again0 = A.practiceAgain;
+  A.practiceAgain = function (id) { return isEx(Sim.mission(id)) ? this.resetEx(id) : again0.call(this, id); };
+  const reset0 = A.resetSandbox;
+  A.resetSandbox = function () { const m = Sim.mission(this.cur); return isEx(m) ? this.resetEx(m.id) : reset0.call(this); };
+  const next0 = A.nextMission;
+  A.nextMission = function (id) {
+    const m = Sim.mission(id); if (!isEx(m)) return next0.call(this, id);
+    const i = Sim.exercises.indexOf(m);
+    return Sim.exercises.slice(i + 1).find(x => !this.prog.done[x.id]) || Sim.exercises.find(x => !this.prog.done[x.id] && x !== m) || null;
+  };
+
+  /* ---------- the Academy home: an Exercises tab, and a button on every stage card ---------- */
+  A.exercisesHome = function () {
+    const total = Sim.exercises.reduce((t, x) => t + x.tasks.length, 0), done = Sim.exercises.reduce((t, x) => t + solved(x), 0);
+    const head = h("section", { class: "ac-card ex-head" },
+      h("div", {}, h("h2", {}, "Exercises: a sandbox for every stage"),
+        h("p", { class: "ac-muted" }, "Each stage has its own sandbox: the same servers, containers, clouds and clusters as its missions, plus a list of short challenges that cover every idea in the stage. No story, no fixed order: try anything, break things, reset whenever you like."),
+        h("ol", { class: "ex-how" },
+          h("li", {}, h("b", {}, "Pick a challenge"), " and work it out in the terminal. It ticks itself the moment you've done it."),
+          h("li", {}, h("b", {}, "Stuck?"), " Open the hints one at a time: first a ", h("i", {}, "nudge"), ", then the ", h("i", {}, "tool"), " with blanks, and only then the ", h("i", {}, "answer"), "."),
+          h("li", {}, h("b", {}, "Do it again"), " in a fresh sandbox until you don't need the hints."))),
+      h("div", { class: "ex-head-stat" }, h("b", {}, String(done)), h("span", {}, `of ${total} challenges solved`), h("div", { class: "ac-bar" }, h("i", { style: `width:${total ? done / total * 100 : 0}%` }))));
+    const cards = Sim.exercises.map(x => {
+      const st = Sim.stages.find(s => s.n === x.stage), n = solved(x), all = n === x.tasks.length;
+      const concepts = [...new Set(x.tasks.map(d => d.concept))];
+      return h("section", { class: "ac-card ex-card" + (all ? " done" : ""), style: `--hue:${(x.stage * 29 + 230) % 360}` },
+        h("header", { class: "ex-card-h" }, h("span", { class: "ac-stage-n", "aria-hidden": "true" }, x.icon),
+          h("div", {}, h("span", { class: "ac-stage-k" }, `Stage ${x.stage} · ${st ? st.title : ""}`), h("h3", {}, x.title)),
+          h("span", { class: "ac-stage-c" + (all ? " done" : "") }, all ? "✓ Done" : `${n}/${x.tasks.length}`)),
+        h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${n / x.tasks.length * 100}%` })),
+        h("div", { class: "ex-concepts" }, concepts.map(c => h("span", { class: "ex-chip" }, c))),
+        h("button", { class: "ac-btn " + (all ? "" : "primary"), type: "button", onclick: () => this.open(x.id) }, all ? "Practise again" : n ? "Continue" : "Open the sandbox"));
+    });
+    return h("div", { class: "ex-home" }, head, h("div", { class: "ex-grid" }, cards));
+  };
+  const picker0 = A.picker;
+  A.picker = function () {
+    const page = picker0.call(this);
+    page.querySelectorAll(".ac-stage").forEach((card, i) => {
+      const st = Sim.stages[i], x = st && Sim.exercises.find(e => e.stage === st.n); if (!x) return;
+      const btn = h("button", { class: "sn-cardbtn ex-cardbtn", type: "button", onclick: () => this.open(x.id) }, `🧪 Exercises · ${solved(x)}/${x.tasks.length}`);
+      const bar = card.querySelector(".sn-cardbar"); if (bar) bar.append(btn); else { const hd = card.querySelector(".ac-stage-h"); if (hd) hd.after(h("div", { class: "sn-cardbar" }, btn)); }
+    });
+    return page;
+  };
+
+  /* ---------- the panel: the challenge list with its hint ladders ---------- */
+  // which challenge the Now bar talks about: the one you last asked for help on, or the first unsolved one
+  const focusOf = (m, st) => { const f = m.tasks.find(d => d.id === exs(m.id).focus); return f && !st[f.id] ? f : m.tasks.find(d => !st[d.id]); };
+  A.showRung = function (m, d) {
+    const s = exs(m.id), lv = s.lv[d.id] || 0; if (lv >= RUNGS.length) return;
+    s.lv[d.id] = lv + 1; s.focus = d.id; this.save(); this.renderExList(false, d.id); this.renderNow();
+  };
+  A.useExStep = function (s) {
+    if (typeof s === "string") { this.setInput(s); this.input.focus({ preventScroll: true }); return; }
+    if (s && s.edit) this.openEditor({ host: null, path: s.edit, user: Sim.frame(this.w).user }, s.text);
+  };
+  const panel0 = A.renderPanel;
+  A.renderPanel = function () {
+    const m = Sim.mission(this.cur); if (!isEx(m) || !this.panel) return panel0.call(this);
+    const p = this.panel; p.innerHTML = ""; p.style.setProperty("--hue", String((m.stage * 29 + 230) % 360));
+    if (this.playEl) this.playEl.classList.remove("reading");
+    this.tasksEl = null;
+    const st = this.prog.tasks[m.id] || {}, n = m.tasks.filter(d => st[d.id]).length, stage = Sim.stages.find(s => s.n === m.stage), done = this.prog.done[m.id];
+    p.append(h("header", { class: "ac-ph" },
+      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, m.icon),
+      h("div", { class: "ac-ph-main" },
+        h("span", { class: "ac-kicker" }, `Exercises · Stage ${m.stage} · ${stage ? stage.title : ""}`),
+        h("h1", {}, m.title),
+        h("div", { class: "ac-ph-meta" }, h("span", {}, `${m.tasks.length} challenges`), h("span", {}, "any order"), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "✓ Completed" : `${m.xp} XP`)))),
+      this.pbarEl = h("div", { class: "ac-pbar", role: "progressbar", "aria-label": "Challenges solved" }, h("i")));
+    const body = h("div", { class: "ac-pbody" }); p.append(body);
+    if (done && n === m.tasks.length) { const nx = this.nextMission(m.id); body.append(h("div", { class: "ac-done" }, h("div", {}, h("b", {}, "Every challenge solved."), nx ? h("span", {}, ` Next sandbox: ${nx.title}`) : h("span", {}, " That was the last sandbox. Brilliant!")),
+      h("div", { class: "ac-done-btns" }, nx ? h("button", { class: "ac-btn small primary", type: "button", onclick: () => this.open(nx.id) }, "Next sandbox →") : null,
+        h("button", { class: "ac-btn small", type: "button", onclick: () => this.resetEx(m.id) }, "Again, from scratch")))); }
+    const resetBtn = h("button", { class: "ac-btn small", type: "button", onclick: () => confirmInline(resetBtn.parentNode, "Start this sandbox again from scratch? Your ticks are cleared too (XP is kept).", () => this.resetEx(m.id)) }, "Reset sandbox");
+    body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "Your sandbox"), h("p", { html: this.md(m.story) }),
+      h("p", { class: "ex-tip" }, "Do the challenges in any order: each one ticks itself when you've done it. Stuck? Open the hints one rung at a time."),
+      h("div", { class: "ex-brief-btns" }, resetBtn, h("button", { class: "ac-btn small ghost", type: "button", onclick: () => { this.homeTab = "exercises"; this.leave(); } }, "All sandboxes"))));
+    const show = exs(m.id).show || "all";
+    const filt = h("div", { class: "ex-filter", role: "group", "aria-label": "Show" }, [["all", "All"], ["todo", "To do"], ["done", "Solved"]].map(([k, label]) => h("button", { type: "button", class: show === k ? "on" : "", "aria-pressed": String(show === k), onclick: () => { exs(m.id).show = k; this.save(); this.renderExList(); filt.querySelectorAll("button").forEach(b => { const on = b.textContent === label; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); } }, label)));
+    body.append(h("h2", { class: "ac-h2" }, "Challenges", h("span", {}, `${n} of ${m.tasks.length} solved`)), filt, this.exListEl = h("ol", { class: "ex-list" }));
+    this.renderExList(false); this.renderTasks(false);
+  };
+  A.renderExList = function (flash, openId) {
+    const m = Sim.mission(this.cur); if (!isEx(m) || !this.exListEl) return;
+    const st = this.prog.tasks[m.id] || {}, s = exs(m.id), show = s.show || "all", list = this.exListEl;
+    const prev = new Set([...list.querySelectorAll("li.ok")].map(li => li.dataset.id));
+    const focus = focusOf(m, st);
+    list.innerHTML = "";
+    m.tasks.forEach((d, i) => {
+      const ok = !!st[d.id]; if ((show === "todo" && ok) || (show === "done" && !ok)) return;
+      const lv = s.lv[d.id] || 0, from = d.from && Sim.mission(d.from);
+      const rungs = [];
+      if (lv >= 1) rungs.push(h("div", { class: "ex-rung r1" }, h("span", { class: "ex-rung-k" }, "💡 Nudge"), h("p", { html: this.md(d.hints[0]) })));
+      if (lv >= 2) rungs.push(h("div", { class: "ex-rung r2" }, h("span", { class: "ex-rung-k" }, "🔧 Tool"), h("p", { html: this.md(d.hints[1]) })));
+      if (lv >= 3) rungs.push(h("div", { class: "ex-rung r3" }, h("span", { class: "ex-rung-k" }, "✅ Answer"), h("p", { class: "ex-rung-tip" }, "Click a line to type it into the terminal, then press Enter."),
+        h("ol", { class: "ex-steps" }, d.sol.map(step => h("li", {}, h("button", { type: "button", class: "ac-step mono", onclick: () => this.useExStep(step) }, typeof step === "string" ? step : `✏️ edit ${step.edit}`))))));
+      const hintBtn = lv < RUNGS.length ? h("button", { type: "button", class: "ex-hintbtn", onclick: () => this.showRung(m, d) }, lv === 0 ? "💡 Hint" : lv === 1 ? "🔧 Show the tool" : "✅ Show the answer") : null;
+      list.append(h("li", { class: "ex-item" + (ok ? " ok" : "") + (focus === d && !ok ? " focus" : "") + (flash && ok && !prev.has(d.id) ? " pop" : ""), "data-id": d.id, id: "ex-" + d.id },
+        h("div", { class: "ex-item-h" },
+          h("span", { class: "mark", "aria-label": ok ? "Solved" : `Challenge ${i + 1}` }, ok ? "" : String(i + 1)),
+          h("div", { class: "ex-item-t" }, h("span", { class: "ex-chip" }, d.concept), h("p", { html: this.md(d.text) }))),
+        rungs.length ? h("div", { class: "ex-rungs" }, rungs) : null,
+        h("div", { class: "ex-item-f" }, hintBtn, lv ? h("span", { class: "ex-lv", "aria-label": `${lv} of 3 hints shown` }, ...[1, 2, 3].map(k => h("i", { class: k <= lv ? "on" : "" }))) : null,
+          from ? h("button", { type: "button", class: "ac-link ex-from", onclick: () => { this.open(from.id); this.setTab("learn"); } }, `Lesson: ${from.title}`) : null)));
+    });
+    if (!list.children.length) list.append(h("li", { class: "ex-empty ac-muted" }, show === "done" ? "Nothing solved yet. Pick any challenge and give it a go." : "All solved here. Nice!"));
+    const cnt = this.panel && this.panel.querySelector(".ac-h2 span"); if (cnt) cnt.textContent = `${m.tasks.filter(d => st[d.id]).length} of ${m.tasks.length} solved`;
+    if (openId) { const el = list.querySelector(`[data-id="${openId}"]`); if (el) { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); const r = el.querySelector(".ex-rung:last-of-type"); if (r) r.classList.add("new"); } }
+  };
+  const tasks0 = A.renderTasks;
+  A.renderTasks = function (flash) { tasks0.call(this, flash); const m = Sim.mission(this.cur); if (isEx(m) && flash) this.renderExList(true); };
+
+  /* ---------- the Now bar: the challenge in focus, with its next hint ---------- */
+  const now0 = A.renderNow;
+  A.renderNow = function () {
+    const m = Sim.mission(this.cur); if (!isEx(m) || !this.nowEl) return now0.call(this);
+    const st = this.prog.tasks[m.id] || {}, d = focusOf(m, st), n = m.tasks.filter(t => st[t.id]).length;
+    this.nowEl.className = "ac-now" + (d ? "" : " done"); this.nowEl.innerHTML = "";
+    if (d) {
+      const lv = exs(m.id).lv[d.id] || 0;
+      this.nowEl.append(h("b", {}, `Challenge ${m.tasks.indexOf(d) + 1} of ${m.tasks.length}`), h("div", { class: "ac-now-t", html: this.md(d.text) }),
+        h("button", { type: "button", class: "ac-now-hint", onclick: () => this.helpMe() }, lv === 0 ? "Stuck? Get a hint" : lv < 3 ? "Next hint" : "Answer shown"));
+    } else { const nx = this.nextMission(m.id); this.nowEl.append(h("b", {}, "All solved"), h("div", { class: "ac-now-t" }, nx ? h("span", { onclick: () => this.open(nx.id) }, `Next sandbox: ${nx.title} →`) : "Every sandbox done. Try one again from scratch!")); }
+    if (this.nowMini) { this.nowMini.innerHTML = ""; if (d) this.nowMini.append(h("span", { class: "cnt" }, `${n}/${m.tasks.length}`), h("b", {}, `Challenge ${m.tasks.indexOf(d) + 1}`), h("span", { html: this.md(d.text) })); }
+  };
+  const help0 = A.helpMe;
+  A.helpMe = function () {
+    const m = Sim.mission(this.cur); if (!isEx(m)) return help0.call(this);
+    const st = this.prog.tasks[m.id] || {}, d = focusOf(m, st); if (!d) return;
+    if (this.win() === "max") this.setWin("normal");
+    if (exs(m.id).show === "done") { exs(m.id).show = "all"; this.renderPanel(); }
+    this.showRung(m, d);
   };
 }
 
