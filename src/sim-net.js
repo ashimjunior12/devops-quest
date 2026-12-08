@@ -287,6 +287,18 @@ Sim.nginx = {
   apply(w, h, m) { h.nginx = { servers: m.servers, upstreams: m.upstreams, rr: (h.nginx && h.nginx.rr) || {}, fails: (h.nginx && h.nginx.fails) || {} }; const master = h.procs.find(p => p.kind === "nginx"); if (master) master.listen = Sim.nginx.procsFor(m)[0].listen; }
 };
 Sim.daemons["/usr/sbin/nginx"] = (w, h) => { const m = Sim.nginx.load(w, h); if (!m.ok) return { err: m.error + "\nnginx: configuration file /etc/nginx/nginx.conf test failed" }; return { procs: Sim.nginx.procsFor(m), after: () => Sim.nginx.apply(w, h, m), bindErr: port => `nginx: [emerg] bind() to 0.0.0.0:${port} failed (98: Address already in use)\nnginx: [emerg] still could not bind()` }; };
+// What a learner would want to know about a running nginx: a saved config that isn't live yet, a broken one,
+// or a site sitting in sites-available that was never enabled. Returns { key, text } or null.
+Sim.nginx.tip = (w, h) => {
+  if (!h || !h.nginx || !h.procs.some(p => p.kind === "nginx")) return null;
+  const m = Sim.nginx.load(w, h), sig = x => JSON.stringify({ s: x.servers, u: x.upstreams });
+  if (!m.ok) return { key: "err:" + m.error, text: `nginx on ${h.name}: your saved config has an error, so nginx keeps running the old one. Run \`sudo nginx -t\` to see it.` };
+  if (sig(m) !== sig(h.nginx)) return { key: "stale:" + sig(m).length + ":" + sig(m).slice(-80), text: `nginx on ${h.name} is still running the old config. Your saved changes take effect after a reload: \`sudo nginx -t && sudo systemctl reload nginx\`` };
+  const avail = FS.ls(h, "/etc/nginx/sites-available") || [], enabled = new Set((FS.ls(h, "/etc/nginx/sites-enabled") || []));
+  const off = avail.filter(n => n !== "default" && !enabled.has(n) && /server\s*\{/.test(FS.read(h, "/etc/nginx/sites-available/" + n) || ""));
+  if (off.length) return { key: "off:" + off.join(","), text: `nginx on ${h.name}: \`sites-available/${off[0]}\` isn't enabled, so nginx ignores it. Enable it with \`sudo ln -s /etc/nginx/sites-available/${off[0]} /etc/nginx/sites-enabled/\`, then reload nginx.` };
+  return null;
+};
 Sim.reloaders.nginx = (w, h) => { const m = Sim.nginx.load(w, h); if (!m.ok) return { err: m.error }; for (const port of [...new Set(m.servers.flatMap(s => s.listen.map(l => l.port)))]) { const clash = Net.listeners(w, h).find(l => l.port === port && l.proc.kind !== "nginx"); if (clash) return { err: `nginx: [emerg] bind() to 0.0.0.0:${port} failed (98: Address already in use)` }; } Sim.nginx.apply(w, h, m); return { ok: true }; };
 Sim.pkgs.nginx = { v: "1.24.0-2ubuntu7.1", size: "552 kB", install: (w, h) => {
   FS.write(h, "/etc/nginx/nginx.conf", "user www-data;\nworker_processes auto;\npid /run/nginx.pid;\n\nevents {\n    worker_connections 768;\n}\n\nhttp {\n    sendfile on;\n    include /etc/nginx/mime.types;\n    default_type application/octet-stream;\n    access_log /var/log/nginx/access.log;\n    error_log /var/log/nginx/error.log;\n    include /etc/nginx/conf.d/*.conf;\n    include /etc/nginx/sites-enabled/*;\n}\n");

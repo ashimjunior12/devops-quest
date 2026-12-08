@@ -280,3 +280,17 @@ test("kubectl create deployment in a namespace that doesn't exist fails like rea
   const r = Sim.exec(w, "kubectl create deployment hi --image=nginx:1.27-alpine -n nowhere");
   assert.match(Sim.strip(r.out.join("\n")), /namespaces "nowhere" not found/);
 });
+test("nginx tips: a saved-but-not-reloaded config and a site that isn't enabled are explained, and missions leave none behind", () => {
+  const w = Sim.newWorld(9); Sim.startMission(w, "s2-lb");
+  const ups = "upstream catshop {\n server 10.0.0.11:3000;\n server 10.0.0.12:3000;\n server 10.0.0.13:3000;\n}\n";
+  Sim.runStep(w, "ssh deploy@lb1"); w.editor = { host: "lb1", path: "/etc/nginx/conf.d/catshop.conf", user: "root" };
+  Sim.runStep(w, { edit: "/etc/nginx/conf.d/catshop.conf", text: ups + "server {\n listen 80;\n server_name shop.catshop.example;\n location / { proxy_pass http://catshop; }\n}\n" });
+  assert.match(Sim.nginx.tip(w, w.hosts.lb1).text, /still running the old config[\s\S]*reload/);
+  Sim.runStep(w, "sudo systemctl reload nginx");
+  assert.strictEqual(Sim.nginx.tip(w, w.hosts.lb1), null);
+  w.editor = { host: "lb1", path: "/etc/nginx/sites-available/extra", user: "root" };
+  Sim.runStep(w, { edit: "/etc/nginx/sites-available/extra", text: "server {\n listen 8081;\n location / { return 200; }\n}\n" });
+  assert.match(Sim.nginx.tip(w, w.hosts.lb1).text, /isn't enabled[\s\S]*ln -s/);
+  const w2 = Sim.newWorld(42);
+  for (const m of Sim.missions) { play(w2, m); const left = Object.values(w2.hosts).map(h => Sim.nginx.tip(w2, h)).filter(Boolean); assert.deepStrictEqual(Array.from(left, t => t.text), [], `${m.id} leaves an nginx tip behind`); }
+});
