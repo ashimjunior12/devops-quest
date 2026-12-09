@@ -645,7 +645,7 @@ Dk.loadCompose = (x, fileOpt, projOpt) => {
     const mounts = [];
     for (const v of [].concat(s.volumes || [])) { const [src, tgt] = String(v).split(":"); if (!tgt) continue; if (src.startsWith("/") || src.startsWith(".")) mounts.push({ bind: Sim.resolvePath({ cwd: f.dir, env: {} }, src), target: tgt }); else { if (!(src in vols)) return { err: `service "${name}" refers to undefined volume ${src}: invalid compose project` }; mounts.push({ vol: `${project}_${src}`, target: tgt }); } }
     let deps = s.depends_on || []; if (!Array.isArray(deps)) deps = Object.entries(deps).map(([k, v]) => ({ name: k, cond: v && v.condition })); else deps = deps.map(n => ({ name: n }));
-    for (const dd of deps) if (!doc.services[dd.name]) return { err: `service "${name}" depends on undefined service "${dd.name}": invalid compose project` };
+    for (const dd of deps) if (!doc.services[dd.name]) return { err: `service "${name}" depends on undefined service "${dd.name}": invalid compose project` + (/^[A-Z][A-Z0-9_]*$|=/.test(dd.name) ? `\n\x1b[2m[sim] depends_on only lists other services (like db). "${dd.name}" looks like a setting: put it under environment:, and check the indentation with cat ${Sim.basename(f.p)}\x1b[0m` : "") };
     let health = null;
     if (s.healthcheck && !s.healthcheck.disable) { const t = s.healthcheck.test; const cmd = Array.isArray(t) ? t.filter(z => z !== "CMD" && z !== "CMD-SHELL").join(" ") : String(t || ""); health = { cmd, interval: Dk.secs(s.healthcheck.interval || "30s"), retries: Number(s.healthcheck.retries || 3), start: Dk.secs(s.healthcheck.start_period || "0s") }; }
     const build = s.build ? (typeof s.build === "string" ? { context: s.build } : s.build) : null;

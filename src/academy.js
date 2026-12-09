@@ -683,7 +683,7 @@ const Academy = {
     const kind = this.kindOf(path), prog = /^vi/.test(ed.prog || "") ? "vim" : "nano";
     const ta = h("textarea", { class: "ac-nano-ta", spellcheck: "false", autocapitalize: "off", wrap: "off", "aria-label": `Editing ${path}` });
     ta.value = prefill != null ? prefill : existing || "";
-    let saved = existing ?? null; const orig = ta.value;
+    let saved = existing ?? null; const orig = existing || ""; // a solution prefill counts as unsaved changes
     const gutter = h("div", { class: "ac-nano-gutter", "aria-hidden": "true" });
     const modTag = h("span", { class: "ac-nano-mod" });
     const msg = h("div", { class: "ac-nano-msg", "aria-live": "polite" });
@@ -742,6 +742,7 @@ const Academy = {
     if (term) { term.classList.add("editing"); term.insertBefore(box, this.out); this.nanoTitle = `${prog} ${Sim.basename(path)} — ${hostLabel}`; this.updateTitle(); }
     else openOverlay(box, () => {});
     refresh();
+    if (prefill != null && prefill !== existing) { msg.dataset.sticky = "1"; msg.className = "ac-nano-msg ask"; msg.textContent = "[ Filled in from the solution. Not saved yet: press Ctrl+S to save, then Ctrl+X to exit ]"; }
     setTimeout(() => { ta.focus({ preventScroll: true }); ta.setSelectionRange(0, 0); }, 30);
   },
 
