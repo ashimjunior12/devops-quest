@@ -294,3 +294,17 @@ test("nginx tips: a saved-but-not-reloaded config and a site that isn't enabled 
   const w2 = Sim.newWorld(42);
   for (const m of Sim.missions) { play(w2, m); const left = Object.values(w2.hosts).map(h => Sim.nginx.tip(w2, h)).filter(Boolean); assert.deepStrictEqual(Array.from(left, t => t.text), [], `${m.id} leaves an nginx tip behind`); }
 });
+
+test("git stash saves and restores changes; reset --soft keeps them staged", () => {
+  const w = Sim.newWorld(); Sim.startMission(w, "s4-envs");
+  const run = c => (Sim.runStep(w, c).out || []).map(Sim.strip).join("\n");
+  run("cd catshop"); run("echo '# note' >> README.md"); run("git commit -am note");
+  run("git reset --soft HEAD~1");
+  assert.match(run("git status"), /Changes to be committed:[\s\S]*README\.md/);
+  assert.match(run("git stash"), /Saved working directory/);
+  assert.match(run("git status"), /working tree clean/);
+  assert.match(run("git stash list"), /stash@\{0\}/);
+  assert.match(run("git stash pop"), /modified:\s+README\.md[\s\S]*Dropped refs\/stash@\{0\}/);
+  assert.match(run("cat README.md"), /# note/);
+  assert.match(run("git stash pop"), /No stash entries found/);
+});
