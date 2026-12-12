@@ -900,11 +900,14 @@ AcViews.pipeline = A => {
   const cols = []; sel.jobs.forEach(j => (cols[depth[j.id]] = cols[depth[j.id]] || []).push(j));
   const graph = h("div", { class: "ac-jobs" }, cols.map((js, i) => h("div", { class: "ac-jcol" }, i ? h("div", { class: "ac-jarrow", "aria-hidden": "true" }, "→") : null, js.map(j => h("div", { class: "ac-job " + (j.status === "completed" ? j.conclusion : j.status) },
     h("div", { class: "ac-job-h" }, icon(j.status, j.conclusion), " ", h("b", {}, j.name), j.env ? h("span", { class: "ac-env" }, j.env) : null),
+    j.conclusion === "skipped" ? h("p", { class: "ac-jskip" }, "Skipped", j.skip ? ": " + j.skip : "") : null,
     j.status === "waiting" ? h("button", { class: "btn btn-small btn-sun", type: "button", onclick: () => { Sim.gha.approve(w, sel.id); A.print([`\x1b[33m[pipeline] You approved the ${j.env} deployment for run #${sel.id}\x1b[0m`]); Sfx.play("pop"); A.after(); } }, "Approve deployment") : null,
     h("ol", { class: "ac-jsteps" }, j.steps.map(s => h("li", { class: s.conclusion || s.status, title: s.log.slice(-6).map(l => Sim.strip(l)).join("\n") }, `${s.conclusion === "success" ? "✓" : s.conclusion === "failure" ? "✗" : s.conclusion === "skipped" ? "–" : "·"} ${s.name}`))))))));
   const failed = sel.jobs.flatMap(j => j.steps.filter(s => s.conclusion === "failure").map(s => ({ j, s })));
   const logBox = failed.length ? h("pre", { class: "ac-log mono", html: A.ansi(failed.map(({ j, s }) => `${j.name} › ${s.name}\n${s.log.slice(-14).join("\n")}`).join("\n\n")) }) : null;
+  const prSkipped = sel.event === "pull_request" && sel.jobs.some(j => j.conclusion === "skipped" && j.env);
   const info = h("div", { class: "ac-pipe-info" },
+    prSkipped ? h("p", { class: "ac-pipe-tip" }, h("b", {}, "Deploy jobs did not run: "), "this run is for a pull request, and the deploy jobs only run on a push to main. Merge the PR (", h("code", {}, "gh pr merge --squash --delete-branch"), ") to start a run on main that deploys.") : null,
     sel.error ? h("p", { class: "ac-bad" }, sel.error) : null,
     h("p", {}, h("b", {}, "Protection on main: "), gh.protection.main ? `PRs required${gh.protection.main.approvals ? `, ${gh.protection.main.approvals} approval` : ""}, checks: ${gh.protection.main.checks.join(", ") || "none"}` : "none (anyone can push straight to main)"),
     h("p", {}, h("b", {}, "Secrets: "), Object.keys(gh.secrets).join(", ") || "none"),

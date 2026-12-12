@@ -2441,3 +2441,7 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 .cx-guides i{height:20px}
 .cx-wrapbtn{background:none;border:0;color:inherit;font:inherit;padding:0 6px;cursor:pointer;opacity:.9}
 .cx-wrapbtn:hover{background:#ffffff1a}
+
+/* pipeline: why a job was skipped */
+.ac-jskip{margin:6px 0 0;font-size:12px;color:#64748b}
+.ac-pipe-tip{background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:8px 12px}
