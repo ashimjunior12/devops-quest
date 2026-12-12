@@ -105,7 +105,7 @@ Object.assign(Sim.cmds, {
         for (const b of Object.keys(gh.branches)) repo.up[b] = gh.branches[b];
         if (cmd === "fetch") return 0;
         const remote = gh.branches[repo.branch]; const local = Git.head(repo);
-        if (!remote || remote === local) { x.print("Already up to date."); return 0; }
+        if (!remote || remote === local) { x.print("Already up to date."); const open = (gh.prs || []).filter(p => p.state === "OPEN" && p.base === repo.branch); if (open.length) x.print(C.dim(`[sim] Pull request #${open[0].number} (${open[0].head}) is still open, so nothing new is on ${repo.branch} yet. Merge it first: gh pr merge ${open[0].number} --squash --delete-branch`)); return 0; }
         if (local && !Git.ancestors(store, remote).has(local)) { x.error("hint: You have divergent branches and need to specify how to reconcile them.\nfatal: Need to specify how to reconcile divergent branches."); return 128; }
         Git.checkoutFiles(h, dir, headFiles(), Git.snap(store, remote)); repo.branches[repo.branch] = remote;
         x.print(`Updating ${(local || "0000000").slice(0, 7)}..${remote.slice(0, 7)}\nFast-forward`); return 0;
@@ -428,7 +428,8 @@ GHA.printRun = (x, z, withLog, failedOnly) => {
 };
 GHA.prCmd = (x, verb, r) => {
   const w = x.w, gh = w.gh;
-  const pr = n => n ? gh.prs.find(p => p.number === Number(String(n).replace("#", ""))) : gh.prs.find(p => p.state === "OPEN" && p.head === (Git.repoAt(x.h, x.f.cwd) || { r: {} }).r.branch) || gh.prs.filter(p => p.state === "OPEN").slice(-1)[0];
+  // like gh: a PR number (#3 or 3), its URL, or its branch name; nothing means the current branch's PR
+  const pr = n => n ? gh.prs.find(p => { const v = String(n).replace(/^.*\/pull\//, "").replace("#", ""); return /^\d+$/.test(v) ? p.number === Number(v) : p.head === v && p.state === "OPEN"; }) : gh.prs.find(p => p.state === "OPEN" && p.head === (Git.repoAt(x.h, x.f.cwd) || { r: {} }).r.branch) || gh.prs.filter(p => p.state === "OPEN").slice(-1)[0];
   const checksOf = p => { const runs = gh.runs.filter(z => z.event === "pull_request" && z.pr === p.number && z.sha === gh.branches[p.head]); return runs.flatMap(z => z.jobs.map(j => ({ name: j.name, id: j.id, run: z, st: j.status, c: j.conclusion }))); };
   switch (verb) {
     case "create": {
@@ -451,7 +452,7 @@ GHA.prCmd = (x, verb, r) => {
       return cs.every(c => c.c === "success" || c.c === "skipped") ? 0 : 8;
     }
     case "merge": {
-      const p = pr(r.find(s => !s.startsWith("-") && /^#?\d+$/.test(s))); if (!p) { x.error("no pull requests found for this branch"); return 1; }
+      const arg = r.find(s => !s.startsWith("-")); const p = pr(arg); if (!p) { const open = gh.prs.filter(q => q.state === "OPEN"); x.error(arg ? (/^#?\d+$/.test(arg) ? `GraphQL: Could not resolve to a PullRequest with the number of ${arg.replace("#", "")}. (repository.pullRequest)` : `no pull requests found for branch "${arg}"`) : "no pull requests found for this branch"); if (open.length) x.print(C.dim(`[sim] Open pull requests: ${open.map(q => "#" + q.number + " (" + q.head + ")").join(", ")}. Run numbers in gh run list are not PR numbers.`)); return 1; }
       const prot = gh.protection[p.base] || {}; const cs = checksOf(p);
       const required = prot.checks || [];
       const missing = required.filter(n => !cs.some(c => (c.name === n || c.id === n) && c.c === "success"));
