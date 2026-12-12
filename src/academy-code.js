@@ -174,11 +174,12 @@ window.AcCode = (() => {
     const view = h("div", { class: "cx-view" }, curLine, guides, hl, ta, sug);
     const editorArea = h("div", { class: "cx-editor" }, gutter, view, empty);
     const probList = h("div", { class: "cx-probs" }); const probHead = h("div", { class: "cx-panel-h" }, "Problems");
+    const wrapBtn = h("button", { type: "button", class: "cx-wrapbtn", title: "Toggle word wrap (Alt+Z)" });
     const st = { pos: h("span", {}), lang: h("span", {}), saved: h("span", {}), host: h("span", {}, `${hostName}:${ed.dir}`), path: h("span", { class: "cx-st-ctx" }) };
     const title = h("div", { class: "cx-titlebar" }, h("span", { class: "cx-dots" }, "Code"), h("span", { class: "cx-title" }, `${Sim.basename(ed.dir) || "/"} — ${hostName}`), h("span", { class: "cx-title-btns" }, h("button", { type: "button", class: "cx-tbtn", title: "Save (Ctrl+S)", onclick: () => save() }, "Save"), h("button", { type: "button", class: "cx-tbtn cx-maxbtn", title: "Full screen / back to the page", onclick: () => toggleFull() }, "Maximise"), h("button", { type: "button", class: "cx-tbtn cx-close", title: "Close the editor", onclick: () => close() }, "Close")));
     const side = h("aside", { class: "cx-side" }, h("div", { class: "cx-side-h" }, h("span", {}, "Explorer"), h("span", {}, h("button", { type: "button", class: "cx-ibtn", title: "New file", onclick: () => newEntry(false) }, "+ File"), h("button", { type: "button", class: "cx-ibtn", title: "New folder", onclick: () => newEntry(true) }, "+ Folder"))), h("div", { class: "cx-folder" }, (Sim.basename(ed.dir) || "/").toUpperCase()), tree);
     const main = h("section", { class: "cx-main" }, tabs, crumbs, editorArea, h("div", { class: "cx-panel" }, probHead, probList));
-    root.append(title, h("div", { class: "cx-body" }, side, main), h("div", { class: "cx-status" }, st.host, st.path, h("span", { class: "cx-sp" }), st.pos, h("span", {}, "Spaces: 2"), h("span", {}, "UTF-8"), st.lang, st.saved));
+    root.append(title, h("div", { class: "cx-body" }, side, main), h("div", { class: "cx-status" }, st.host, st.path, h("span", { class: "cx-sp" }), st.pos, wrapBtn, h("span", {}, "Spaces: 2"), h("span", {}, "UTF-8"), st.lang, st.saved));
     // docked in the right-hand column (the mission panel stays visible); Maximise makes it full screen
     const mainCol = ac.playEl && ac.playEl.querySelector(".ac-main");
     if (mainCol) { root.classList.add("docked"); mainCol.classList.add("coding"); mainCol.append(root); } else { root.classList.add("full"); document.body.append(root); document.body.classList.add("ac-noscroll"); }
@@ -263,15 +264,29 @@ window.AcCode = (() => {
       f.text = ta.value; const errs = new Set(f.problems.map(p => p.line));
       hl.innerHTML = highlight(f.lang, f.text, errs);
       const n = f.text.split("\n").length; gutter.innerHTML = Array.from({ length: n }, (_, i) => `<div class="${errs.has(i + 1) ? "err" : ""}">${i + 1}</div>`).join("");
-      sync(); drawTabs(); drawProblems();
+      layout(); sync(); drawTabs(); drawProblems();
       st.lang.textContent = LANGS[f.lang] || f.lang;
       st.saved.textContent = f.text === f.saved ? "Saved" : "Unsaved"; st.saved.className = f.text === f.saved ? "" : "cx-unsaved";
       crumbs.innerHTML = [...f.path.replace(ed.dir, Sim.basename(ed.dir) || "").split("/").filter(Boolean)].map(E).join(" <span>›</span> ");
     };
+    // word wrap (Alt+Z, like VS Code): long lines wrap instead of scrolling sideways. Each line is its own element in the
+    // highlight layer, so line numbers, the current-line bar and the guides follow its measured position
+    let wrap = (() => { try { return localStorage.getItem("devopsquest.cx.wrap") !== "0"; } catch (e) { return true; } })();
+    const rowTop = i => { const el = wrap && hl.children[i]; return el ? el.offsetTop : PADY + i * LH; };
+    const rowH = i => { const el = wrap && hl.children[i]; return el ? el.offsetHeight || LH : LH; };
+    const layout = () => {
+      hl.style.width = wrap ? ta.clientWidth + "px" : "";
+      [...gutter.children].forEach((d, i) => { d.style.height = wrap ? rowH(i) + "px" : ""; });
+    };
+    const setWrap = on => { wrap = on; try { localStorage.setItem("devopsquest.cx.wrap", on ? "1" : "0"); } catch (e) {} root.classList.toggle("wrap", on); ta.setAttribute("wrap", on ? "soft" : "off"); wrapBtn.textContent = on ? "Wrap: On" : "Wrap: Off"; if (!on) ta.scrollLeft = 0; guideKey = ""; layout(); sync(); };
+    wrapBtn.onclick = () => { setWrap(!wrap); ta.focus(); };
+    root.classList.toggle("wrap", wrap); ta.setAttribute("wrap", wrap ? "soft" : "off"); wrapBtn.textContent = wrap ? "Wrap: On" : "Wrap: Off";
+    ta.addEventListener("keydown", e => { if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "z" || e.key === "Z" || e.code === "KeyZ")) { e.preventDefault(); setWrap(!wrap); } });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (wrap && cur()) { guideKey = ""; layout(); sync(); } }).observe(view);
     // indent guides like VS Code: a thin line at every indent level, and the block the cursor is in highlighted
     let guideKey = "";
     const drawGuides = cl => {
-      const text = ta.value; if (guideKey === cl + "\u0000" + text) return; guideKey = cl + "\u0000" + text;
+      const text = ta.value, key = cl + "\u0000" + (wrap ? ta.clientWidth : 0) + "\u0000" + text; if (guideKey === key) return; guideKey = key;
       const lines = text.split("\n"), n = lines.length;
       const raw = lines.map(l => /\S/.test(l) ? l.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length : -1);
       const ind = raw.slice();
@@ -288,19 +303,19 @@ window.AcCode = (() => {
       let html = "";
       for (let i = 0; i < n; i++) for (let c = 0; c < ind[i]; c += step) {
         const on = act && c === act.col && i >= act.from && i <= act.to;
-        html += `<i class="${on ? "on" : ""}" style="top:${PADY + i * LH}px;left:${PADX + c * charW}px"></i>`;
+        html += `<i class="${on ? "on" : ""}" style="top:${rowTop(i)}px;height:${rowH(i)}px;left:${PADX + c * charW}px"></i>`;
       }
       guides.innerHTML = html;
     };
-    const sync = () => { const t = ta.scrollTop, l = ta.scrollLeft; hl.style.transform = guides.style.transform = `translate(${-l}px,${-t}px)`; gutter.style.transform = ""; gutter.scrollTop = t; const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; curLine.style.top = `${PADY + line * LH - t}px`; drawGuides(line); st.pos.textContent = `Ln ${line + 1}, Col ${col + 1}`;
+    const sync = () => { const t = ta.scrollTop, l = ta.scrollLeft; hl.style.transform = guides.style.transform = `translate(${-l}px,${-t}px)`; gutter.style.transform = ""; gutter.scrollTop = t; const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; curLine.style.top = `${rowTop(line) - t}px`; curLine.style.height = `${rowH(line)}px`; drawGuides(line); st.pos.textContent = `Ln ${line + 1}, Col ${col + 1}`;
       const f = cur(); if (f && isYaml(f.lang)) { const lines = ta.value.split("\n"); const lb = lines[line].slice(0, col); const p = parseL(lb); const P = yamlPath(lines, line, p.key ? p.keyCol : Math.min(col, p.keyCol)); const k = parseL(lines[line]).key; st.path.textContent = [...P.path, ...(k ? [k] : [])].filter(x => x !== "[]").join(" › "); } else st.path.textContent = ""; };
     const drawProblems = () => { probList.innerHTML = ""; let total = 0; S.files.forEach(f => f.problems.forEach(p => { total++; probList.append(h("div", { class: "cx-prob", onclick: () => { switchTo(S.files.indexOf(f)); goLine(p.line); } }, h("span", { class: "cx-prob-x" }, "✕"), h("span", {}, p.msg), h("span", { class: "cx-prob-loc" }, `${Sim.basename(f.path)} [Ln ${p.line}]`))); })); if (!total) probList.append(h("div", { class: "cx-ok" }, cur() ? `No problems in ${S.files.length} open file${S.files.length === 1 ? "" : "s"}.` : "")); probHead.textContent = `Problems ${total ? "(" + total + ")" : ""}`; };
-    const goLine = n => { const lines = ta.value.split("\n"); const off = lines.slice(0, n - 1).join("\n").length + (n > 1 ? 1 : 0); ta.focus(); ta.setSelectionRange(off, off); ta.scrollTop = Math.max(0, (n - 5) * LH); sync(); };
+    const goLine = n => { const lines = ta.value.split("\n"); const off = lines.slice(0, n - 1).join("\n").length + (n > 1 ? 1 : 0); ta.focus(); ta.setSelectionRange(off, off); ta.scrollTop = Math.max(0, rowTop(n - 1) - 4 * LH); sync(); };
     const status = (msg, bad) => { st.saved.textContent = msg; st.saved.className = bad ? "cx-unsaved" : "cx-okmsg"; };
 
     // suggestions
     let SG = null;
-    const caretXY = () => { const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; return { x: PADX + col * charW - ta.scrollLeft, y: PADY + (line + 1) * LH - ta.scrollTop }; };
+    const caretXY = () => { const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; if (wrap) { const cols = Math.max(1, Math.floor((ta.clientWidth - 2 * PADX) / charW)); const row = Math.min(Math.floor(col / cols), Math.max(0, Math.round(rowH(line) / LH) - 1)); return { x: PADX + (col - row * cols) * charW, y: rowTop(line) + (row + 1) * LH - ta.scrollTop }; } return { x: PADX + col * charW - ta.scrollLeft, y: PADY + (line + 1) * LH - ta.scrollTop }; };
     const showSuggest = force => {
       const f = cur(); if (!f) return hideSuggest(); const r = complete(f.lang, ta.value, ta.selectionStart, force);
       if (!r || !r.items.length) return hideSuggest();
