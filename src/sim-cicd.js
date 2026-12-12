@@ -201,7 +201,8 @@ Git.push = (x, repo, dir, r) => {
   x.print(`Enumerating objects: 7, done.\nWriting objects: 100% (4/4), 612 bytes | 612.00 KiB/s, done.\nTo ${repo.remote.url}\n   ${(remote || "0000000").slice(0, 7)}..${local.slice(0, 7)}  ${repo.branch} -> ${branch}`);
   if (!remote && branch !== "main") x.print(`remote:\nremote: Create a pull request for '${branch}' on GitHub by visiting:\nremote:      https://github.com/${gh.repo}/pull/new/${branch}\nremote:`);
   Sim.fx(w, { type: "packet", path: [Sim.mapId(w, x.h), "github"], ok: true, label: "push" });
-  const n = x.h.kind === "runner" ? 0 : Sim.gha.trigger(w, "push", branch, local); // pushes made with GITHUB_TOKEN don't start new runs
+  let n = x.h.kind === "runner" ? 0 : Sim.gha.trigger(w, "push", branch, local); // pushes made with GITHUB_TOKEN don't start new runs
+  if (x.h.kind !== "runner") for (const p of (gh.prs || []).filter(p => p.state === "OPEN" && p.head === branch)) n += Sim.gha.trigger(w, "pull_request", branch, local, { pr: p.number });
   if (n) x.print(C.dim(`(GitHub Actions: ${n} workflow run${n > 1 ? "s" : ""} started. Watch with gh run watch, or the Pipeline tab.)`));
   return 0;
 };
@@ -563,6 +564,8 @@ Object.assign(Sim.cmds, {
   pawku(x, a) {
     const w = x.w, P = Sim.ensurePaas(w); const [f, ops] = flags(a, "app: image: to: token: env:"); const verb = ops[0];
     const head = C.dim("[sim] Pawku: a fictional PaaS. Its CLI works like flyctl or the Render CLI.");
+    { const known = ["app", "image", "to", "token", "env", "help"]; const bad = a.find(v => /^--[\w-]+/.test(v) && !known.includes(v.slice(2).split("=")[0]));
+      if (bad) { const n = bad.slice(2).split("=")[0]; const near = known.find(k => k.startsWith(n) || n.startsWith(k)); x.error(`Error: unknown flag: --${n}${near ? `\nDid you mean --${near}?` : ""}`); return 1; } }
     const token = f.token || x.f.env.PAWKU_TOKEN || (x.h.kind === "laptop" && FS.read(x.h, "/home/dev/.pawku/token")) || null;
     if (verb === "login") { if (!f.token) { x.error("pawku: pass your token: pawku login --token <token>  (from ~/pawku-token.txt)"); return 1; } if (f.token.trim() !== P.token) { x.error("pawku: invalid token"); return 1; } FS.write(x.h, (x.h.users[x.user]?.home || "/root") + "/.pawku/token", f.token, { o: x.user, m: 0o600 }); x.print(`${head}\n✓ Logged in to Pawku`); return 0; }
     if (!token || String(token).trim() !== P.token) { x.error(`pawku: not authenticated. Run pawku login --token <token>, or set PAWKU_TOKEN${x.h.kind === "runner" ? " (in CI: env: PAWKU_TOKEN: ${{ secrets.PAWKU_TOKEN }})" : ""}`); return 1; }
@@ -570,6 +573,7 @@ Object.assign(Sim.cmds, {
     switch (verb) {
       case "apps": x.print(head + "\n" + Sim.table([["APP", "URL", "RELEASE", "VERSION"], ...Object.entries(P.apps).map(([n, ap]) => [n, `https://${n}.pawku.example`, ap.current ? "v" + ap.current : "-", (ap.releases.find(r => r.v === ap.current) || {}).version || "-"])])); return 0;
       case "deploy": {
+        if (!f.app) { x.error("pawku: --app is required (pawku deploy --app NAME --image IMAGE)"); return 1; }
         if (!app) { x.error(`pawku: app "${f.app}" not found`); return 1; }
         const ref = f.image; if (!ref) { x.error("pawku: --image is required"); return 1; }
         const m = Sim.docker.normRef(ref).match(/^([\w.-]+\.[\w]+)\/(.+):([^:]+)$/); const repo = m && w.registry.repos[m[1] + "/" + m[2]]; const img = repo && repo.tags[m[3]];

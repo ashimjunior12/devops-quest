@@ -308,3 +308,13 @@ test("git stash saves and restores changes; reset --soft keeps them staged", () 
   assert.match(run("cat README.md"), /# note/);
   assert.match(run("git stash pop"), /No stash entries found/);
 });
+
+test("pushing to a branch with an open PR runs the PR checks again", () => {
+  const w = Sim.newWorld(); Sim.startMission(w, "s4-envs");
+  const run = c => (Sim.runStep(w, c).out || []).map(Sim.strip).join("\n");
+  for (const c of ["cd catshop", "git switch -c fix-ci", "echo '# a' >> README.md", "git commit -am one", "git push -u origin fix-ci", "gh pr create --fill", "echo '# b' >> README.md", "git commit -am two"]) run(c);
+  const before = w.gh.runs.filter(r => r.event === "pull_request").length;
+  assert.match(run("git push"), /workflow run started/);
+  assert.strictEqual(w.gh.runs.filter(r => r.event === "pull_request").length, before + 1);
+  assert.match(run("pawku deploy --ap catshop-staging --image x"), /unknown flag: --ap[\s\S]*--app/);
+});
