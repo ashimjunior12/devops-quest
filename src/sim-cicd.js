@@ -270,9 +270,9 @@ Sim.tickers.push({ name: "actions", run(w) {
     for (const j of run.jobs) {
       if (j.status === "queued") {
         const deps = j.needs.map(n => run.jobs.find(z => z.id === n)).filter(Boolean);
-        if (deps.some(d => d.conclusion && d.conclusion !== "success")) { j.status = "completed"; j.conclusion = "skipped"; continue; }
+        if (deps.some(d => d.conclusion && d.conclusion !== "success")) { j.status = "completed"; j.conclusion = "skipped"; j.skip = `a job it needs (${deps.filter(d => d.conclusion !== "success").map(d => d.name).join(", ")}) did not succeed`; continue; }
         if (deps.some(d => d.status !== "completed")) continue;
-        const ifc = j.def.if; if (ifc && !GHA.truthy(GHA.evalExpr(String(ifc).replace(/^\$\{\{|\}\}$/g, ""), run, w, {}))) { j.status = "completed"; j.conclusion = "skipped"; continue; }
+        const ifc = j.def.if; if (ifc && !GHA.truthy(GHA.evalExpr(String(ifc).replace(/^\$\{\{|\}\}$/g, ""), run, w, {}))) { j.status = "completed"; j.conclusion = "skipped"; j.skip = `if: ${String(ifc).trim()} is false for this ${run.event} run`; continue; }
         const env = j.env && gh.envs[j.env];
         if (env && env.reviewers && env.reviewers.length && !j.approved) { j.status = "waiting"; run.status = "waiting"; continue; }
         GHA.startJob(w, run, j); continue;
