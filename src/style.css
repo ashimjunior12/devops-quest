@@ -2432,3 +2432,12 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 .cx-guides{position:absolute;top:0;left:0;pointer-events:none}
 .cx-guides i{position:absolute;width:1px;height:20px;background:#404040}
 .cx-guides i.on{background:#a8a8a8}
+
+/* code editor word wrap */
+.ac-code.wrap .cx-hl,.ac-code.wrap .cx-ta{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.ac-code.wrap .cx-hl{box-sizing:border-box;min-width:0}
+.ac-code.wrap .cx-ta{overflow-x:hidden}
+.ac-code.wrap .cx-l{height:auto;min-height:20px}
+.cx-guides i{height:20px}
+.cx-wrapbtn{background:none;border:0;color:inherit;font:inherit;padding:0 6px;cursor:pointer;opacity:.9}
+.cx-wrapbtn:hover{background:#ffffff1a}
