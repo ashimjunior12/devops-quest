@@ -2427,3 +2427,8 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 /* reading (Learn / Notes) with a detached terminal: no views column, so the lesson takes the full width */
 .ac-play.detached.reading{grid-template-columns:minmax(0,1fr)}
 .ac-play.detached.reading .ac-main{display:none}
+
+/* code editor indent guides */
+.cx-guides{position:absolute;top:0;left:0;pointer-events:none}
+.cx-guides i{position:absolute;width:1px;height:20px;background:#404040}
+.cx-guides i.on{background:#a8a8a8}

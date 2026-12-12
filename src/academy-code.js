@@ -170,7 +170,8 @@ window.AcCode = (() => {
     const ta = h("textarea", { class: "cx-ta", spellcheck: "false", autocapitalize: "off", autocomplete: "off", wrap: "off", "aria-label": "Code" });
     const empty = h("div", { class: "cx-empty" }, h("b", {}, "No file open"), h("p", {}, "Pick a file in the explorer, press Ctrl+P to find one, or create a new file."));
     const sug = h("div", { class: "cx-suggest", hidden: true, role: "listbox" });
-    const view = h("div", { class: "cx-view" }, curLine, hl, ta, sug);
+    const guides = h("div", { class: "cx-guides", "aria-hidden": "true" });
+    const view = h("div", { class: "cx-view" }, curLine, guides, hl, ta, sug);
     const editorArea = h("div", { class: "cx-editor" }, gutter, view, empty);
     const probList = h("div", { class: "cx-probs" }); const probHead = h("div", { class: "cx-panel-h" }, "Problems");
     const st = { pos: h("span", {}), lang: h("span", {}), saved: h("span", {}), host: h("span", {}, `${hostName}:${ed.dir}`), path: h("span", { class: "cx-st-ctx" }) };
@@ -267,7 +268,31 @@ window.AcCode = (() => {
       st.saved.textContent = f.text === f.saved ? "Saved" : "Unsaved"; st.saved.className = f.text === f.saved ? "" : "cx-unsaved";
       crumbs.innerHTML = [...f.path.replace(ed.dir, Sim.basename(ed.dir) || "").split("/").filter(Boolean)].map(E).join(" <span>›</span> ");
     };
-    const sync = () => { const t = ta.scrollTop, l = ta.scrollLeft; hl.style.transform = `translate(${-l}px,${-t}px)`; gutter.style.transform = ""; gutter.scrollTop = t; const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; curLine.style.top = `${PADY + line * LH - t}px`; st.pos.textContent = `Ln ${line + 1}, Col ${col + 1}`;
+    // indent guides like VS Code: a thin line at every indent level, and the block the cursor is in highlighted
+    let guideKey = "";
+    const drawGuides = cl => {
+      const text = ta.value; if (guideKey === cl + "\u0000" + text) return; guideKey = cl + "\u0000" + text;
+      const lines = text.split("\n"), n = lines.length;
+      const raw = lines.map(l => /\S/.test(l) ? l.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length : -1);
+      const ind = raw.slice();
+      for (let i = 0; i < n; i++) if (raw[i] < 0) { let a = i - 1; while (a >= 0 && raw[a] < 0) a--; let b = i + 1; while (b < n && raw[b] < 0) b++; ind[i] = Math.min(a >= 0 ? raw[a] : 0, b < n ? raw[b] : 0); }
+      const pos = raw.filter(x => x > 0); const step = pos.length ? Math.max(2, Math.min(8, Math.min(...pos))) : 2;
+      // active block: the children of the line the cursor is on (if it opens a block), otherwise the block around it
+      let act = null; const nextNB = i => { let b = i + 1; while (b < n && raw[b] < 0) b++; return b; };
+      if (cl < n) {
+        const nb = nextNB(cl);
+        if (raw[cl] >= 0 && nb < n && raw[nb] > raw[cl]) act = { col: raw[cl], from: cl + 1 };
+        else { const me = raw[cl] >= 0 ? raw[cl] : ind[cl]; let s0 = cl - 1; while (s0 >= 0 && !(raw[s0] >= 0 && raw[s0] < me)) s0--; if (s0 >= 0) act = { col: raw[s0], from: s0 + 1 }; }
+        if (act) { let e = act.from; while (e + 1 < n && ind[e + 1] > act.col) e++; while (e > act.from && raw[e] < 0) e--; act.to = e; }
+      }
+      let html = "";
+      for (let i = 0; i < n; i++) for (let c = 0; c < ind[i]; c += step) {
+        const on = act && c === act.col && i >= act.from && i <= act.to;
+        html += `<i class="${on ? "on" : ""}" style="top:${PADY + i * LH}px;left:${PADX + c * charW}px"></i>`;
+      }
+      guides.innerHTML = html;
+    };
+    const sync = () => { const t = ta.scrollTop, l = ta.scrollLeft; hl.style.transform = guides.style.transform = `translate(${-l}px,${-t}px)`; gutter.style.transform = ""; gutter.scrollTop = t; const before = ta.value.slice(0, ta.selectionStart); const line = before.split("\n").length - 1, col = before.length - before.lastIndexOf("\n") - 1; curLine.style.top = `${PADY + line * LH - t}px`; drawGuides(line); st.pos.textContent = `Ln ${line + 1}, Col ${col + 1}`;
       const f = cur(); if (f && isYaml(f.lang)) { const lines = ta.value.split("\n"); const lb = lines[line].slice(0, col); const p = parseL(lb); const P = yamlPath(lines, line, p.key ? p.keyCol : Math.min(col, p.keyCol)); const k = parseL(lines[line]).key; st.path.textContent = [...P.path, ...(k ? [k] : [])].filter(x => x !== "[]").join(" › "); } else st.path.textContent = ""; };
     const drawProblems = () => { probList.innerHTML = ""; let total = 0; S.files.forEach(f => f.problems.forEach(p => { total++; probList.append(h("div", { class: "cx-prob", onclick: () => { switchTo(S.files.indexOf(f)); goLine(p.line); } }, h("span", { class: "cx-prob-x" }, "✕"), h("span", {}, p.msg), h("span", { class: "cx-prob-loc" }, `${Sim.basename(f.path)} [Ln ${p.line}]`))); })); if (!total) probList.append(h("div", { class: "cx-ok" }, cur() ? `No problems in ${S.files.length} open file${S.files.length === 1 ? "" : "s"}.` : "")); probHead.textContent = `Problems ${total ? "(" + total + ")" : ""}`; };
     const goLine = n => { const lines = ta.value.split("\n"); const off = lines.slice(0, n - 1).join("\n").length + (n > 1 ? 1 : 0); ta.focus(); ta.setSelectionRange(off, off); ta.scrollTop = Math.max(0, (n - 5) * LH); sync(); };
