@@ -25,7 +25,7 @@ const WORKFLOW_DIR = ".github/workflows";
 Object.assign(Sim.cmds, {
   git(x, a) {
     const h = x.h, w = x.w; const [cmd, ...r] = a;
-    if (!cmd) { x.print("usage: git [--version] <command> [<args>]\n\n   init, clone, add, commit, status, log, diff, switch, branch, push, pull, revert, reset, remote, show"); return 1; }
+    if (!cmd) { x.print("usage: git [--version] <command> [<args>]\n\n   init, clone, add, commit, status, log, diff, switch, branch, push, pull, revert, reset, stash, remote, show"); return 1; }
     if (cmd === "--version" || cmd === "version") { x.print("git version 2.43.0"); return 0; }
     if (cmd === "init") { const dir = Sim.resolvePath(x.f, r.filter(s => !s.startsWith("-"))[0] || "."); h.repos = h.repos || {}; if (h.repos[dir]) { x.print(`Reinitialized existing Git repository in ${dir}/.git/`); return 0; } h.repos[dir] = { branch: "main", branches: { main: null }, commits: {}, staged: {}, remote: null }; FS.mkdir(h, dir + "/.git", { o: x.user }); x.print(`Initialized empty Git repository in ${dir}/.git/`); return 0; }
     if (cmd === "config") { if (r.includes("--list") || r.includes("-l")) x.print("user.name=dev\nuser.email=dev@catshop.example\ninit.defaultbranch=main"); return 0; }
@@ -44,7 +44,8 @@ Object.assign(Sim.cmds, {
         const c = changes(); const short = r.includes("-s") || r.includes("--short");
         if (short) { c.staged.forEach(([k, p]) => x.print(`${k[0] === "n" ? "A" : k[0] === "d" ? "D" : "M"}  ${p}`)); c.unstaged.forEach(([k, p]) => x.print(` ${k[0] === "d" ? "D" : "M"} ${p}`)); c.untracked.forEach(p => x.print(`?? ${p}`)); return 0; }
         x.print(`On branch ${repo.branch}`);
-        if (repo.remote && repo.up && repo.up[repo.branch] !== undefined) { const ahead = [...Git.ancestors(store, Git.head(repo))].filter(s => !Git.ancestors(store, repo.up[repo.branch]).has(s)).length; x.print(ahead ? `Your branch is ahead of 'origin/${repo.branch}' by ${ahead} commit${ahead > 1 ? "s" : ""}.\n  (use "git push" to publish your local commits)` : `Your branch is up to date with 'origin/${repo.branch}'.`); }
+        if (repo.remote && repo.up && repo.up[repo.branch] !== undefined) { const ahead = [...Git.ancestors(store, Git.head(repo))].filter(s => !Git.ancestors(store, repo.up[repo.branch]).has(s)).length; const behind = [...Git.ancestors(store, repo.up[repo.branch])].filter(s => !Git.ancestors(store, Git.head(repo)).has(s)).length; const pl = n => `${n} commit${n > 1 ? "s" : ""}`;
+          x.print(ahead && behind ? `Your branch and 'origin/${repo.branch}' have diverged,\nand have ${ahead} and ${behind} different commits each, respectively.\n  (use "git pull" if you want to integrate the remote branch with yours)` : behind ? `Your branch is behind 'origin/${repo.branch}' by ${pl(behind)}, and can be fast-forwarded.\n  (use "git pull" to update your local branch)` : ahead ? `Your branch is ahead of 'origin/${repo.branch}' by ${pl(ahead)}.\n  (use "git push" to publish your local commits)` : `Your branch is up to date with 'origin/${repo.branch}'.`); }
         if (!Git.head(repo)) x.print("\nNo commits yet");
         if (c.staged.length) x.print("\nChanges to be committed:\n  (use \"git restore --staged <file>...\" to unstage)\n" + c.staged.map(([k, p]) => C.green(`\t${(k + ":").padEnd(12)}${p}`)).join("\n"));
         if (c.unstaged.length) x.print("\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n" + c.unstaged.map(([k, p]) => C.red(`\t${(k + ":").padEnd(12)}${p}`)).join("\n"));
@@ -107,7 +108,10 @@ Object.assign(Sim.cmds, {
         const remote = gh.branches[repo.branch]; const local = Git.head(repo);
         if (!remote || remote === local) { x.print("Already up to date."); const open = (gh.prs || []).filter(p => p.state === "OPEN" && p.base === repo.branch); if (open.length) x.print(C.dim(`[sim] Pull request #${open[0].number} (${open[0].head}) is still open, so nothing new is on ${repo.branch} yet. Merge it first: gh pr merge ${open[0].number} --squash --delete-branch`)); return 0; }
         if (local && !Git.ancestors(store, remote).has(local)) { x.error("hint: You have divergent branches and need to specify how to reconcile them.\nfatal: Need to specify how to reconcile divergent branches."); return 128; }
-        Git.checkoutFiles(h, dir, headFiles(), Git.snap(store, remote)); repo.branches[repo.branch] = remote;
+        { const hf = headFiles(), rf = Git.snap(store, remote), c = changes(); const clash = [...c.staged, ...c.unstaged].map(z => z[1]).filter(p => hf[p] !== rf[p]);
+          if (clash.length) { x.error(`error: Your local changes to the following files would be overwritten by merge:\n\t${clash.join("\n\t")}\nPlease commit your changes or stash them before you merge.\nAborting`); return 1; }
+          const wf = work(); Git.checkoutFiles(h, dir, hf, rf); for (const [k, p] of c.unstaged) if (k !== "deleted") FS.write(h, dir + "/" + p, wf[p], { o: h.fs[dir]?.o || x.user }); }
+        repo.branches[repo.branch] = remote;
         x.print(`Updating ${(local || "0000000").slice(0, 7)}..${remote.slice(0, 7)}\nFast-forward`); return 0;
       }
       case "revert": {
@@ -118,7 +122,52 @@ Object.assign(Sim.cmds, {
         const nsha = Git.commit(w, repo, files, `Revert "${c.msg}"`);
         x.print(`[${repo.branch} ${nsha.slice(0, 7)}] Revert "${c.msg}"\n 1 file changed`); return 0;
       }
-      case "reset": { const hard = r.includes("--hard"); const sha = Git.resolve(repo, r.filter(s => !s.startsWith("-"))[0] || "HEAD"); if (!store[sha]) { x.error("fatal: ambiguous argument"); return 128; } if (hard) Git.checkoutFiles(h, dir, work(), Git.snap(store, sha)); repo.branches[repo.branch] = sha; repo.staged = {}; x.print(hard ? `HEAD is now at ${sha.slice(0, 7)} ${store[sha].msg}` : ""); return 0; }
+      case "reset": {
+        const hard = r.includes("--hard"), soft = r.includes("--soft"); const args = r.filter(s => !s.startsWith("-") && s !== "--");
+        // git reset <file>: unstage it
+        if (args.length && !hard && !soft && !store[Git.resolve(repo, args[0])]) { for (const p of args) delete repo.staged[relOf(p)]; return 0; }
+        const sha = Git.resolve(repo, args[0] || "HEAD"); if (!store[sha]) { x.error(`fatal: ambiguous argument '${args[0]}': unknown revision or path not in the working tree.`); return 128; }
+        const oldIdx = { ...headFiles(), ...repo.staged }, target = Git.snap(store, sha);
+        if (hard) Git.checkoutFiles(h, dir, work(), target);
+        repo.branches[repo.branch] = sha; repo.staged = {};
+        if (soft) for (const p of new Set([...Object.keys(oldIdx), ...Object.keys(target)])) { const v = oldIdx[p] === undefined ? null : oldIdx[p]; if (v !== (target[p] ?? null)) repo.staged[p] = v; }
+        if (hard) x.print(`HEAD is now at ${sha.slice(0, 7)} ${store[sha].msg}`);
+        else if (!soft) { const c = changes(); if (c.unstaged.length) x.print("Unstaged changes after reset:\n" + c.unstaged.map(([k, p]) => `${k[0] === "d" ? "D" : "M"}\t${p}`).join("\n")); }
+        return 0;
+      }
+      case "stash": {
+        repo.stash = repo.stash || []; const sub = r[0] && !r[0].startsWith("-") ? r[0] : "push"; const rest = sub === r[0] ? r.slice(1) : r;
+        const hf = headFiles(), head = Git.head(repo); const label = e => e.msg ? `On ${e.branch}: ${e.msg}` : `WIP on ${e.branch}: ${(e.base || "0000000").slice(0, 7)} ${store[e.base] ? store[e.base].msg : ""}`;
+        const pick = () => { const ref = rest.find(v => !v.startsWith("-")); const n = ref ? Number((ref.match(/\{(\d+)\}/) || [, ref])[1]) : 0; return Number.isInteger(n) && repo.stash[n] ? n : -1; };
+        if (sub === "push" || sub === "save") {
+          if (!head) { x.error("You do not have the initial commit yet"); return 1; }
+          const [f] = flags(rest, "m: message:"); const withU = rest.includes("-u") || rest.includes("--include-untracked") || rest.includes("-a") || rest.includes("--all");
+          const c = changes(); const paths = [...c.staged, ...c.unstaged].map(z => z[1]).concat(withU ? c.untracked : []);
+          if (!paths.length) { x.print("No local changes to save"); return 1; }
+          const wf = work(), files = {}; for (const p of new Set(paths)) files[p] = p in wf ? wf[p] : null;
+          const e = { base: head, branch: repo.branch, msg: f.m || f.message || (sub === "save" ? rest.filter(v => !v.startsWith("-")).join(" ") : "") || "", files, staged: { ...repo.staged }, id: Git.sha(w, JSON.stringify(files) + w.tick + repo.stash.length) };
+          const keep = {}; for (const p of Object.keys(wf)) if (!(p in hf) && !(withU && p in files) && !(p in repo.staged)) keep[p] = wf[p];
+          Git.checkoutFiles(h, dir, wf, { ...hf, ...keep }); repo.staged = {}; repo.stash.unshift(e);
+          x.print(`Saved working directory and index state ${label(e)}`); return 0;
+        }
+        if (sub === "list") { repo.stash.forEach((e, i) => x.print(`stash@{${i}}: ${label(e)}`)); return 0; }
+        if (sub === "clear") { repo.stash = []; return 0; }
+        if (!repo.stash.length) { x.error("No stash entries found."); return 1; }
+        const i = pick(); if (i < 0) { x.error(`error: ${rest.find(v => !v.startsWith("-"))} is not a valid reference`); return 1; } const e = repo.stash[i];
+        if (sub === "drop") { repo.stash.splice(i, 1); x.print(`Dropped refs/stash@{${i}} (${e.id})`); return 0; }
+        if (sub === "show") { const before = Git.snap(store, e.base), after = { ...before }; for (const [p, v] of Object.entries(e.files)) { if (v === null) delete after[p]; else after[p] = v; } if (rest.includes("-p") || rest.includes("--patch")) Git.printDiff(x, before, after); else Object.keys(e.files).forEach(p => x.print(` ${p} | ${e.files[p] === null ? "deleted" : p in before ? "modified" : "new file"}`)); return 0; }
+        if (sub === "pop" || sub === "apply") {
+          const wf = work(); const clash = Object.keys(e.files).filter(p => (p in wf ? wf[p] : undefined) !== (p in hf ? hf[p] : undefined) && wf[p] !== e.files[p]);
+          if (clash.length) { x.error(`error: Your local changes to the following files would be overwritten by merge:\n\t${clash.join("\n\t")}\nPlease commit your changes or stash them before you merge.\nAborting`); x.print(C.dim("The stash entry is kept in case you need it again.")); return 1; }
+          for (const [p, v] of Object.entries(e.files)) { if (v === null) { if (p in wf) FS.rm(h, dir + "/" + p); } else FS.write(h, dir + "/" + p, v, { o: h.fs[dir]?.o || x.user }); }
+          // like git without --index: new files stay staged, other changes come back unstaged
+          for (const [p, v] of Object.entries(e.staged)) if (v !== null && !(p in hf)) repo.staged[p] = v; if (rest.includes("--index")) Object.assign(repo.staged, e.staged);
+          Sim.cmds.git(x, ["status"]);
+          if (sub === "pop") { repo.stash.splice(i, 1); x.print(`Dropped refs/stash@{${i}} (${e.id})`); }
+          return 0;
+        }
+        x.error(`error: unknown subcommand: \`${sub}\``); return 1;
+      }
       case "rev-parse": { const sha = Git.resolve(repo, r.filter(s => !s.startsWith("-"))[0] || "HEAD"); x.print(r.includes("--short") ? sha.slice(0, 7) : sha); return 0; }
       default: x.error(`git: '${cmd}' is not a git command. See 'git --help'.`); return 1;
     }
