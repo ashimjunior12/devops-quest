@@ -637,7 +637,8 @@ Sim.man.logrotate = "logrotate - rotates, compresses, and removes old log files\
         const refArg = r.find(s => !s.startsWith("-") && !/^\d+$/.test(s)); const start = refArg ? Git.resolve(repo, refArg) : head();
         if (!start) { x.error(refArg ? `fatal: ambiguous argument '${refArg}': unknown revision or path not in the working tree.` : `fatal: your current branch '${repo.branch}' does not have any commits yet`); return 128; }
         const set = new Set(Git.ancestors(store, start)); if (all) for (const b of Object.values(repo.branches)) Git.ancestors(store, b).forEach(s => set.add(s));
-        const list = [...set].map(s => store[s]).sort((p, q) => (q.t - p.t) || ((q.n || 0) - (p.n || 0))).slice(0, n);
+        const depth = {}; for (const sh of set) depth[sh] = Git.ancestors(store, sh).size; // same time? the one further down the history is newer
+        const list = [...set].map(s => store[s]).sort((p, q) => (q.t - p.t) || (depth[q.sha] - depth[p.sha]) || ((q.n || 0) - (p.n || 0))).slice(0, n);
         const deco = sha => { const d = []; if (sha === head()) d.push(`HEAD -> ${repo.branch}`); for (const [b, s] of Object.entries(repo.branches)) if (s === sha && b !== repo.branch) d.push(b); if (repo.up) for (const [b, s] of Object.entries(repo.up)) if (s === sha) d.push(`origin/${b}`); return d.length ? C.yellow(" (") + d.map(z => C.cyan(z)).join(C.yellow(", ")) + C.yellow(")") : ""; };
         const fmtT = t => Sim.fmtDate(SIM_BASE + t * SIM_TICK_MS).replace(" UTC", " +0000");
         for (const c of list) {
