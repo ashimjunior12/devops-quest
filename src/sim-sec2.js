@@ -435,3 +435,137 @@ Sim.cmds.getent = (x, a) => {
     return code;
   };
 }
+
+/* ---------- Redis as a server service: bind, protected-mode, requirepass (read from /etc/redis/redis.conf) ---------- */
+{
+  const conf = h => { const t = FS.read(h, "/etc/redis/redis.conf") || ""; const get = k => { const m = new RegExp(`^\\s*${k}\\s+(.+?)\\s*$`, "mi").exec(t); return m ? m[1] : null; }; return { bind: (get("bind") || "127.0.0.1 -::1").split(/\s+/).filter(b => !b.startsWith("-") || b === "-::1").map(b => b.replace(/^-/, "")), port: Number(get("port") || 6379), pass: get("requirepass"), protectedMode: !/^no$/i.test(get("protected-mode") || "yes"), dir: get("dir") || "/var/lib/redis", dbfile: get("dbfilename") || "dump.rdb" }; };
+  Sim.redisConf = conf;
+  Sim.daemons["/usr/bin/redis-server"] = (w, h) => {
+    const c = conf(h); h.redisData = h.redisData || {};
+    const addrs = c.bind.filter(b => /^\d/.test(b)); const listen = (addrs.length ? addrs : ["127.0.0.1"]).map(a => ({ port: c.port, addr: a === "*" ? "0.0.0.0" : a }));
+    return { procs: [{ cmd: `/usr/bin/redis-server ${addrs.includes("0.0.0.0") || addrs.includes("*") ? "*" : addrs[0] || "127.0.0.1"}:${c.port}`, kind: "redis", user: "redis", listen, store: h.redisData, requirepass: c.pass, protectedMode: c.protectedMode, cfg: { dir: h.redisDir || c.dir, dbfilename: h.redisDbfile || c.dbfile, bind: c.bind.join(" "), "protected-mode": c.protectedMode ? "yes" : "no", requirepass: c.pass || "" }, banner: { svc: "redis", ver: "Redis key-value store 7.0.15" } }], log: [`Server initialized`, `Ready to accept connections tcp`] };
+  };
+  const cli0 = Sim.cmds["redis-cli"];
+  Sim.cmds["redis-cli"] = (x, a) => {
+    let host = "127.0.0.1", port = 6379, pass = null; const rest = [];
+    for (let i = 0; i < a.length; i++) { if (a[i] === "-h") host = a[++i]; else if (a[i] === "-p") port = Number(a[++i]); else if (a[i] === "-a") pass = a[++i]; else if (a[i] === "--no-auth-warning") continue; else rest.push(a[i]); }
+    const r = Net.resolve(x.w, x.h, host); const c = r.err ? null : Net.connect(x.w, x.h, r.ip, port);
+    const p = c && !c.err && c.listener && c.listener.kind === "redis" ? c.listener.proc : null;
+    if (!p) return cli0(x, a.filter((v, i) => v !== "-a" && a[i - 1] !== "-a" && v !== "--no-auth-warning"));
+    if (pass && !a.includes("--no-auth-warning")) x.error("Warning: Using a password with '-a' or '-u' option on the command line interface may not be safe.");
+    const local = r.ip.startsWith("127.") || r.ip === x.h.ip || r.ip === x.h.priv;
+    if (p.protectedMode && !p.requirepass && !local) { x.print("(error) DENIED Redis is running in protected mode because protected mode is enabled and no password is set for the default user. In this mode connections are only accepted from the loopback interface."); return 1; }
+    if (p.requirepass && pass !== p.requirepass) { x.print(pass ? "(error) WRONGPASS invalid username-password pair or user is disabled." : "(error) NOAUTH Authentication required."); return 1; }
+    const [cmd, ...args] = rest; const k = String(cmd || "").toLowerCase();
+    if (k === "config" && /^get$/i.test(args[0] || "")) { const key = String(args[1] || "").toLowerCase(); const keys = Object.keys(p.cfg || {}).filter(n => key === "*" || n === key); x.print(keys.length ? keys.flatMap((n, i) => [`${2 * i + 1}) "${n}"`, `${2 * i + 2}) "${p.cfg[n]}"`]).join("\n") : "(empty array)"); return 0; }
+    if (k === "config" && /^set$/i.test(args[0] || "")) { p.cfg = p.cfg || {}; p.cfg[String(args[1]).toLowerCase()] = args[2]; x.print("OK"); return 0; }
+    if (k === "info") { x.print(`# Server\nredis_version:7.0.15\nredis_mode:standalone\nos:Linux 6.8.0-49-generic x86_64\ntcp_port:${port}\nconfig_file:/etc/redis/redis.conf\n\n# Clients\nconnected_clients:2\n\n# Keyspace\ndb0:keys=${Object.keys(p.store || {}).length},expires=0`); return 0; }
+    return cli0(x, ["-h", host, "-p", String(port), ...rest]);
+  };
+  Sim.pkgs["redis-server"] = Sim.pkgs["redis-server"] || { v: "5:7.0.15-1build2", size: "1,710 kB" };
+}
+
+/* ---------- Elasticsearch: network.host and xpack security (read from elasticsearch.yml) ---------- */
+{
+  const yml = h => { const t = FS.read(h, "/etc/elasticsearch/elasticsearch.yml") || ""; const get = k => { const m = new RegExp(`^\\s*${k.replace(/\./g, "\\.")}\\s*:\\s*"?([^"\\n#]+?)"?\\s*$`, "mi").exec(t); return m ? m[1] : null; }; return { host: get("network.host") || "localhost", sec: /^true$/i.test(get("xpack.security.enabled") || "false") }; };
+  Sim.esConf = yml;
+  Sim.daemons["/usr/share/elasticsearch/bin/elasticsearch"] = (w, h) => {
+    const c = yml(h), addr = /^(localhost|127\.0\.0\.1|_local_)$/.test(c.host) ? "127.0.0.1" : "0.0.0.0";
+    return { procs: [{ cmd: "/usr/share/elasticsearch/jdk/bin/java -Xms1g -Xmx1g org.elasticsearch.bootstrap.Elasticsearch", kind: "elastic", user: "elasticsearch", listen: [{ port: 9200, addr }], esSec: c.sec, mem: 22, banner: { svc: "http", ver: "Elasticsearch REST API 8.15.3 (name: ledger-cache; cluster: pawbank; Lucene 9.11.1)" } }] };
+  };
+  const json = (o, st = 200) => ({ status: st, headers: { "Content-Type": "application/json", "X-elastic-product": "Elasticsearch" }, body: JSON.stringify(o, null, 2) });
+  Net.handlers.elastic = (w, h, p, req) => {
+    if (p.esSec) return json({ error: { type: "security_exception", reason: "missing authentication credentials for REST request [" + req.path + "]" }, status: 401 }, 401);
+    const idx = (h && h.esIndices) || {}, path = req.path.replace(/\?.*$/, "");
+    if (path === "/") return json({ name: h.name, cluster_name: "pawbank", version: { number: "8.15.3" }, tagline: "You Know, for Search" });
+    if (path === "/_cat/indices") return { status: 200, headers: { "Content-Type": "text/plain" }, body: (/v/.test(req.path.split("?")[1] || "") ? "health status index    docs.count store.size\n" : "") + Object.entries(idx).map(([n, d]) => `yellow open   ${n.padEnd(9)}${String(d.length).padStart(10)} ${(d.length * 2.1).toFixed(1)}kb`).join("\n") + "\n" };
+    const m = path.match(/^\/([\w-]+)\/_search$/); if (m) { const d = idx[m[1]]; if (!d) return json({ error: { type: "index_not_found_exception", reason: `no such index [${m[1]}]` }, status: 404 }, 404); return json({ hits: { total: { value: d.length }, hits: d.map((s, i) => ({ _index: m[1], _id: String(i + 1), _source: s })) } }); }
+    return json({ error: "Incorrect HTTP method or path", status: 405 }, 405);
+  };
+}
+
+/* ---------- fail2ban: ban IPs that keep failing SSH logins ---------- */
+{
+  const jail = h => {
+    const t = FS.read(h, "/etc/fail2ban/jail.local") || ""; let sec = null; const out = {};
+    for (const raw of t.split("\n")) { const l = raw.replace(/[#;].*$/, "").trim(); if (!l) continue; const s = l.match(/^\[(.+)\]$/); if (s) { sec = s[1]; out[sec] = out[sec] || {}; continue; } const kv = l.match(/^([\w.-]+)\s*=\s*(.*)$/); if (kv && sec) out[sec][kv[1]] = kv[2]; }
+    const d = out.DEFAULT || {}, s = out.sshd || {};
+    const pick = k => s[k] ?? d[k];
+    return { on: /^(true|yes|1)$/i.test(pick("enabled") || "false"), maxretry: Number(pick("maxretry") || 5), bantime: pick("bantime") || "10m", findtime: pick("findtime") || "10m", ignore: String(pick("ignoreip") || "127.0.0.1/8 ::1").split(/[\s,]+/).filter(Boolean) };
+  };
+  Sim.f2bJail = jail;
+  Sim.pkgs.fail2ban = { v: "1.0.2-3ubuntu0.1", size: "394 kB", install: (w, h) => {
+    FS.write(h, "/etc/fail2ban/jail.conf", "# Do not edit this file: put your changes in jail.local\n[DEFAULT]\nbantime  = 10m\nfindtime = 10m\nmaxretry = 5\n\n[sshd]\nport    = ssh\nlogpath = %(sshd_log)s\nbackend = %(sshd_backend)s\n");
+    FS.write(h, "/usr/bin/fail2ban-server", "ELF", { m: 0o755 });
+    FS.write(h, "/etc/systemd/system/fail2ban.service", "[Unit]\nDescription=Fail2Ban Service\nAfter=network.target\n\n[Service]\nExecStart=/usr/bin/fail2ban-server -xf start\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n");
+  } };
+  Sim.daemons["/usr/bin/fail2ban-server"] = (w, h) => { h.f2b = h.f2b || { banned: [], reset: {}, total: 0 }; return { procs: [{ cmd: "/usr/bin/python3 /usr/bin/fail2ban-server -xf start", kind: "fail2ban", mem: 1.1 }], log: ["Server ready"] }; };
+  const failsByIp = h => { const n = {}; for (const l of (FS.read(h, "/var/log/auth.log") || "").split("\n")) { const m = /(?:Failed password for (?:invalid user )?\S+|Invalid user \S+) from (\d+\.\d+\.\d+\.\d+)/.exec(l); if (m) n[m[1]] = (n[m[1]] || 0) + 1; } return n; };
+  const running = h => !!(h.units && h.units.fail2ban && h.units.fail2ban.active === "active");
+  Sim.f2bScan = (w, h) => {
+    if (!running(h) || !h.f2b) return; const j = jail(h); if (!j.on) return;
+    const n = failsByIp(h);
+    for (const [ip, c] of Object.entries(n)) {
+      if (j.ignore.some(r => r === ip || (r.includes("/") && Net.inCidr(ip, r)))) continue;
+      if (h.f2b.banned.includes(ip)) continue;
+      if (c - (h.f2b.reset[ip] || 0) >= j.maxretry) { h.f2b.banned.push(ip); h.f2b.total++; Sim.jlog(w, h, "fail2ban", `fail2ban.actions [${900 + h.f2b.total}]: NOTICE  [sshd] Ban ${ip}`); }
+    }
+  };
+  Sim.tickers.push({ name: "fail2ban", run(w) { for (const h of Object.values(w.hosts)) if (h.f2b) Sim.f2bScan(w, h); } });
+  // a banned address can't reach SSH (fail2ban adds a firewall rule in front of everything else)
+  const allows1 = Sim.fw.allows;
+  Sim.fw.allows = (h, port, src) => (h.f2b && running(h) && port === 22 && h.f2b.banned.includes(src)) ? false : allows1(h, port, src);
+  Sim.cmds["fail2ban-client"] = (x, a) => {
+    const h = x.h;
+    if (!h.pkgs.fail2ban) { x.error("Command 'fail2ban-client' not found, but can be installed with:\nsudo apt install fail2ban"); return 127; }
+    if (!x.root) { x.error("ERROR  Permission denied to socket: /var/run/fail2ban/fail2ban.sock, (you must be root)"); return 255; }
+    if (!running(h)) { x.error("ERROR  Failed to access socket path: /var/run/fail2ban/fail2ban.sock. Is fail2ban running?"); return 255; }
+    Sim.f2bScan(x.w, h);
+    const j = jail(h), f = h.f2b;
+    if (a[0] === "ping") { x.print("Server replied: pong"); return 0; }
+    if (a[0] === "status" && !a[1]) { x.print(`Status\n|- Number of jail:\t${j.on ? 1 : 0}\n\`- Jail list:\t${j.on ? "sshd" : ""}`); return 0; }
+    if (a[0] === "status" && a[1] === "sshd") {
+      if (!j.on) { x.error("Sorry but the jail 'sshd' does not exist"); return 255; }
+      const n = failsByIp(h), cur = Object.entries(n).filter(([ip]) => !f.banned.includes(ip)).length, tot = Object.values(n).reduce((t, v) => t + v, 0);
+      x.print(`Status for the jail: sshd\n|- Filter\n|  |- Currently failed:\t${cur}\n|  |- Total failed:\t${tot}\n|  \`- File list:\t/var/log/auth.log\n\`- Actions\n   |- Currently banned:\t${f.banned.length}\n   |- Total banned:\t${f.total}\n   \`- Banned IP list:\t${f.banned.join(" ")}`); return 0;
+    }
+    if (a[0] === "set" && a[1] === "sshd" && (a[2] === "unbanip" || a[2] === "banip")) {
+      const ip = a[3]; if (!ip) { x.error("ERROR  Wrong number of parameters"); return 255; }
+      if (a[2] === "unbanip") { if (!f.banned.includes(ip)) { x.error(`ERROR  IP ${ip} is not banned`); return 255; } f.banned = f.banned.filter(b => b !== ip); f.reset[ip] = (failsByIp(h)[ip] || 0); x.print("1"); return 0; }
+      if (!f.banned.includes(ip)) { f.banned.push(ip); f.total++; } x.print("1"); return 0;
+    }
+    if (a[0] === "unban" && a[1]) { const ips = a.slice(1).filter(v => f.banned.includes(v)); f.banned = f.banned.filter(b => !ips.includes(b)); ips.forEach(ip => (f.reset[ip] = failsByIp(h)[ip] || 0)); x.print(String(ips.length)); return 0; }
+    if (a[0] === "banned") { x.print(JSON.stringify([{ sshd: f.banned }])); return 0; }
+    x.error("ERROR  Invalid command"); return 255;
+  };
+}
+
+/* ---------- ufw default deny outgoing: only the traffic you allow may leave ---------- */
+{
+  const ufw2 = Sim.cmds.ufw;
+  Sim.cmds.ufw = (x, a) => {
+    if (a[0] === "default" && a[2] === "outgoing") { if (!x.root) Sim.die(1, "ERROR: You need to be root to run this script"); x.h.ufw.outDefault = a[1]; x.print(`Default outgoing policy changed to '${a[1]}'\n(be sure to update your rules accordingly)`); return 0; }
+    if (["allow", "deny", "reject"].includes(a[0]) && a[1] === "out" && a[2] && a[2] !== "to") return ufw2(x, [a[0], "out", String(a[2]).split("/")[0], ...a.slice(3)]);
+    return ufw2(x, a);
+  };
+  const bo = Sim.fw.blocksOut;
+  Sim.fw.blocksOut = (h, ip, port) => {
+    if (bo(h, ip, port)) return true;
+    if (!h || !h.ufw || !h.ufw.on || h.ufw.outDefault !== "deny") return false;
+    if (ip.startsWith("127.")) return false;
+    return !(h.ufw.out || []).some(r => r.action === "allow" && (r.to === "any" || Net.inCidr(ip, r.to)) && (r.port === "any" || r.port === String(port)));
+  };
+}
+
+// an attacker with several addresses: auth.log keeps filling until each one is blocked
+Sim.tickers.push({ name: "sec-brute-many", run(w) {
+  for (const h of Object.values(w.hosts)) {
+    const b = h.secBruteMany; if (!b || h.up === false) continue;
+    b.n = (b.n || 0) + 1; const ip = b.ips[b.n % b.ips.length];
+    if (!Sim.fw.allows(h, 22, ip)) continue;
+    const t = new Date(Sim.now(w)); const ts = t.toUTCString().slice(8, 11) + " " + String(t.getUTCDate()).padStart(2) + " " + t.toUTCString().slice(17, 25);
+    const user = ["root", "admin", "ubuntu", "test", "user"][b.n % 5];
+    const pw = !/^no$/i.test((Sim.sshd.eff(h) || {}).passwordauthentication || "yes");
+    FS.append(h, "/var/log/auth.log", pw ? `${ts} ${h.name} sshd[${5000 + b.n}]: Failed password for ${user === "root" ? "" : "invalid user "}${user} from ${ip} port ${30000 + (b.n * 7919) % 30000} ssh2\n` : `${ts} ${h.name} sshd[${5000 + b.n}]: Connection closed by authenticating user ${user} ${ip} port ${30000 + (b.n * 7919) % 30000} [preauth]\n`);
+  }
+} });
