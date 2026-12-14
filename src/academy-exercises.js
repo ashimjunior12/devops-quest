@@ -125,6 +125,7 @@
         h("button", { class: "ac-btn small", type: "button", onclick: () => this.resetEx(m.id) }, "Again, from scratch")))); }
     const resetBtn = h("button", { class: "ac-btn small", type: "button", onclick: () => confirmInline(resetBtn.parentNode, "Start this sandbox again from scratch? Your ticks are cleared too (XP is kept).", () => this.resetEx(m.id)) }, "Reset sandbox");
     body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "Your sandbox"), h("p", { html: this.md(m.story) }),
+      this.whereEl(m),
       h("p", { class: "ex-tip" }, "Do the challenges in any order: each one ticks itself when you've done it. Stuck? Open the hints one rung at a time."),
       h("div", { class: "ex-brief-btns" }, resetBtn, h("button", { class: "ac-btn small ghost", type: "button", onclick: () => { this.homeTab = "exercises"; this.leave(); } }, "All sandboxes"))));
     const show = exs(m.id).show || "all";

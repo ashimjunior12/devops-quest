@@ -110,6 +110,7 @@ M({
 const BAD_SERVER = js => js.replace('if (req.url === "/api/orders")', '// Faster cart totals: cache prices in memory  BUG:500\n  if (req.url === "/api/orders")');
 M({
   id: "s4-rollback", stage: 4, icon: "⏪", title: "Bad deploy? Roll back, no panic", xp: 150,
+  where: [{ k: "Staging", v: "https://catshop-staging.pawku.example" }],
   story: "Your change \"faster cart totals\" is ready in ~/catshop. The tests pass and the smoke test checks /health... ship it. Then check the real pages in production. If something's wrong, roll back first and fix second.",
   why: "Every team ships a bad release eventually. What matters is noticing fast, restoring service in seconds (rollback), then fixing properly (revert) without heroics.",
   setup(w) { Sim.ensure.home(w); E.pipelineLive(w); const lap = w.hosts.laptop, js = FS.read(lap, REPO + "/server.js"); if (!/BUG:500/.test(js)) FS.write(lap, REPO + "/server.js", BAD_SERVER(js), { o: "dev" }); return "Your uncommitted change is in server.js (see `git diff`). Production is healthy right now."; },

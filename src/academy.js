@@ -227,6 +227,31 @@ const Academy = {
   // plus ``` code blocks (shown as-is) and "> " tip boxes
   prose(text) { return text.split(/(```[\s\S]*?```)/).map(part => part.startsWith("```") ? `<pre class="ac-snip"><code>${esc(part.replace(/^```\w*\n?/, "").replace(/\n?```$/, ""))}</code></pre>` : this.prose1(part.trim())).join(""); },
   prose1(text) { if (!text) return ""; return text.split(/\n\n+/).map(block => { if (/^> /.test(block)) return `<p class="ac-tip">${this.md(block.replace(/^> /gm, "").replace(/\n/g, " "))}</p>`; const ls = block.split("\n"); if (ls.every(l => /^- /.test(l))) return `<ul>${ls.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; if (ls.some(l => /^- /.test(l))) { const first = ls.filter(l => !/^- /.test(l)); const items = ls.filter(l => /^- /.test(l)); return `<p>${this.md(first.join(" "))}</p><ul>${items.map(l => `<li>${this.md(l.slice(2))}</li>`).join("")}</ul>`; } if (/^\d\. /.test(block)) return `<ol>${block.split(/\s(?=\d\. )/).map(s => `<li>${this.md(s.replace(/^\d\. /, ""))}</li>`).join("")}</ol>`; return `<p>${this.md(block.replace(/\n/g, " "))}</p>`; }).join(""); },
+  // "Where things are": the addresses a mission uses (production and staging URLs, servers, the repo), taken from its own steps
+  whereList(m) {
+    const texts = [m.story || "", ...(m.tasks || []).map(t => t.text || ""), ...(m.hints || []), ...(m.solution || []).map(s => typeof s === "string" ? s : s && s.edit ? s.edit + "\n" + (s.text || "") : "")].join("\n");
+    const skip = /(^|\.)(github\.com|githubusercontent\.com|nmap\.org|sqlmap\.org|ubuntu\.com|nodesource\.com|docker\.com|hashicorp\.com|k8s\.io|kubernetes\.io|amazonaws\.com|letsencrypt\.org|example\.com)$/i;
+    const urls = new Map(), ssh = new Set(); let mm;
+    const reU = /\bhttps?:\/\/([a-z0-9][a-z0-9.-]*[a-z0-9])(:\d+)?/gi;
+    while ((mm = reU.exec(texts))) { const host = mm[1].toLowerCase(); if (skip.test(host) || /\$|\{/.test(host)) continue; const origin = mm[0].replace(/^(https?:\/\/)/i, (q, x) => x.toLowerCase()); if (!urls.has(origin)) urls.set(origin, host); }
+    const reS = /\bssh\s+(?:-[A-Za-z]+\s+(?:[^\s@]+\s+)?)*([a-z_][\w-]*@[a-z0-9][\w.-]*)/gi;
+    while ((mm = reS.exec(texts))) if (!/github\.com$/.test(mm[1])) ssh.add(mm[1]);
+    const label = (o, host) => /localhost|127\.0\.0\.1/.test(host) ? "On the machine itself" : /prod/.test(host) ? "Production" : /staging|stage/.test(host) ? "Staging" : "Website";
+    const order = { Production: 0, Staging: 1, Website: 2, "On the machine itself": 3 };
+    const rows = [...urls].map(([o, host]) => ({ k: label(o, host), v: o })).sort((p, q) => order[p.k] - order[q.k]);
+    // the same site over http and https: keep https
+    const out = rows.filter(r => !(r.v.startsWith("http://") && rows.some(q => q.v === r.v.replace("http://", "https://")))).slice(0, 6);
+    for (const t of [...ssh].slice(0, 4)) out.push({ k: "Server (SSH)", v: "ssh " + t });
+    if (/\bgh\s|git push/.test(texts)) out.push({ k: "GitHub repo", v: "github.com/you/catshop" });
+    if (/ghcr\.io\/you\/catshop/.test(texts)) out.push({ k: "Image registry", v: "ghcr.io/you/catshop" });
+    const extra = (m.where || []).filter(e => !out.some(r => r.v === e.v));
+    return [...extra, ...out].sort((p, q) => (order[p.k] ?? 9) - (order[q.k] ?? 9));
+  },
+  whereEl(m) {
+    const rows = this.whereList(m); if (!rows.length) return null;
+    return h("div", { class: "ac-where" }, h("span", { class: "ac-where-k" }, "Where things are"),
+      h("dl", {}, rows.flatMap(r => [h("dt", {}, r.k), h("dd", {}, h("code", {}, r.v))])));
+  },
   setTab(t) { this.tab = t; if (t === "practice") { const m = Sim.mission(this.cur); (this.prog.read = this.prog.read || {})[m.id] = 1; this.save(); } this.renderPanel(); this.panel.scrollTop = 0; if (t === "practice") { this.input.focus({ preventScroll: true }); this.scrollTerm(); } else { const top = this.panel.getBoundingClientRect().top + window.scrollY - 12; if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" }); } },
   renderPanel() {
     const m = Sim.mission(this.cur); if (!m || !this.panel) return;
@@ -267,6 +292,7 @@ const Academy = {
         h("button", { class: "ac-btn small", type: "button", onclick: () => this.practiceAgain(m.id) }, "Practice again"),
         N ? h("button", { class: "ac-btn small", type: "button", onclick: () => this.setTab("notes") }, "Notes") : null))); }
     body.append(h("section", { class: "ac-brief" }, h("span", { class: "ac-brief-k" }, "Mission brief"), h("p", { html: this.md(m.story) }),
+        this.whereEl(m),
         h("details", { class: "ac-why" }, h("summary", {}, "Why this matters"), h("p", {}, m.why))),
       h("h2", { class: "ac-h2" }, "Your tasks", h("span", {}, `${nDone} of ${m.tasks.length} done`)),
       this.tasksEl = h("ol", { class: "ac-tasks" }));
