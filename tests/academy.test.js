@@ -318,3 +318,40 @@ test("pushing to a branch with an open PR runs the PR checks again", () => {
   assert.strictEqual(w.gh.runs.filter(r => r.event === "pull_request").length, before + 1);
   assert.match(run("pawku deploy --ap catshop-staging --image x"), /unknown flag: --ap[\s\S]*--app/);
 });
+
+test("security tools: nmap shows open/closed/filtered, ufw uses the first matching rule, find -perm and SUID", () => {
+  const w = Sim.newWorld(11); Sim.startMission(w, "sec2");
+  const run = c => (Sim.runStep(w, c).out || []).map(Sim.strip).join("\n");
+  assert.match(run("nmap ledger-db"), /5432\/tcp\s+open\s+postgresql/);
+  assert.match(run("nmap -p- ledger-db"), /15432\/tcp\s+open/);
+  assert.match(run("nmap -p 81 edge-web"), /81\/tcp\s+closed/);
+  for (const c of ["ssh deploy@ledger-db", "sudo ufw allow OpenSSH", "sudo ufw allow from 10.40.1.10 to any port 5432", "sudo ufw enable", "y", "exit"]) run(c);
+  assert.match(run("nmap -p 5432 ledger-db"), /5432\/tcp\s+filtered/);
+  // first match wins: a deny added after "allow SSH from anywhere" doesn't block SSH; inserted at the top, it does
+  const h = w.hosts["ledger-db"];
+  run("ssh deploy@ledger-db"); run("sudo ufw deny from 198.51.100.99");
+  assert.ok(Sim.fw.allows(h, 22, "198.51.100.99"));
+  assert.match(run("sudo ufw insert 1 deny from 198.51.100.99"), /Skipping inserting existing rule[\s\S]*Delete it first/);
+  run("sudo ufw delete deny from 198.51.100.99"); run("sudo ufw insert 1 deny from 198.51.100.99");
+  assert.ok(!Sim.fw.allows(h, 22, "198.51.100.99") && Sim.fw.allows(h, 22, "198.51.100.7"));
+  assert.match(run("sudo ufw status numbered"), /\[ 1\]\s+Anywhere\s+DENY IN\s+198\.51\.100\.99/);
+  assert.ok(Sim.permMatch(0o777, "-o+w") && !Sim.permMatch(0o755, "-o+w") && Sim.permMatch(0o4755, "-4000") && Sim.permMatch(0o4755, "/u+s"));
+  assert.strictEqual(Sim.modeStr({ t: "f", m: 0o4755 }), "-rwsr-xr-x");
+});
+
+test("security drill: the intruder's cron job brings the miner back until the job is removed", () => {
+  const w = Sim.newWorld(12); Sim.startMission(w, "sec1");
+  const h = w.hosts["bank-web"];
+  const run = c => (Sim.runStep(w, c).out || []).map(Sim.strip).join("\n");
+  run("ssh deploy@bank-web"); run("sudo pkill -f kswapd0");
+  assert.ok(!h.procs.some(p => p.sec === "miner"));
+  Sim.tick(w, 75);
+  assert.ok(h.procs.some(p => p.sec === "miner"), "cron should restart the miner");
+  run("sudo rm /etc/cron.d/sys-update"); run("sudo pkill -f kswapd0"); Sim.tick(w, 75);
+  assert.ok(!h.procs.some(p => p.sec === "miner"));
+  // brute force keeps landing in auth.log until the IP is blocked first in the rule list
+  const n0 = (Sim.fs.read(h, "/var/log/auth.log").match(/203\.0\.113\.66/g) || []).length; Sim.tick(w, 6);
+  assert.ok((Sim.fs.read(h, "/var/log/auth.log").match(/203\.0\.113\.66/g) || []).length > n0);
+  run("sudo ufw insert 1 deny from 203.0.113.66"); const n1 = (Sim.fs.read(h, "/var/log/auth.log").match(/203\.0\.113\.66/g) || []).length; Sim.tick(w, 6);
+  assert.strictEqual((Sim.fs.read(h, "/var/log/auth.log").match(/203\.0\.113\.66/g) || []).length, n1);
+});

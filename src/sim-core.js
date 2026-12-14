@@ -71,7 +71,7 @@ const FS = Sim.fs = {
     return !!((n.m >> shift) & bit);
   }
 };
-Sim.modeStr = n => (n.t === "d" ? "d" : n.t === "l" ? "l" : "-") + [6, 3, 0].map(s => ((n.m >> s) & 4 ? "r" : "-") + ((n.m >> s) & 2 ? "w" : "-") + ((n.m >> s) & 1 ? "x" : "-")).join("");
+Sim.modeStr = n => (n.t === "d" ? "d" : n.t === "l" ? "l" : "-") + [6, 3, 0].map(s => { const sp = s === 6 ? n.m & 0o4000 : s === 3 ? n.m & 0o2000 : n.m & 0o1000, x = (n.m >> s) & 1; return ((n.m >> s) & 4 ? "r" : "-") + ((n.m >> s) & 2 ? "w" : "-") + (sp ? (s === 0 ? (x ? "t" : "T") : (x ? "s" : "S")) : x ? "x" : "-"); }).join("");
 
 /* ---------- hosts ---------- */
 Sim.host = (w, name) => w.hosts[name] || null;

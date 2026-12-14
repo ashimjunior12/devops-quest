@@ -1,0 +1,302 @@
+/* ===================== Academy simulator: security tools =====================
+   nmap (scan your own servers: which ports answer, which are filtered, which software answers),
+   last / lastb / who (who logged in, who failed, who is on right now: read from auth.log and live sessions),
+   ufw extras (deny a whole IP, insert a rule at the top, numbered status: rule ORDER matters, first match wins),
+   find -perm (world-writable files, SUID files), and fake "binaries" (a crypto-miner and a backdoor) for the
+   security exercises, so an intruder's cron job can really start them again after you kill them. */
+
+/* ---------- ufw: deny from an IP, insert at a position, numbered status ---------- */
+Sim.fw.allows = (h, port, srcIp) => {
+  if (!h.ufw.on) return true;
+  const rules = h.ufw.rules.filter(r => (r.ports.includes(String(port)) || r.ports.includes("any")) && (r.from === "any" || Net.inCidr(srcIp || "", r.from)));
+  if (rules.length) return rules[0].action !== "deny" && rules[0].action !== "reject";
+  return h.ufw.in === "allow";
+};
+{
+  const ufw0 = Sim.cmds.ufw;
+  Sim.cmds.ufw = (x, a) => {
+    const h = x.h;
+    if (a[0] === "status" && a[1] === "numbered") {
+      if (!x.root) Sim.die(1, "ERROR: You need to be root to run this script");
+      if (!h.ufw.on) { x.print("Status: inactive"); return 0; }
+      x.print("Status: active\n\n" + Sim.table([["    ", "To", "Action", "From"], ["    ", "--", "------", "----"], ...h.ufw.rules.map((r, i) => [`[${String(i + 1).padStart(2)}]`, r.label, r.action.toUpperCase() + " IN", r.from === "any" ? "Anywhere" : r.from])]));
+      return 0;
+    }
+    let at = 0, args = a;
+    if (a[0] === "insert") { at = Number(a[1]); args = a.slice(2); if (!at || at < 1) { x.error("ERROR: Invalid position '" + (a[1] || "") + "'"); return 1; } if (at > h.ufw.rules.length + 1 && h.ufw.rules.length) { x.error(`ERROR: Invalid position '${at}'`); return 1; } }
+    const place = r => { if (at) h.ufw.rules.splice(at - 1, 0, r); else h.ufw.rules.push(r); };
+    // "ufw deny from 203.0.113.66": every port, from that address
+    if (["allow", "deny", "reject", "limit"].includes(args[0]) && args[1] === "from" && !args.includes("port")) {
+      if (!x.root) Sim.die(1, "ERROR: You need to be root to run this script");
+      const from = args[2]; if (!from || !/^\d+\.\d+\.\d+\.\d+(\/\d+)?$/.test(from)) { x.error(`ERROR: Bad source address`); return 1; }
+      const have = h.ufw.rules.findIndex(q => q.action === args[0] && q.from === from && q.ports.includes("any"));
+      if (have >= 0) { x.print(at ? "Skipping inserting existing rule" : "Skipping adding existing rule"); if (at && have + 1 !== at) x.print(C.dim(`[sim] It already exists as rule ${have + 1}, so it wasn't moved. Delete it first (sudo ufw delete ${have + 1}), then insert it again.`)); return 0; }
+      place({ action: args[0], ports: ["any"], label: "Anywhere", from });
+      x.print(at ? "Rule inserted" : h.ufw.on ? "Rule added" : "Rules updated"); return 0;
+    }
+    // "ufw delete deny from 203.0.113.66"
+    if (a[0] === "delete" && ["allow", "deny", "reject", "limit"].includes(a[1]) && a[2] === "from" && !a.includes("port")) {
+      if (!x.root) Sim.die(1, "ERROR: You need to be root to run this script");
+      const i = h.ufw.rules.findIndex(q => q.action === a[1] && q.from === a[3] && q.ports.includes("any"));
+      if (i < 0) { x.print("Could not delete non-existent rule"); return 1; }
+      h.ufw.rules.splice(i, 1); x.print("Rule deleted"); return 0;
+    }
+    if (at) {
+      const n0 = h.ufw.rules.length, code = ufw0(x, args);
+      if (h.ufw.rules.length > n0) { const r = h.ufw.rules.pop(); h.ufw.rules.splice(at - 1, 0, r); }
+      return code;
+    }
+    return ufw0(x, a);
+  };
+}
+
+/* ---------- find -perm ---------- */
+// -perm MODE (exactly), -perm -MODE (all these bits), -perm /MODE (any of these bits); MODE is octal (002, 4000) or symbolic (o+w, u+s)
+Sim.permMatch = (m, spec) => {
+  const kind = spec[0] === "-" ? "all" : spec[0] === "/" || spec[0] === "+" ? "any" : "exact";
+  const s = kind === "exact" ? spec : spec.slice(1);
+  let bits = 0;
+  if (/^[0-7]+$/.test(s)) bits = parseInt(s, 8);
+  else for (const part of s.split(",")) {
+    const pm = part.match(/^([ugoa]*)[+=]([rwxst]+)$/); if (!pm) return false;
+    const who = pm[1] || "a", what = pm[2];
+    const per = { r: 4, w: 2, x: 1 };
+    for (const c of what) {
+      if (c === "s") { if (/[ua]/.test(who)) bits |= 0o4000; if (/[ga]/.test(who)) bits |= 0o2000; continue; }
+      if (c === "t") { bits |= 0o1000; continue; }
+      if (/[ua]/.test(who)) bits |= per[c] << 6; if (/[ga]/.test(who)) bits |= per[c] << 3; if (/[oa]/.test(who)) bits |= per[c];
+    }
+  }
+  const mode = m & 0o7777;
+  return kind === "all" ? (mode & bits) === bits : kind === "any" ? (bits === 0 || (mode & bits) !== 0) : mode === bits;
+};
+
+/* ---------- last / lastb / who ---------- */
+{
+  const authLines = h => (FS.read(h, "/var/log/auth.log") || "").split("\n").filter(Boolean);
+  const when = l => l.slice(0, 15);
+  const day = s => { const m = s.match(/^(\w{3})\s+(\d+)\s+(\d\d:\d\d)/); if (!m) return s; const d = new Date(Date.UTC(2026, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(m[1]), Number(m[2]))); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()]} ${m[1]} ${m[2].padStart(2)} ${m[3]}`; };
+  const sessions = (w, h) => h.procs.map(p => { const m = /^sshd: (\S+)@(pts\/\d+)/.exec(p.cmd || ""); return m ? { user: m[1], tty: m[2], from: p.from || "", t: p.since || "" } : null; }).filter(Boolean);
+  Object.assign(Sim.cmds, {
+    last(x, a) {
+      const h = x.h, [f, ops] = flags(a, "n:"); const n = Number(f.n || (a.find(v => /^-\d+$/.test(v)) || "").slice(1)) || 0;
+      let rows = authLines(h).map(l => { const m = /sshd\[\d+\]: Accepted \w+ for (\S+) from (\S+)/.exec(l); return m ? { user: m[1], from: m[2], t: when(l) } : null; }).filter(Boolean).reverse();
+      const live = new Set(sessions(x.w, h).map(s => s.user + "@" + s.from));
+      if (ops[0]) rows = rows.filter(r => r.user === ops[0]);
+      if (n) rows = rows.slice(0, n);
+      rows.forEach((r, i) => x.print(`${r.user.padEnd(9)}pts/${String(i % 4).padEnd(7)}${r.from.padEnd(17)}${day(r.t)}   ${live.has(r.user + "@" + r.from) ? "still logged in" : "gone - no logout"}`));
+      x.print(`\nwtmp begins ${day(authLines(h)[0] || "Dec  1 00:00:01")}:01 2026`); return 0;
+    },
+    lastb(x, a) {
+      if (!x.root) { x.error("lastb: cannot open /var/log/btmp: Permission denied"); return 1; }
+      const h = x.h, [f, ops] = flags(a, "n:"); const n = Number(f.n || (a.find(v => /^-\d+$/.test(v)) || "").slice(1)) || 0;
+      let rows = authLines(h).map(l => { const m = /sshd\[\d+\]: Failed password for (?:invalid user )?(\S+) from (\S+)/.exec(l); return m ? { user: m[1], from: m[2], t: when(l) } : null; }).filter(Boolean).reverse();
+      if (ops[0]) rows = rows.filter(r => r.user === ops[0]);
+      if (n) rows = rows.slice(0, n);
+      rows.forEach(r => x.print(`${r.user.slice(0, 8).padEnd(9)}ssh:notty    ${r.from.padEnd(17)}${day(r.t)} - ${day(r.t).slice(-5)}  (00:00)`));
+      x.print(`\nbtmp begins ${day(authLines(h)[0] || "Dec  1 00:00:01")}:01 2026`); return 0;
+    },
+    who(x, a) {
+      const h = x.h; const me = { user: x.user, tty: "pts/0", from: h.kind === "laptop" ? "" : "198.51.100.7", t: "2026-12-02 09:12" };
+      const rows = [me, ...sessions(x.w, h).filter(s => s.user !== x.user)];
+      rows.forEach(r => x.print(`${r.user.padEnd(9)}${r.tty.padEnd(13)}${r.t || "2026-12-02 03:41"}${r.from ? ` (${r.from})` : ""}`)); return 0;
+    }
+  });
+  Sim.cmds.w = (x, a) => { x.print(" 09:12:31 up 14 days,  2:03,  " + (1 + sessions(x.w, x.h).length) + " users,  load average: " + (x.h.procs.some(p => p.cpu > 50) ? "1.02, 0.98, 0.95" : "0.03, 0.05, 0.01") + "\nUSER     TTY      FROM             LOGIN@   IDLE   WHAT"); x.print(`${x.user.padEnd(9)}pts/0    ${(x.h.kind === "laptop" ? "-" : "198.51.100.7").padEnd(17)}09:12    0.00s  w`); sessions(x.w, x.h).filter(s => s.user !== x.user).forEach(s => x.print(`${s.user.slice(0, 8).padEnd(9)}${s.tty.padEnd(9)}${s.from.padEnd(17)}03:41    5:31m  -bash`)); return 0; };
+}
+
+/* ---------- nmap ---------- */
+{
+  const SVC = { 21: "ftp", 22: "ssh", 23: "telnet", 25: "smtp", 53: "domain", 80: "http", 110: "pop3", 111: "rpcbind", 143: "imap", 443: "https", 445: "microsoft-ds", 873: "rsync", 2049: "nfs", 2375: "docker", 3000: "ppp", 3100: "unknown", 3306: "mysql", 3389: "ms-wbt-server", 4444: "krb524", 5000: "upnp", 5432: "postgresql", 5900: "vnc", 6379: "redis", 6443: "sun-sr-https", 8000: "http-alt", 8080: "http-proxy", 8443: "https-alt", 9090: "zeus-admin", 9093: "copycat", 9100: "jetdirect", 9200: "wap-wsp", 10250: "unknown", 11211: "memcache", 27017: "mongod", 31337: "Elite" };
+  // nmap's default scan is the 1,000 most common ports: all of these are in that list
+  const TOP = new Set([...Object.keys(SVC).map(Number), 8888, 9000, 1433, 1521, 5672, 15672, 9091]);
+  const banner = l => {
+    const p = l.proc || {}, cmd = p.cmd || "";
+    if (p.banner) return p.banner;
+    if (/sshd/.test(cmd)) return { svc: "ssh", ver: "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)" };
+    if (/nginx/.test(cmd)) return { svc: l.port === 443 ? "ssl/http" : "http", ver: "nginx 1.24.0 (Ubuntu)" };
+    if (/caddy/.test(cmd)) return { svc: l.port === 443 ? "ssl/http" : "http", ver: "Caddy httpd" };
+    if (/postgres/.test(cmd)) return { svc: "postgresql", ver: "PostgreSQL DB 16.3 - 16.6" };
+    if (/redis/.test(cmd)) return { svc: "redis", ver: "Redis key-value store 7.0.15" };
+    if (/node|npm/.test(cmd)) return { svc: "http", ver: "Node.js Express framework" };
+    if (/docker-proxy/.test(cmd)) return { svc: SVC[l.port] || "unknown", ver: "" };
+    return { svc: SVC[l.port] || "unknown", ver: "" };
+  };
+  const parsePorts = s => { if (s === "-") return "all"; const out = []; for (const part of String(s).split(",")) { const m = part.replace(/^[TU]:/, "").match(/^(\d+)(?:-(\d+))?$/); if (!m) return null; const a = Number(m[1]), b = Number(m[2] || m[1]); for (let p = a; p <= Math.min(b, 65535); p++) out.push(p); } return out; };
+  const ipNum = ip => ip.split(".").reduce((t, o) => t * 256 + Number(o), 0);
+  Sim.cmds.nmap = (x, a) => {
+    const w = x.w, from = x.h;
+    if (!a.length) { x.print("Nmap 7.94SVN ( https://nmap.org )\nUsage: nmap [Scan Type(s)] [Options] {target specification}\n  -sn: Ping scan (find hosts, no port scan)    -p <ports>: e.g. -p22,80 or -p- (all ports)\n  -sV: Detect service versions               -F: Fast mode (fewer ports)\n  -Pn: Treat all hosts as online             --open: Only show open ports\nEXAMPLES:\n  nmap -sV web1\n  nmap -sn 10.0.0.0/24\n  nmap -p- 203.0.113.10\n" + C.dim("[sim] Only scan machines you own or have written permission to test. Scanning other people's servers can be illegal.")); return 0; }
+    let ports = null, sV = false, sn = false, open = false, Pn = false, fast = false; const targets = [];
+    for (let i = 0; i < a.length; i++) {
+      const v = a[i];
+      if (v === "-p") { ports = parsePorts(a[++i]); if (!ports) { x.error("Error #485: Your port specifications are illegal.  Example of proper form: \"-100,200-1024,T:3000-4000,U:60000-\"\nQUITTING!"); return 1; } }
+      else if (/^-p./.test(v)) { ports = parsePorts(v.slice(2)); if (!ports) { x.error("Error #485: Your port specifications are illegal.\nQUITTING!"); return 1; } }
+      else if (v === "-sV" || v === "-A") sV = true;
+      else if (v === "-sn" || v === "-sP") sn = true;
+      else if (v === "--open") open = true;
+      else if (v === "-Pn") Pn = true;
+      else if (v === "-F") fast = true;
+      else if (v === "-sS" || v === "-O") { if (!x.root) { x.error("You requested a scan type which requires root privileges.\nQUITTING!"); return 1; } }
+      else if (v.startsWith("-")) continue; // -v, -T4, -sT, -n ...
+      else targets.push(v);
+    }
+    if (!targets.length) { x.error("WARNING: No targets were specified, so 0 hosts scanned."); return 1; }
+    x.slow();
+    x.print(`Starting Nmap 7.94SVN ( https://nmap.org ) at ${new Date(Sim.now(w)).toISOString().slice(0, 16).replace("T", " ")} UTC`);
+    // expand targets into { label, ip }
+    const list = []; let nIps = 0;
+    for (const t of targets) {
+      const cm = t.match(/^(\d+\.\d+\.\d+)\.(\d+)\/(\d+)$/);
+      if (cm) {
+        const bitsN = Number(cm[3]); const size = 2 ** (32 - bitsN); nIps += size;
+        const seen = new Set();
+        const cands = Object.values(w.hosts).flatMap(h => [h.ip, h.priv].filter(Boolean).map(ip => ({ h, ip })));
+        for (const c of cands.filter(c => Net.inCidr(c.ip, t)).sort((p, q) => ipNum(p.ip) - ipNum(q.ip))) if (!seen.has(c.ip)) { seen.add(c.ip); list.push({ label: `${c.h.name} (${c.ip})`, ip: c.ip, sweep: true }); }
+        continue;
+      }
+      nIps++;
+      const r = Net.resolve(w, from, t);
+      if (r.err) { x.print(`Failed to resolve "${t}".`); continue; }
+      list.push({ label: r.ip === t ? t : `${t} (${r.ip})`, ip: r.ip });
+    }
+    let up = 0;
+    for (const t of list) {
+      const loop = t.ip.startsWith("127.") || t.ip === from.ip || t.ip === from.priv;
+      const node = loop ? { kind: "host", host: from } : Net.find(w, t.ip);
+      const dest = node && node.host;
+      const reachable = !!node && (loop || Net.routable(w, from, t.ip, node)) && (!dest || (dest.up !== false && !dest.stopped));
+      if (!reachable) { if (!t.sweep) x.print(`Note: Host seems down. If it is really up, but blocking our ping probes, try -Pn`); continue; }
+      up++;
+      x.print(`Nmap scan report for ${t.label}\nHost is up (0.0${Sim.int ? Sim.int(w, 11, 89) : 42}s latency).`);
+      if (sn) continue;
+      const lst = dest ? Net.listeners(w, dest).filter(l => loop || l.addr !== "127.0.0.1") : [];
+      let cands = ports === "all" ? [...new Set(lst.map(l => l.port))] : ports ? ports : [...new Set(lst.map(l => l.port))].filter(p => (fast ? p < 1024 || [3306, 5432, 6379, 8080, 8443].includes(p) : p < 1024 || TOP.has(p)));
+      const filteredHost = dest && dest.ufw && dest.ufw.on && dest.ufw.in !== "allow" && !loop;
+      if (filteredHost && (ports === null || ports === "all")) {
+        // a default-deny firewall: also show the well-known ports it lets through (they answer "closed" when nothing listens)
+        cands = [...new Set([...cands, ...[22, 80, 443].filter(p => Sim.fw.allows(dest, p, Net.srcIp ? Net.srcIp(from, t.ip) : from.ip))])];
+      }
+      const rows = [];
+      for (const p of cands.sort((m, n) => m - n)) {
+        const r = Net.connect(w, from, t.ip, p);
+        const st = !r.err || r.err === "reset" ? "open" : r.err === "refused" ? "closed" : "filtered";
+        if (open && st !== "open") continue;
+        if (st === "filtered" && filteredHost && !(ports && ports !== "all")) continue;
+        const l = st === "open" ? (r.listener && r.listener.proc ? r.listener : lst.find(z => z.port === p) || { port: p }) : { port: p };
+        const b = st === "open" ? banner(l) : { svc: SVC[p] || "unknown", ver: "" };
+        rows.push([`${p}/tcp`, st, sV && st === "open" ? b.svc : SVC[p] || "unknown", sV && st === "open" ? b.ver : ""]);
+      }
+      const scanned = ports === "all" ? 65535 : ports ? ports.length : fast ? 100 : 1000;
+      const hidden = scanned - rows.length;
+      if (hidden > 0 && !(ports && ports !== "all" && !open)) x.print(`Not shown: ${hidden} ${filteredHost ? "filtered tcp ports (no-response)" : "closed tcp ports (conn-refused)"}`);
+      if (!rows.length) { x.print(filteredHost ? `All ${scanned} scanned ports on ${t.label} are in ignored states.` : ""); }
+      else x.print(Sim.table([sV ? ["PORT", "STATE", "SERVICE", "VERSION"] : ["PORT", "STATE", "SERVICE"], ...rows.map(r => sV ? r : r.slice(0, 3))]));
+      if (sV && rows.some(r => r[2] === "ssh" && r[1] === "open")) x.print("Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel");
+      x.print("");
+    }
+    if (sV) x.print("Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .");
+    x.print(`Nmap done: ${nIps} IP address${nIps === 1 ? "" : "es"} (${up} host${up === 1 ? "" : "s"} up) scanned in ${(1.2 + list.length * (sn ? 0.3 : 2.1) + (ports === "all" ? 9 : 0)).toFixed(2)} seconds`);
+    return 0;
+  };
+  if (Sim.manPages) Sim.manPages.nmap = "nmap - network exploration tool and security / port scanner";
+}
+
+/* ---------- fake binaries for the security drills ---------- */
+// A file with .elf set runs this handler instead of being read as a script (like a real compiled program).
+Sim.elf = {
+  // a crypto-miner: burns all the CPU it can get
+  miner(x, args, path) {
+    if (!x.h.procs.some(p => p.sec === "miner")) Sim.spawn(x.w, x.h, { user: x.user, cmd: `${path} ${args.join(" ") || "-B -o pool.minexmr.example:4444 --donate-level 1"}`.trim(), cpu: 97.3, mem: 6.2, sec: "miner" });
+    return 0;
+  },
+  // a backdoor: a hidden program that waits for the attacker to connect
+  backdoor(x, args, path) {
+    if (!x.h.procs.some(p => p.sec === "backdoor")) Sim.spawn(x.w, x.h, { user: x.user, cmd: `${path} -l 31337`, cpu: 0.1, mem: 0.4, sec: "backdoor", listen: [{ port: 31337, addr: "0.0.0.0" }], banner: { svc: "Elite", ver: "" } });
+    return 0;
+  }
+};
+{
+  const run0 = Sim.runScript;
+  Sim.runScript = (x, path, args, needExec) => {
+    const p = Sim.resolvePath(x.f, path); const n = FS.get(x.h, p);
+    if (n && n.elf && Sim.elf[n.elf]) { if (needExec && !FS.can(x.h, x.user, p, 1)) { x.error(`bash: ${path}: Permission denied`); return 126; } return Sim.elf[n.elf](x, args, p); }
+    return run0(x, path, args, needExec);
+  };
+}
+Sim.writeElf = (h, p, kind, o = {}) => { FS.write(h, p, "\u007fELF\u0002\u0001\u0001\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0002\u0000>\u0000 (binary data)\n", { m: 0o755, ...o }); h.fs[Sim.norm(p)].elf = kind; h.fs[Sim.norm(p)].sz = 2.8 * MB; };
+
+// an attacker who keeps guessing passwords: new "Failed password" lines appear in auth.log until the IP is blocked
+Sim.tickers.push({ name: "sec-brute", run(w) {
+  for (const h of Object.values(w.hosts)) {
+    const b = h.secBrute; if (!b || h.up === false) continue;
+    b.n = (b.n || 0) + 1; if (b.n % 2) continue;
+    if (!Sim.fw.allows(h, 22, b.ip)) continue;
+    const pw = !/^no$/i.test((Sim.sshd.eff(h) || {}).passwordauthentication || "yes");
+    const user = ["root", "admin", "oracle", "ubuntu", "test", "postgres"][b.n % 6];
+    const t = new Date(Sim.now(w)); const ts = t.toUTCString().slice(8, 11) + " " + String(t.getUTCDate()).padStart(2) + " " + t.toUTCString().slice(17, 25);
+    const port = 30000 + (b.n * 7919) % 30000;
+    FS.append(h, "/var/log/auth.log", pw ? `${ts} ${h.name} sshd[${4000 + b.n}]: Failed password for ${user === "root" ? "" : "invalid user "}${user} from ${b.ip} port ${port} ssh2\n` : `${ts} ${h.name} sshd[${4000 + b.n}]: Connection closed by authenticating user ${user} ${b.ip} port ${port} [preauth]\n`);
+  }
+} });
+
+/* ---------- getent: look up accounts and groups ---------- */
+Sim.cmds.getent = (x, a) => {
+  const [db, key] = a; const src = db === "passwd" ? "/etc/passwd" : db === "group" ? "/etc/group" : null;
+  if (!src) { x.error(`Unknown database: ${db || ""}\nTry \`getent --help' for more information.`); return 1; }
+  const lines = (Sim.vfiles[src](x.w, x.h) || "").split("\n").filter(Boolean);
+  const hit = key ? lines.filter(l => l.split(":")[0] === key) : lines;
+  if (!hit.length) return 2;
+  x.print(hit.join("\n")); return 0;
+};
+
+/* ---------- sed '/pattern/d', gpasswd -d, deluser USER GROUP, pkill -u USER ---------- */
+{
+  const sed0 = Sim.cmds.sed;
+  Sim.cmds.sed = (x, a) => {
+    const [f, ops] = flags(a); const prog = ops[0] || "";
+    const m = prog.match(/^\/(.+)\/(!?)d$/) || prog.match(/^\\(.)(.+)\1(!?)d$/) && null;
+    if (!m) return sed0(x, a);
+    let re; try { re = new RegExp(m[1].replace(/\\\(/g, "(").replace(/\\\)/g, ")").replace(/\\\|/g, "|")); } catch (e) { x.error(`sed: -e expression #1, char ${prog.length}: unterminated address regex`); return 1; }
+    const keep = l => (m[2] ? re.test(l) : !re.test(l));
+    const files = ops.slice(1);
+    if (f.i) {
+      for (const t of files) {
+        const p = Sim.resolvePath(x.f, t), c = FS.read(x.h, p);
+        if (c == null) { x.error(`sed: can't read ${t}: No such file or directory`); return 2; }
+        if (!FS.can(x.h, x.user, p, 2)) { x.error(`sed: couldn't open temporary file ${Sim.dirname(p)}/sedXXXXXX: Permission denied`); return 4; }
+        const body = c.replace(/\n$/, "").split("\n").filter(keep);
+        FS.write(x.h, p, body.length ? body.join("\n") + "\n" : ""); Sim.onWrite && Sim.onWrite(x.w, x.h, p);
+      }
+      return 0;
+    }
+    const text = files.length ? files.map(t => { const c = FS.read(x.h, Sim.resolvePath(x.f, t)); if (c == null) { x.error(`sed: can't read ${t}: No such file or directory`); return ""; } return c; }).join("") : (x.stdin || "");
+    const body = text.replace(/\n$/, "").split("\n").filter(keep); if (body.length && text) x.print(body.join("\n")); return 0;
+  };
+  const gp0 = Sim.cmds.gpasswd;
+  Sim.cmds.gpasswd = (x, a) => {
+    if (a[0] === "-d") { if (!x.root) { x.error("gpasswd: Permission denied."); return 1; } const u = x.h.users[a[1]]; if (!u) { x.error(`gpasswd: user '${a[1]}' does not exist`); return 3; } if (!u.groups.includes(a[2])) { x.error(`gpasswd: user '${a[1]}' is not a member of '${a[2]}'`); return 3; } u.groups = u.groups.filter(g => g !== a[2]); x.print(`Removing user ${a[1]} from group ${a[2]}`); return 0; }
+    return gp0(x, a);
+  };
+  const del0 = Sim.cmds.deluser;
+  Sim.cmds.deluser = (x, a) => {
+    const ops = a.filter(s => !s.startsWith("-"));
+    if (ops.length === 2) { if (!x.root) Sim.die(1, "deluser: Only root may remove a user or group from the system."); const u = x.h.users[ops[0]]; if (!u) { x.error(`deluser: The user \`${ops[0]}' does not exist.`); return 2; } if (!u.groups.includes(ops[1])) { x.error(`deluser: The user \`${ops[0]}' is not a member of group \`${ops[1]}'.`); return 6; } u.groups = u.groups.filter(g => g !== ops[1]); x.print(`info: Removing user \`${ops[0]}' from group \`${ops[1]}' ...`); return 0; }
+    if (ops.length === 1 && x.root && x.h.procs.some(p => p.user === ops[0])) { x.error(`fatal: The user \`${ops[0]}' is still logged in or running processes. Stop them first (pkill -KILL -u ${ops[0]}).`); return 8; }
+    return del0(x, a);
+  };
+  const pk0 = Sim.cmds.pkill;
+  Sim.cmds.pkill = (x, a) => {
+    const i = a.indexOf("-u"); if (i < 0) return pk0(x, a);
+    const user = a[i + 1], rest = a.filter((s, k) => k !== i && k !== i + 1);
+    const sig = rest.find(s => /^-(9|KILL|SIGKILL|15|TERM|HUP)$/.test(s)); const [f, ops] = flags(rest.filter(s => s !== sig));
+    const re = ops[0] ? new RegExp(ops[0]) : null;
+    const hit = x.h.procs.filter(p => p.pid !== 1 && p.user === user && (!re || re.test(f.f ? p.cmd : p.cmd.split(" ")[0].split("/").pop())));
+    // a user's SSH session is run by root ("sshd: USER@pts/1"); killing the user's shell ends it too
+    const sess = x.h.procs.filter(p => new RegExp(`^sshd: ${user}@`).test(p.cmd || ""));
+    if (!hit.length && !sess.length) return 1;
+    if (!x.root && user !== x.user) { x.error(`pkill: killing pid ${(hit[0] || sess[0]).pid} failed: Operation not permitted`); return 1; }
+    for (const p of [...hit, ...(sig && /9|KILL/.test(sig) || !sig ? sess : [])]) Sim.procExit(x.w, x.h, p, "killed");
+    return 0;
+  };
+}

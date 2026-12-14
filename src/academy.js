@@ -215,7 +215,7 @@ const Academy = {
     this.topEl = h("div", { class: "ac-topbar" },
       h("nav", { class: "ac-crumbs", "aria-label": "Breadcrumb" },
         h("button", { class: "ac-link", type: "button", onclick: () => this.leave() }, "Academy"), h("span", { "aria-hidden": "true" }, "/"),
-        h("span", {}, `Stage ${m.stage}: ${Sim.stages[m.stage].title}`), h("span", { "aria-hidden": "true" }, "/"), h("b", {}, m.title)),
+        h("span", {}, m.sec ? "Exercises: Security" : `Stage ${m.stage}: ${Sim.stages[m.stage].title}`), h("span", { "aria-hidden": "true" }, "/"), h("b", {}, m.title)),
       more);
     const page = h("div", { class: "ac-page" }, this.topEl, wrap);
     this.applyWin(); // a detached terminal lives outside the two columns, so place it now the page exists

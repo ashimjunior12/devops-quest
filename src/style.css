@@ -2445,3 +2445,11 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 /* pipeline: why a job was skipped */
 .ac-jskip{margin:6px 0 0;font-size:12px;color:#64748b}
 .ac-pipe-tip{background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:8px 12px}
+
+/* exercises: the security section */
+.ex-sec-head{margin:28px 0 12px}
+.ex-sec-head h2{margin:0 0 6px;font-size:20px}
+.ex-sec-head p{margin:0 0 8px;max-width:80ch}
+.ex-sec-rule{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d;border-radius:8px;padding:8px 12px;font-size:14px}
+.ac-stage-n.sec{background:#7f1d1d;color:#fff}
+.ex-card.sec{border-top:3px solid #b91c1c}

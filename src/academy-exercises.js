@@ -66,18 +66,22 @@
           h("li", {}, h("b", {}, "Stuck?"), " Open the hints one at a time: first a ", h("i", {}, "nudge"), ", then the ", h("i", {}, "tool"), " with blanks, and only then the ", h("i", {}, "answer"), "."),
           h("li", {}, h("b", {}, "Do it again"), " in a fresh sandbox until you don't need the hints."))),
       h("div", { class: "ex-head-stat" }, h("b", {}, String(done)), h("span", {}, `of ${total} challenges solved`), h("div", { class: "ac-bar" }, h("i", { style: `width:${total ? done / total * 100 : 0}%` }))));
-    const cards = Sim.exercises.map(x => {
+    const card = x => {
       const st = Sim.stages.find(s => s.n === x.stage), n = solved(x), all = n === x.tasks.length;
       const concepts = [...new Set(x.tasks.map(d => d.concept))];
-      return h("section", { class: "ac-card ex-card" + (all ? " done" : ""), style: `--hue:${(x.stage * 29 + 230) % 360}` },
-        h("header", { class: "ex-card-h" }, h("span", { class: "ac-stage-n", "aria-hidden": "true" }, String(x.stage)),
-          h("div", {}, h("span", { class: "ac-stage-k" }, `Stage ${x.stage} · ${st ? st.title : ""}`), h("h3", {}, x.title)),
+      return h("section", { class: "ac-card ex-card" + (all ? " done" : "") + (x.sec ? " sec" : ""), style: `--hue:${(x.stage * 29 + 230) % 360}` },
+        h("header", { class: "ex-card-h" }, h("span", { class: "ac-stage-n" + (x.sec ? " sec" : ""), "aria-hidden": "true" }, x.tag || String(x.stage)),
+          h("div", {}, h("span", { class: "ac-stage-k" }, x.sec ? "Security · find it, fix it" : `Stage ${x.stage} · ${st ? st.title : ""}`), h("h3", {}, x.title.replace(/^Security: (.)/, (m, c) => c.toUpperCase()))),
           h("span", { class: "ac-stage-c" + (all ? " done" : "") }, all ? "✓ Done" : `${n}/${x.tasks.length}`)),
         h("div", { class: "ac-stage-bar", "aria-hidden": "true" }, h("i", { style: `width:${n / x.tasks.length * 100}%` })),
         h("div", { class: "ex-concepts" }, concepts.map(c => h("span", { class: "ex-chip" }, c))),
         h("button", { class: "ac-btn " + (all ? "" : "primary"), type: "button", onclick: () => this.open(x.id) }, all ? "Practise again" : n ? "Continue" : "Open the sandbox"));
-    });
-    return h("div", { class: "ex-home" }, head, h("div", { class: "ex-grid" }, cards));
+    };
+    const sec = Sim.exercises.filter(x => x.sec);
+    const secHead = h("div", { class: "ex-sec-head" }, h("h2", {}, "Security: find it, fix it"),
+      h("p", { class: "ac-muted" }, "Hands-on security drills on servers where something is wrong. Read the logs to find who broke in, scan your own network with nmap to see what the internet can reach, and fix risky files and accounts. Everything is in plain English, and it all works the same way on real Linux servers."),
+      h("p", { class: "ex-sec-rule" }, h("b", {}, "The golden rule: "), "only scan, test or investigate machines you own or have written permission to test. Doing it to anyone else's systems can be a crime."));
+    return h("div", { class: "ex-home" }, head, h("div", { class: "ex-grid" }, Sim.exercises.filter(x => !x.sec).map(card)), sec.length ? secHead : null, sec.length ? h("div", { class: "ex-grid" }, sec.map(card)) : null);
   };
   const picker0 = A.picker;
   A.picker = function () {
@@ -109,9 +113,9 @@
     this.tasksEl = null;
     const st = this.prog.tasks[m.id] || {}, n = m.tasks.filter(d => st[d.id]).length, stage = Sim.stages.find(s => s.n === m.stage), done = this.prog.done[m.id];
     p.append(h("header", { class: "ac-ph" },
-      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, String(m.stage)),
+      h("span", { class: "ac-ph-icon", "aria-hidden": "true" }, m.tag || String(m.stage)),
       h("div", { class: "ac-ph-main" },
-        h("span", { class: "ac-kicker" }, `Exercises · Stage ${m.stage} · ${stage ? stage.title : ""}`),
+        h("span", { class: "ac-kicker" }, m.sec ? "Exercises · Security" : `Exercises · Stage ${m.stage} · ${stage ? stage.title : ""}`),
         h("h1", {}, m.title),
         h("div", { class: "ac-ph-meta" }, h("span", {}, `${m.tasks.length} challenges`), h("span", {}, "any order"), h("span", { class: "ac-xp" + (done ? " done" : "") }, done ? "✓ Completed" : `${m.xp} XP`)))),
       this.pbarEl = h("div", { class: "ac-pbar", role: "progressbar", "aria-label": "Challenges solved" }, h("i")));

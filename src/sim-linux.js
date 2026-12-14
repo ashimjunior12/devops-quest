@@ -113,7 +113,7 @@ Object.assign(Sim.cmds, {
   ln(x, a) { const [f, ops] = flags(a); if (!f.s) { x.error("ln: hard links aren't simulated; use ln -s"); return 1; } let [to, at] = ops; let p = Sim.resolvePath(x.f, at || Sim.basename(to)); if (FS.isDir(x.h, p) && !FS.get(x.h, p, false)?.to) p = Sim.norm(p + "/" + Sim.basename(to)); if (FS.get(x.h, p, false) && !f.f) { x.error(`ln: failed to create symbolic link '${at}': File exists`); return 1; } if (!FS.can(x.h, x.user, Sim.dirname(p), 2)) { x.error(`ln: failed to create symbolic link '${at}': Permission denied`); return 1; } FS.link(x.h, p, to.startsWith("/") ? to : to); Sim.onWrite && Sim.onWrite(x.w, x.h, p); },
   readlink(x, a) { const p = Sim.resolvePath(x.f, a.filter(s => !s.startsWith("-"))[0] || ""); const n = FS.get(x.h, p, false); if (n?.t === "l") x.print(a.includes("-f") ? FS.resolve(x.h, p) : n.to); else return 1; },
   chmod(x, a) {
-    const [f, ops] = flags(a.map(s => /^[ugoa]*[+-=][rwxX]+$/.test(s) ? "\0" + s : s));
+    const [f, ops] = flags(a.map(s => /^[ugoa]*[+-=][rwxXst]+$/.test(s) ? "\0" + s : s));
     const mode = (ops.shift() || "").replace("\0", "");
     if (!mode) { x.error("chmod: missing operand"); return 1; }
     for (const t of ops) {
@@ -204,6 +204,7 @@ Object.assign(Sim.cmds, {
       if (re && !re.test(Sim.basename(k))) continue;
       if (o["-type"] && ((o["-type"] === "f") !== (n.t === "f") || (o["-type"] === "d") !== (n.t === "d"))) continue;
       if (o["-user"] && n.o !== o["-user"]) continue;
+      if (o["-perm"] && !(Sim.permMatch && Sim.permMatch(n.m || 0, o["-perm"]))) continue;
       if (size) { const mult = { k: 1024, M: MB, G: GB, "": 512 }[size[3]]; const lim = Number(size[2]) * mult, s = FS.size(x.h, k); if (size[1] === "+" ? s <= lim : size[1] === "-" ? s >= lim : Math.ceil(s / mult) !== Number(size[2])) continue; }
       const shown = start === "." ? "." + k.slice(base.length) || "." : start.endsWith("/") ? start + k.slice(base.length + 1) : start + k.slice(base.length);
       if (o.del) { FS.rm(x.h, k); continue; }
@@ -322,10 +323,13 @@ const takeN = a => { const i = a.indexOf("-n"); if (i >= 0) return Number(a[i + 
 Sim.applyMode = (m, mode) => {
   if (/^[0-7]{3,4}$/.test(mode)) return parseInt(mode, 8);
   for (const part of mode.split(",")) {
-    const mm = part.match(/^([ugoa]*)([+\-=])([rwxX]*)$/); if (!mm) continue;
-    const who = mm[1] || "a", bits = { r: 4, w: 2, x: 1, X: 1 };
+    const mm = part.match(/^([ugoa]*)([+\-=])([rwxXst]*)$/); if (!mm) continue;
+    const who = mm[1] || "a", bits = { r: 4, w: 2, x: 1, X: 1, s: 0, t: 0 };
     let v = 0; for (const c of mm[3]) v |= bits[c];
     let mask = 0; for (const c of who) mask |= c === "u" ? v << 6 : c === "g" ? v << 3 : c === "o" ? v : (v << 6) | (v << 3) | v;
+    // s: setuid (u) / setgid (g); t: sticky
+    if (mm[3].includes("s")) { if (/[ua]/.test(who)) mask |= 0o4000; if (/[ga]/.test(who)) mask |= 0o2000; }
+    if (mm[3].includes("t")) mask |= 0o1000;
     if (mm[2] === "+") m |= mask; else if (mm[2] === "-") m &= ~mask; else { let clear = 0; for (const c of who) clear |= c === "u" ? 0o700 : c === "g" ? 0o070 : c === "o" ? 0o007 : 0o777; m = (m & ~clear) | mask; }
   }
   return m;
