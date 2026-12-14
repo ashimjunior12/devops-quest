@@ -25,7 +25,7 @@ Sim.exercises = [];
   const EX = x => {
     const base = x.base || Sim.missions.filter(m => m.stage === x.stage).map(m => m.id);
     const set = {
-      id: x.id, stage: x.stage, ex: true, icon: x.icon, title: x.title, xp: x.xp || x.drills.length * 10,
+      id: x.id, stage: x.stage, ex: true, sec: !!x.sec, tag: x.tag, icon: x.icon, title: x.title, xp: x.xp || x.drills.length * 10,
       story: x.story, why: x.why || "", base, tasks: x.drills, hints: [],
       solution: x.drills.flatMap(d => d.sol),
       setup(w) {
@@ -40,6 +40,8 @@ Sim.exercises = [];
     };
     Sim.exercises.push(set); return set;
   };
+
+  Sim.exKit = { D, EX, out, task, lap };
 
   /* ================= Stage 0: Terminal & Linux ================= */
   EX({ id: "ex0", stage: 0, icon: "🐧", title: "Linux sandbox",
@@ -180,6 +182,10 @@ Sim.exercises = [];
         "The `ip` tool shows addresses (`a`) and the routing table (`r`).",
         "`ip a`, then `ip r`",
         ["ip a", "ip r"], (w, H) => H.ran(/^ip\s+(-4\s+)?a(ddr)?\b/) && H.ran(/^ip\s+r(oute)?\b/), "s2-listening"),
+      D("e2-nmap", "Scanning", "See web1 the way the internet does: scan it from your laptop and list which ports answer",
+        "ss shows what listens from inside a server. nmap knocks on the ports from outside, which is what an attacker sees. Only scan machines you own.",
+        "`nmap web1`, then `nmap -sV web1` to see which software answers",
+        ["nmap web1", "nmap -sV web1"], (w, H) => out(H, /^nmap\b/, /\d+\/tcp\s+open/), "s2-listening"),
       D("e2-dig", "DNS", "Look up the IP address of `shop.catshop.example`, short answer only",
         "dig asks DNS a question. One option trims the answer down to just the value.",
         "`dig +short <name>`",
