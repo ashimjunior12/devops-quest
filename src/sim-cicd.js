@@ -107,7 +107,22 @@ Object.assign(Sim.cmds, {
         if (cmd === "fetch") return 0;
         const remote = gh.branches[repo.branch]; const local = Git.head(repo);
         if (!remote || remote === local) { x.print("Already up to date."); const open = (gh.prs || []).filter(p => p.state === "OPEN" && p.base === repo.branch); if (open.length) x.print(C.dim(`[sim] Pull request #${open[0].number} (${open[0].head}) is still open, so nothing new is on ${repo.branch} yet. Merge it first: gh pr merge ${open[0].number} --squash --delete-branch`)); return 0; }
-        if (local && !Git.ancestors(store, remote).has(local)) { x.error("hint: You have divergent branches and need to specify how to reconcile them.\nfatal: Need to specify how to reconcile divergent branches."); return 128; }
+        if (local && !Git.ancestors(store, remote).has(local)) {
+          const mine = [...Git.ancestors(store, local)].filter(c => !Git.ancestors(store, remote).has(c)).reverse(); // oldest first
+          if (r.includes("--ff-only")) { x.error("hint: Diverging branches can't be fast-forwarded, you need to either:\nhint:\nhint: \tgit merge --no-ff\nhint:\nhint: or:\nhint:\nhint: \tgit rebase\nfatal: Not possible to fast-forward, aborting."); return 128; }
+          if (!r.includes("--rebase") && !r.includes("-r")) { x.error("hint: You have divergent branches and need to specify how to reconcile them.\nhint: You can do so by running one of the following commands sometime before\nhint: your next pull:\nhint:\nhint:   git config pull.rebase false  # merge\nhint:   git config pull.rebase true   # rebase\nhint:   git config pull.ff only       # fast-forward only\nfatal: Need to specify how to reconcile divergent branches.\n" + C.dim(`[sim] Your ${repo.branch} has ${mine.length} commit${mine.length === 1 ? "" : "s"} that GitHub's ${repo.branch} doesn't. If they were already merged through a PR (a squash merge makes a new commit), throw your copies away: git reset --hard origin/${repo.branch}. To keep them on top of GitHub's version: git pull --rebase`)); return 128; }
+          { const c = changes(); if (c.staged.length || c.unstaged.length) { x.error("error: cannot pull with rebase: You have unstaged changes.\nerror: Please commit or stash them."); return 128; } }
+          // rebase: replay each of your commits on top of the remote; ones whose changes are already there are dropped
+          let base = remote, files = Git.snap(store, remote);
+          for (const sha of mine) {
+            const c = store[sha], before = Git.snap(store, c.parent), next = { ...files };
+            for (const p of new Set([...Object.keys(before), ...Object.keys(c.files)])) { if (before[p] === c.files[p]) continue; if (p in c.files) next[p] = c.files[p]; else delete next[p]; }
+            if (JSON.stringify(next) === JSON.stringify(files)) { x.print(`warning: skipped previously applied commit ${sha.slice(0, 7)}`); continue; }
+            const ns = Git.sha(w, JSON.stringify(next) + c.msg + base); store[ns] = { sha: ns, parent: base, msg: c.msg, files: next, author: c.author, t: w.tick }; base = ns; files = next;
+          }
+          Git.checkoutFiles(h, dir, headFiles(), files); repo.branches[repo.branch] = base;
+          x.print(`Successfully rebased and updated refs/heads/${repo.branch}.`); return 0;
+        }
         { const hf = headFiles(), rf = Git.snap(store, remote), c = changes(); const clash = [...c.staged, ...c.unstaged].map(z => z[1]).filter(p => hf[p] !== rf[p]);
           if (clash.length) { x.error(`error: Your local changes to the following files would be overwritten by merge:\n\t${clash.join("\n\t")}\nPlease commit your changes or stash them before you merge.\nAborting`); return 1; }
           const wf = work(); Git.checkoutFiles(h, dir, hf, rf); for (const [k, p] of c.unstaged) if (k !== "deleted") FS.write(h, dir + "/" + p, wf[p], { o: h.fs[dir]?.o || x.user }); }
@@ -173,7 +188,14 @@ Object.assign(Sim.cmds, {
     }
   }
 });
-Git.resolve = (repo, ref) => { if (!ref || ref === "HEAD") return Git.head(repo); const m = ref.match(/^HEAD~(\d+)$/); if (m) { let s = Git.head(repo); for (let i = 0; i < Number(m[1]) && s; i++) s = repo.commits[s].parent; return s; } if (repo.branches[ref]) return repo.branches[ref]; return Object.keys(repo.commits).find(s => s.startsWith(ref)) || null; };
+Git.resolve = (repo, ref) => {
+  if (!ref || ref === "HEAD" || ref === "@") return Git.head(repo);
+  // REF~N and REF^ walk back through parents
+  const back = ref.match(/^(.+?)(?:~(\d*)|(\^+))$/); if (back) { let s = Git.resolve(repo, back[1]); const n = back[3] ? back[3].length : Number(back[2] || 1); for (let i = 0; i < n && s; i++) s = repo.commits[s] ? repo.commits[s].parent : null; return s; }
+  // origin/main and @{u}: where the remote branch was at the last fetch
+  const rm = ref.match(/^(?:origin|remotes\/origin|refs\/remotes\/origin)\/(.+)$/); if (rm) return (repo.up || {})[rm[1]] || null;
+  if (ref === "@{u}" || ref === "@{upstream}") return (repo.up || {})[repo.branch] || null;
+  if (repo.branches[ref]) return repo.branches[ref]; return Object.keys(repo.commits).find(s => s.startsWith(ref)) || null; };
 Git.printDiff = (x, a, b, stat) => {
   for (const p of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
     if (a[p] === b[p]) continue;
@@ -214,14 +236,20 @@ GHA.matches = (doc, event, branch) => {
   const on = doc.on ?? doc.true; if (!on) return false;
   const evs = typeof on === "string" ? { [on]: null } : Array.isArray(on) ? Object.fromEntries(on.map(e => [e, null])) : on;
   if (!(event in evs)) return false;
-  const f = evs[event]; if (!f || !f.branches) return true;
-  return [].concat(f.branches).some(b => b === branch || (b.endsWith("*") && branch.startsWith(b.slice(0, -1))));
+  const f = evs[event]; if (!f) return true;
+  const glob = (b, name) => { b = String(b); if (b === name) return true; if (!b.includes("*")) return false; return new RegExp("^" + b.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*") + "$").test(name); };
+  if (f.branches && ![].concat(f.branches).some(b => glob(b, branch))) return false;
+  if (f["branches-ignore"] && [].concat(f["branches-ignore"]).some(b => glob(b, branch))) return false;
+  return true;
 };
 GHA.trigger = (w, event, branch, sha, extra = {}) => {
   const gh = Sim.ensureGh(w), files = Git.snap(gh.commits, sha); let n = 0;
+  // for pull requests, the branches: filter is about the branch the PR merges INTO (usually main), like on GitHub
+  const pr = event === "pull_request" && extra.pr ? (gh.prs || []).find(p => p.number === extra.pr) : null;
+  const filterBranch = pr ? pr.base : branch;
   for (const wf of GHA.workflows(files)) {
     if (!wf.ok) { gh.runs.unshift({ id: gh.nextRun++, name: wf.path.split("/").pop(), path: wf.path, event, branch, sha, status: "completed", conclusion: "failure", jobs: [], t: w.tick, error: `Invalid workflow file: ${wf.path}\n${wf.err}` }); n++; continue; }
-    if (!GHA.matches(wf.doc, event, branch)) continue;
+    if (!GHA.matches(wf.doc, event, filterBranch)) continue;
     const jobs = Object.entries(wf.doc.jobs || {}).map(([id, j]) => ({ id, name: (j && j.name) || id, needs: [].concat((j && j.needs) || []), env: j && j.environment ? (typeof j.environment === "string" ? j.environment : j.environment.name) : null, def: j || {}, status: "queued", conclusion: null, steps: [], log: [] }));
     gh.runs.unshift({ id: gh.nextRun++, name: wf.doc.name || wf.path.split("/").pop(), path: wf.path, event, branch, sha, status: "queued", conclusion: null, jobs, t: w.tick, perms: wf.doc.permissions || null, env: wf.doc.env || {}, pr: extra.pr || null });
     n++;
@@ -298,6 +326,8 @@ GHA.startJob = (w, run, j) => {
 };
 GHA.withRunner = (w, j, fn) => { w.hosts["gh-runner"] = j.runner; try { return fn(j.runner); } finally { j.runner = w.hosts["gh-runner"]; delete w.hosts["gh-runner"]; } };
 GHA.stepJob = (w, run, j) => {
+  // a step that builds an image or waits moves the clock itself: don't start or finish anything until it's done
+  if (j.steps.some(z => z.status === "in_progress")) return;
   const s = j.steps.find(z => z.status === "queued");
   if (!s) { j.status = "completed"; j.conclusion = j.steps.some(z => z.conclusion === "failure") ? "failure" : "success"; j.finished = w.tick; if (j.env) GHA.deployRecord(w, run, j); delete j.runner; delete j.def; j.def = { permissions: null }; return; } // the runner VM is thrown away, like on GitHub
   const failed = j.steps.some(z => z.conclusion === "failure");
@@ -305,9 +335,9 @@ GHA.stepJob = (w, run, j) => {
   const ifc = s.def.if;
   const should = ifc ? GHA.truthy(GHA.evalExpr(String(ifc).replace(/^\$\{\{|\}\}$/g, ""), run, w, extra)) : !failed;
   if (!should) { s.status = "completed"; s.conclusion = "skipped"; return; }
-  s.status = "completed";
-  const r = GHA.withRunner(w, j, h => GHA.execStep(w, run, j, s, h, extra));
-  s.conclusion = r.ok ? "success" : "failure"; s.log.push(...r.log.slice(-60));
+  s.status = "in_progress";
+  let r; try { r = GHA.withRunner(w, j, h => GHA.execStep(w, run, j, s, h, extra)); } catch (e) { r = { ok: false, log: [String(e && e.message || e)] }; }
+  s.status = "completed"; s.conclusion = r.ok ? "success" : "failure"; s.log.push(...r.log.slice(-60));
   if (!r.ok) s.log.push(C.red(`Error: Process completed with exit code ${r.code || 1}.`));
 };
 GHA.sub = (s, run, w, extra) => String(s).replace(/\$\{\{\s*(.*?)\s*\}\}/g, (m, e) => GHA.evalExpr(e, run, w, extra));
@@ -438,7 +468,9 @@ Object.assign(Sim.cmds, {
           else x.print(z.conclusion === "success" ? C.green(`\n✓ Run ${z.name} (${z.id}) completed with 'success'`) : C.red(`\nX Run ${z.name} (${z.id}) completed with 'failure'`));
           return r.includes("--exit-status") && z.conclusion !== "success" ? 1 : 0;
         }
-        if (verb === "rerun") { const z = run(r[0]); if (!z) return 1; GHA.trigger(w, z.event, z.branch, z.sha, { pr: z.pr }); x.print(`✓ Requested rerun of run ${z.id}`); return 0; }
+        if (verb === "view" && r.includes("--web")) { const z = run(r.find(v => !v.startsWith("-"))); if (!z) { x.error("run not found"); return 1; } x.print(`Opening https://github.com/${gh.repo}/actions/runs/${z.id} in your browser.\n${C.dim("[sim] There's no browser here: the Pipeline tab next to the terminal shows the same run.")}`); return 0; }
+        if (verb === "cancel") { const z = run(r.find(v => !v.startsWith("-"))) ; if (!z) { x.error("run not found"); return 1; } if (z.status === "completed") { x.error(`X Run ${z.id} (${z.name}) cannot be cancelled: it has already completed`); return 1; } z.status = "completed"; z.conclusion = "cancelled"; z.jobs.forEach(j => { if (j.status !== "completed") { j.status = "completed"; j.conclusion = "cancelled"; } }); x.print(`✓ Request to cancel run ${z.id} submitted.`); return 0; }
+        if (verb === "rerun") { const z = run(r.find(v => !v.startsWith("-"))); if (!z) { x.error("run not found"); return 1; } if (r.includes("--failed") && z.conclusion !== "failure") { x.error(`X Run ${z.id} has no failed jobs to rerun`); return 1; } GHA.trigger(w, z.event, z.branch, z.sha, { pr: z.pr }); x.print(`✓ Requested rerun of run ${z.id}`); return 0; }
         if (verb === "approve") { const z = run(r[0]); if (!z || !GHA.approve(w, z.id)) { x.error("no deployments waiting for approval"); return 1; } x.print(`${C.dim("[sim] in GitHub this is the \"Review deployments\" button")}\n✓ Approved pending deployments for run ${z.id}`); return 0; }
         x.error(`unknown command "${verb}" for "gh run"`); return 1;
       }
@@ -517,6 +549,13 @@ GHA.prCmd = (x, verb, r) => {
       x.print(`✓ ${r.includes("--squash") || r.includes("-s") ? "Squashed and merged" : "Merged"} pull request ${gh.repo}#${p.number} (${p.title})${r.includes("--delete-branch") ? "\n✓ Deleted remote branch " + p.head : ""}`);
       return 0;
     }
+    case "review": {
+      const p = pr(r.find(v => !v.startsWith("-") && /^#?\d+$/.test(v))); if (!p) { x.error("no pull requests found for this branch"); return 1; }
+      if (r.includes("--approve") || r.includes("-a") || r.includes("--request-changes") || r.includes("-r")) { x.error(`failed to create review: GraphQL: Can not ${r.includes("--approve") || r.includes("-a") ? "approve" : "request changes on"} your own pull request (addPullRequestReview)\n` + C.dim("[sim] Someone else has to review your PR. Here, your teammate Sam approves it once its checks are green (see gh pr checks).")); return 1; }
+      const [f] = flags(r, "b: body:"); p.reviews.push({ by: "you", state: "COMMENTED", body: f.b || f.body || "", t: x.w.tick }); x.print(`- Reviewed pull request ${gh.repo}#${p.number}`); return 0;
+    }
+    case "close": { const p = pr(r.find(v => !v.startsWith("-"))); if (!p || p.state !== "OPEN") { x.error("no open pull requests found for this branch"); return 1; } p.state = "CLOSED"; if (r.includes("--delete-branch") || r.includes("-d")) delete gh.branches[p.head]; x.print(`✓ Closed pull request ${gh.repo}#${p.number} (${p.title})`); return 0; }
+    case "status": { const open = gh.prs.filter(p => p.state === "OPEN"); const cur = (Git.repoAt(x.h, x.f.cwd) || { r: {} }).r.branch; x.print(`Relevant pull requests in ${gh.repo}\n\nCurrent branch\n  ${(open.find(p => p.head === cur) ? `#${open.find(p => p.head === cur).number}  ${open.find(p => p.head === cur).title} [${cur}]` : `There is no pull request associated with [${cur}]`)}\n\nCreated by you\n${open.length ? open.map(p => `  #${p.number}  ${p.title} [${p.head}]${p.approved ? " - Approved" : ""}`).join("\n") : "  You have no open pull requests"}`); return 0; }
     default: x.error(`unknown command "${verb}" for "gh pr"`); return 1;
   }
 };
@@ -592,6 +631,9 @@ Object.assign(Sim.cmds, {
         if (!app) { x.error(`pawku: app "${f.app}" not found`); return 1; }
         const good = app.releases.filter(r => !r.failed && r.v !== app.current); const target = f.to ? app.releases.find(r => "v" + r.v === f.to || String(r.v) === String(f.to).replace(/^v/, "")) : good[good.length - 1];
         if (!target) { x.error("pawku: no earlier release to roll back to"); return 1; }
+        // the release you're on is itself a rollback: going "back one" would bring back what you just rolled away from
+        const cur = app.releases.find(r => r.v === app.current);
+        if (!f.to && cur && cur.rollbackOf && target.image !== cur.image) { const away = app.releases.filter(r => r.v < cur.v && r.image !== cur.image).pop(); if (away && away.image === target.image) { x.error(`pawku: the live release v${cur.v} is already a rollback, and the previous release (v${target.v}) is the one you rolled away from.\nTo really go back further, pick the release: pawku releases --app ${f.app}, then pawku rollback --app ${f.app} --to vN`); return 1; } }
         const v = Math.max(...app.releases.map(r => r.v)) + 1; app.releases.push({ ...target, v, t: w.tick, rollbackOf: target.v }); app.current = v; app.proc = null;
         x.print(`${head}\n==> Rolling back ${f.app} to v${target.v} (${target.image})\n==> ✓ Release v${v} is live (same image as v${target.v}). That took 2 seconds.`); return 0;
       }

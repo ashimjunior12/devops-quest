@@ -13,6 +13,8 @@ const REPO = "/home/dev/catshop";
 const lapRepo = w => (w.hosts.laptop.repos || {})[REPO];
 const mainFiles = w => (w.gh && w.gh.branches.main ? Sim.git.snap(w.gh.commits, w.gh.branches.main) : {});
 const mainWorkflows = w => Object.entries(mainFiles(w)).filter(([p]) => p.startsWith(".github/workflows/")).map(([, t]) => t).join("\n");
+// every job in every workflow on main, parsed (environment: can be "staging" or { name: staging, url: ... })
+const mainJobs = w => Object.entries(mainFiles(w)).filter(([p]) => p.startsWith(".github/workflows/")).flatMap(([, t]) => { const y = Parse.yaml(t); return y.ok && y.value && y.value.jobs ? Object.values(y.value.jobs) : []; });
 const runsSince = (w, t0, pred = () => true) => ((w.gh && w.gh.runs) || []).filter(r => r.t >= t0 && pred(r));
 const ghSnapRun = (w, sha) => (w.gh.runs || []).find(r => r.sha === sha && r.event === "push" && r.branch === "main");
 
@@ -79,7 +81,7 @@ M({
   why: "Gates turn \"please be careful\" into rules a robot enforces: no merge without passing tests and a clean scan, and no lone pushes to the branch that deploys.",
   setup(w) { Sim.ensure.home(w); E.repo(w); if (!/docker\/build-push-action/.test(mainWorkflows(w))) E.onMain(w, ".github/workflows/ci.yml", WF1, "Add CI"); E.onMain(w, "Dockerfile", Sim.DOCKERFILE_2.replace("FROM node:22-alpine", "FROM node:22").replace(/HEALTHCHECK.*\n/, ""), "Use the full node image to fix the build"); return "Sam pushed a Dockerfile change to main (already pulled into ~/catshop)."; },
   tasks: [
-    { id: "scan", text: "Add a Trivy scan after the build that fails on HIGH or CRITICAL (`exit-code: 1`)", check: w => /trivy/.test(mainWorkflows(w) + Object.values((lapRepo(w) || { commits: {} }).commits).map(c => c.files[".github/workflows/ci.yml"] || "").join("")) && /exit-code:\s*"?1/.test(mainWorkflows(w) + Object.values((lapRepo(w) || { commits: {} }).commits).map(c => c.files[".github/workflows/ci.yml"] || "").join("")) },
+    { id: "scan", text: "Add a Trivy scan after the build that fails on HIGH or CRITICAL (`exit-code: 1`)", check: w => /trivy/.test(mainWorkflows(w) + Object.values((lapRepo(w) || { commits: {} }).commits).map(c => c.files[".github/workflows/ci.yml"] || "").join("")) && /exit-code:?\s*["']?1\b/.test(mainWorkflows(w) + Object.values((lapRepo(w) || { commits: {} }).commits).map(c => c.files[".github/workflows/ci.yml"] || "").join("")) },
     { id: "caught", text: "Push it: the gate catches the vulnerable `node:22` image and the run fails", check: (w, H) => runsSince(w, H.t0).some(r => r.jobs.some(j => j.steps.some(s => /scan|trivy/i.test(s.name) && s.conclusion === "failure"))) },
     { id: "fixed", text: "Fix the Dockerfile (a slim base) and get a green run", check: (w, H) => runsSince(w, H.t0, r => r.conclusion === "success").some(r => r.jobs.some(j => j.steps.some(s => /scan|trivy/i.test(s.name) && s.conclusion === "success"))) },
     { id: "protect", text: "Protect `main`: require pull requests and passing checks", check: w => { const p = w.gh && w.gh.protection.main; return !!p && p.requirePR && p.checks.length > 0; } },
@@ -96,7 +98,7 @@ M({
   setup(w) { Sim.ensure.home(w); E.repo(w); E.paas(w); if (!/trivy/.test(mainWorkflows(w))) E.onMain(w, ".github/workflows/ci.yml", WF2, "Scan images"); if (/FROM node:22\n/.test(mainFiles(w).Dockerfile || "")) E.onMain(w, "Dockerfile", Sim.DOCKERFILE_2, "Use node:22-alpine"); E.syncLocal(w); return "Your Pawku token is in `~/pawku-token.txt`. The production environment on GitHub requires your approval."; },
   tasks: [
     { id: "secret", text: "Store the Pawku token as a GitHub secret named `PAWKU_TOKEN`", check: w => w.gh && w.gh.secrets.PAWKU_TOKEN && w.gh.secrets.PAWKU_TOKEN.trim() === w.paas.token },
-    { id: "jobs", text: "Add `deploy-staging` and `deploy-production` jobs with `environment:` set, each followed by a smoke test", check: w => { const t = mainWorkflows(w); return /environment:\s*staging/.test(t) && /environment:\s*production/.test(t) && /pawku deploy/.test(t); } },
+    { id: "jobs", text: "Add `deploy-staging` and `deploy-production` jobs with `environment:` set, each followed by a smoke test", check: w => { const jobs = mainJobs(w); const envJob = name => jobs.find(j => j && (j.environment === name || (j.environment && j.environment.name === name)) && /pawku\s+deploy/.test(JSON.stringify(j.steps || []))); return !!envJob("staging") && !!envJob("production"); } },
     { id: "staging", text: "A push to main deploys to staging and the smoke test passes", check: w => { const a = w.paas && w.paas.apps["catshop-staging"]; const live = a && a.releases.find(r => r.v === a.current); return !!live && !!w.gh.commits[live.version]; } },
     { id: "approve", text: "Approve the production deployment (Pipeline tab, or the CLI)", check: (w, H) => runsSince(w, H.t0).some(r => r.jobs.some(j => j.env === "production" && j.approved)) },
     { id: "prod", text: "Production runs the commit that's on main", check: w => { const a = w.paas && w.paas.apps["catshop-prod"]; const live = a && a.releases.find(r => r.v === a.current); return !!live && live.version === w.gh.branches.main; } }

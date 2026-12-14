@@ -355,3 +355,22 @@ test("security drill: the intruder's cron job brings the miner back until the jo
   run("sudo ufw insert 1 deny from 203.0.113.66"); const n1 = (Sim.fs.read(h, "/var/log/auth.log").match(/203\.0\.113\.66/g) || []).length; Sim.tick(w, 6);
   assert.strictEqual((Sim.fs.read(h, "/var/log/auth.log").match(/203\.0\.113\.66/g) || []).length, n1);
 });
+
+test("CI: a failing image push fails the job and the run; PR branch filters use the base branch; pull --rebase after a squash merge", () => {
+  const w = Sim.newWorld(13); Sim.startMission(w, "s4-pipeline");
+  const run = c => (Sim.runStep(w, c).out || []).map(Sim.strip).join("\n");
+  const wf = "name: CI\non:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: npm ci\n      - run: npm test\n  build:\n    needs: test\n    if: github.event_name == 'push'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          push: true\n          tags: ghcr.io/you/catshop:${{ github.sha }}\n";
+  run("cd catshop"); run("mkdir -p .github/workflows"); Sim.runStep(w, { edit: "/home/dev/catshop/.github/workflows/ci.yml", text: wf }); run("git add ."); run("git commit -m ci"); run("git push");
+  // no "permissions: packages: write": the push step fails, so the build job and the run fail too
+  assert.match(run("gh run watch"), /completed with 'failure'/);
+  assert.strictEqual(w.gh.runs[0].jobs.find(j => j.id === "build").conclusion, "failure");
+  // a PR into main runs the pull_request workflow (branches: is about the base branch)
+  run("git switch -c note"); run("echo hi >> README.md"); run("git commit -am note"); run("git push -u origin note"); run("gh pr create --fill");
+  assert.ok(w.gh.runs.some(r => r.event === "pull_request" && r.branch === "note"));
+  assert.match(run("gh pr review --approve"), /Can not approve your own pull request/);
+  run("gh pr checks --watch"); run("gh pr merge --squash --delete-branch"); run("git switch main");
+  run("echo local >> README.md"); run("git commit -am 'same change made locally'");
+  assert.match(run("git pull"), /divergent branches[\s\S]*git reset --hard origin\/main/);
+  assert.match(run("git reset --hard origin/main"), /HEAD is now at/);
+  assert.match(run("git status"), /up to date with 'origin\/main'/);
+});

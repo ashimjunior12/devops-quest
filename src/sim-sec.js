@@ -27,7 +27,7 @@
     const [cmd, ...r] = a; const found = cmd && G.repoAt(x.h, x.f.cwd);
     if (!found) return git0(x, a);
     const { r: repo } = found, store = repo.commits;
-    const chain = () => [...G.ancestors(store, G.head(repo))].map(s => store[s]).sort((p, q) => (q.t - p.t) || ((q.n || 0) - (p.n || 0)));
+    const chain = () => [...G.ancestors(store, G.head(repo))].map(s => store[s]).sort((p, q) => (q.t - p.t) || (G.ancestors(store, q.sha).size - G.ancestors(store, p.sha).size) || ((q.n || 0) - (p.n || 0)));
     if (cmd === "log" && (r.includes("-p") || r.includes("--patch") || r.some(s => s.startsWith("-S") || s.startsWith("-G")))) {
       const sArg = r.find(s => s.startsWith("-S") || s.startsWith("-G")); const needle = sArg ? (sArg.length > 2 ? sArg.slice(2) : r[r.indexOf(sArg) + 1]) : null;
       const showPatch = r.includes("-p") || r.includes("--patch"), one = r.includes("--oneline");
