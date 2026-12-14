@@ -225,7 +225,7 @@ Dk.create = (w, h, img, o) => {
     id, name: id.slice(0, 12), cname: name, kind: "ctr", dockerHost: h.name, image: img.id, imageRef: o.ref, created: w.tick, state: "created", exitCode: 0,
     env: { ...img.env, ...(img.app ? {} : {}), ...o.env, HOSTNAME: id.slice(0, 12) }, ports: o.ports || [], nets: o.nets || ["bridge"], ips: {}, aliases: o.aliases || [],
     user: o.user || img.user || "root", cmd: o.cmd && o.cmd.length ? o.cmd : img.cmd, workdir: img.workdir, restart: o.restart || "no", restarts: 0, rm: !!o.rm,
-    mounts: o.mounts || [], health: img.health ? { status: "starting", fails: 0, log: [], next: 0 } : null, logs: [], fs, users, procs: [], pid: 1, pkgs: {}, units: {}, journal: [], disk: { total: 60 * GB, base: img.size * MB }, mem: { total: 2048 * MB, base: 4 * MB },
+    privileged: !!o.privileged, mounts: o.mounts || [], health: img.health ? { status: "starting", fails: 0, log: [], next: 0 } : null, logs: [], fs, users, procs: [], pid: 1, pkgs: {}, units: {}, journal: [], disk: { total: 60 * GB, base: img.size * MB }, mem: { total: 2048 * MB, base: 4 * MB },
     cpus: 1, up: true, svc: o.svc || null, project: o.project || null, cfgHash: o.cfgHash || null, labels: o.labels || {}, hostKey: "", tools: img.tools
   };
   if (o.healthOverride) c.health = { ...(img.health || { interval: 30, retries: 3, start: 0 }), ...o.healthOverride, status: "starting", fails: 0, log: [], next: 0 };
@@ -433,6 +433,7 @@ Dk.parseRun = (a) => {
     else if (k === "-it" || k === "-ti" || k === "-i" || k === "-t") { o.tty = true; }
     else if (k === "-dit" || k === "-itd") { o.tty = true; o.detach = true; }
     else if (k === "--rm") o.rm = true;
+    else if (k === "--privileged") o.privileged = true;
     else if (k === "--name") o.name = val();
     else if (k === "-p" || k === "--publish") { const v = val(); const m = v.match(/^(?:(\d+\.\d+\.\d+\.\d+):)?(\d+):(\d+)(?:\/tcp)?$/); if (!m) return { err: `docker: invalid publish opts format (should be name=value but got '${v}')` }; o.ports.push({ hp: Number(m[2]), cp: Number(m[3]), addr: m[1] }); }
     else if (k === "-e" || k === "--env") { const v = val(); const j = v.indexOf("="); if (j > 0) o.env[v.slice(0, j)] = v.slice(j + 1); }
@@ -476,7 +477,7 @@ Dk.runCtr = (x, o, extra = {}) => {
   if (!img) { x.print(`Unable to find image '${Dk.normRef(o.image)}' locally`); const p = Dk.pull(x, o.image); if (p.err) { x.error("docker: " + p.err + ".\nSee 'docker run --help'."); return 125; } img = p.img; }
   if (o.envFile) { const t = FS.read(x.h, Sim.resolvePath(x.f, o.envFile)); if (t == null) { x.error(`docker: open ${o.envFile}: no such file or directory.`); return 125; } t.split("\n").forEach(l => { const m = l.match(/^\s*([\w.]+)\s*=\s*(.*)$/); if (m) o.env[m[1]] = m[2].replace(/^["']|["']$/g, ""); }); }
   for (const n of o.nets) if (!d.nets[n]) { x.error(`docker: Error response from daemon: network ${n} not found.`); return 125; }
-  const r = Dk.create(w, x.h, img, { name: o.name, env: o.env, ports: o.ports, mounts: o.mounts, nets: o.nets.length ? o.nets : ["bridge"], restart: o.restart, user: o.user, cmd: o.cmd, rm: o.rm, ref: Dk.normRef(o.image).replace(/:latest$/, img && o.image.includes(":") ? ":latest" : ""), healthOverride: o.health, ...extra });
+  const r = Dk.create(w, x.h, img, { name: o.name, env: o.env, ports: o.ports, mounts: o.mounts, privileged: o.privileged, nets: o.nets.length ? o.nets : ["bridge"], restart: o.restart, user: o.user, cmd: o.cmd, rm: o.rm, ref: Dk.normRef(o.image).replace(/:latest$/, img && o.image.includes(":") ? ":latest" : ""), healthOverride: o.health, ...extra });
   if (r.err) { x.error(r.err + "\nSee 'docker run --help'."); return 125; }
   const c = r.ctr; c.tty = o.tty && !o.detach; c.imageRef = o.image;
   if (o.cmd.length) c.cmdOverride = true;
@@ -582,7 +583,7 @@ Object.assign(Sim.cmds, {
       case "inspect": {
         const [f, ops] = flags(r, "f: format:"); const fmt = f.format || f.f; const c = Dk.ctr(d, ops[0]); const img = !c && Dk.findImage(d, ops[0]);
         if (!c && !img) { x.error(`Error: No such object: ${ops[0]}`); return 1; }
-        const obj = c ? { Id: c.id, Name: "/" + c.cname, State: { Status: c.state, Running: c.state === "running", ExitCode: c.exitCode, Health: c.health ? { Status: c.health.status, FailingStreak: c.health.fails, Log: c.health.log.map(l => ({ ExitCode: l.code, Output: l.out })) } : undefined }, RestartCount: c.restarts, Config: { User: c.user === "root" ? "" : c.user, Env: Object.entries(c.env).map(([k, v]) => `${k}=${v}`), Image: c.imageRef, Cmd: c.cmd }, NetworkSettings: { Networks: Object.fromEntries(Object.entries(c.ips).map(([n, ip]) => [n, { IPAddress: ip }])), IPAddress: c.ip }, Mounts: c.mounts.map(m => ({ Type: m.vol ? "volume" : "bind", Name: m.vol, Source: m.bind, Destination: m.target })) }
+        const obj = c ? { Id: c.id, Name: "/" + c.cname, State: { Status: c.state, Running: c.state === "running", ExitCode: c.exitCode, Health: c.health ? { Status: c.health.status, FailingStreak: c.health.fails, Log: c.health.log.map(l => ({ ExitCode: l.code, Output: l.out })) } : undefined }, RestartCount: c.restarts, HostConfig: { Privileged: !!c.privileged, Binds: (c.mounts || []).filter(m => m.bind).map(m => `${m.bind}:${m.target}`), RestartPolicy: { Name: c.restart || "no" } }, Config: { User: c.user === "root" ? "" : c.user, Env: Object.entries(c.env).map(([k, v]) => `${k}=${v}`), Image: c.imageRef, Cmd: c.cmd }, NetworkSettings: { Networks: Object.fromEntries(Object.entries(c.ips).map(([n, ip]) => [n, { IPAddress: ip }])), IPAddress: c.ip }, Mounts: c.mounts.map(m => ({ Type: m.vol ? "volume" : "bind", Name: m.vol, Source: m.bind, Destination: m.target })) }
           : { Id: "sha256:" + img.id, RepoTags: Dk.tagsOf(d, img.id), Config: { User: img.user === "root" ? "" : img.user, Env: Object.entries(img.env).map(([k, v]) => `${k}=${v}`), Cmd: img.cmd, ExposedPorts: Object.fromEntries(img.expose.map(p => [p + "/tcp", {}])), Healthcheck: img.health ? { Test: ["CMD-SHELL", img.health.cmd], Interval: img.health.interval * 1e9 } : undefined }, Size: img.size * MB };
         if (fmt) { const v = fmt.replace(/\{\{\s*(json\s+)?\.([\w.]+)\s*\}\}/g, (m, js, p) => { let o = obj; for (const k of p.split(".")) o = o == null ? undefined : o[k]; return js ? JSON.stringify(o) : o === undefined ? "<no value>" : typeof o === "object" ? JSON.stringify(o) : String(o); }); x.print(v); return 0; }
         x.print(JSON.stringify([obj], null, 4)); return 0;

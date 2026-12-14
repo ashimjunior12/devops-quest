@@ -2453,3 +2453,11 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 .ex-sec-rule{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d;border-radius:8px;padding:8px 12px;font-size:14px}
 .ac-stage-n.sec{background:#7f1d1d;color:#fff}
 .ex-card.sec{border-top:3px solid #b91c1c}
+
+/* mission brief: where things are */
+.ac-where{margin:10px 0 4px;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;background:#f8fafc}
+.ac-where-k{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748b;margin-bottom:4px}
+.ac-where dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+.ac-where dt{color:#475569;font-size:13px}
+.ac-where dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.ac-where code{font-size:12.5px}

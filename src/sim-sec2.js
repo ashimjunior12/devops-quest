@@ -207,7 +207,8 @@ Sim.permMatch = (m, spec) => {
 Sim.elf = {
   // a crypto-miner: burns all the CPU it can get
   miner(x, args, path) {
-    if (!x.h.procs.some(p => p.sec === "miner")) Sim.spawn(x.w, x.h, { user: x.user, cmd: `${path} ${args.join(" ") || "-B -o pool.minexmr.example:4444 --donate-level 1"}`.trim(), cpu: 97.3, mem: 6.2, sec: "miner" });
+    const pool = /(\d+\.\d+\.\d+\.\d+):(\d+)/.exec(args.join(" "));
+    if (!x.h.procs.some(p => p.sec === "miner")) Sim.spawn(x.w, x.h, { user: x.user, cmd: `${path} ${args.join(" ") || "-B -o pool.minexmr.example:4444 --donate-level 1"}`.trim(), cpu: 97.3, mem: 6.2, sec: "miner", conns: pool ? [{ to: pool[1], port: Number(pool[2]) }] : [] });
     return 0;
   },
   // a backdoor: a hidden program that waits for the attacker to connect
@@ -298,5 +299,139 @@ Sim.cmds.getent = (x, a) => {
     if (!x.root && user !== x.user) { x.error(`pkill: killing pid ${(hit[0] || sess[0]).pid} failed: Operation not permitted`); return 1; }
     for (const p of [...hit, ...(sig && /9|KILL/.test(sig) || !sig ? sess : [])]) Sim.procExit(x.w, x.h, p, "killed");
     return 0;
+  };
+}
+
+/* ---------- ss: established connections (not just listening ports) ---------- */
+// A process can hold open connections: p.conns = [{ to: "198.51.100.66", port: 4444, lport? }]. Your own SSH session is one too.
+{
+  const ss0 = Sim.cmds.ss;
+  Sim.cmds.ss = (x, a) => {
+    const [f] = flags(a); if (f.l || x.cmdName === "netstat") return ss0(x, a);
+    const h = x.h, local = h.priv || h.ip || "127.0.0.1";
+    const rows = [];
+    if (h.kind !== "laptop" && h.kind !== "ctr") rows.push({ l: `${local}:22`, r: `198.51.100.7:${50000 + (h.name.length * 97) % 9000}`, p: h.procs.find(p => /sshd/.test(p.cmd || "")), name: "sshd" });
+    for (const p of h.procs) for (const c of p.conns || []) rows.push({ l: `${local}:${c.lport || 40000 + (p.pid * 37) % 20000}`, r: `${c.to}:${c.port}`, p, name: (p.cmd || "").split(" ")[0].split("/").pop() });
+    const shown = rows.map(r => [f.u && !f.t ? "udp" : "tcp", "ESTAB", "0", "0", r.l, r.r, f.p ? (x.root || (r.p && r.p.user === x.user) ? `users:(("${r.name}",pid=${r.p ? r.p.pid : 1},fd=${3 + ((r.p ? r.p.pid : 1) % 5)}))` : "") : ""]);
+    if (f.a) { ss0(x, a.map(v => v.startsWith("-") && !v.startsWith("--") ? v.replace("a", "l") : v)); if (shown.length) x.print(Sim.table(shown, 1)); return 0; }
+    x.print(Sim.table([["Netid", "State", "Recv-Q", "Send-Q", "Local Address:Port", "Peer Address:Port", "Process"], ...shown], 1));
+    if (f.p && !x.root) x.print(C.dim("(run with sudo to see which process owns each connection)"));
+    return 0;
+  };
+}
+
+/* ---------- ufw: outgoing rules (stop a hacked machine phoning home) ---------- */
+{
+  const ufw1 = Sim.cmds.ufw;
+  Sim.cmds.ufw = (x, a) => {
+    const h = x.h;
+    // ufw deny out to 203.0.113.200   /   ufw deny out 53
+    if (["allow", "deny", "reject"].includes(a[0]) && a[1] === "out") {
+      if (!x.root) Sim.die(1, "ERROR: You need to be root to run this script");
+      const to = a[2] === "to" ? a[3] : "any", port = a[2] === "to" ? (a.indexOf("port") > 0 ? a[a.indexOf("port") + 1] : "any") : a[2];
+      if (to !== "any" && !/^\d+\.\d+\.\d+\.\d+(\/\d+)?$/.test(to)) { x.error("ERROR: Bad destination address"); return 1; }
+      h.ufw.out = h.ufw.out || [];
+      if (h.ufw.out.some(r => r.action === a[0] && r.to === to && r.port === String(port))) { x.print("Skipping adding existing rule"); return 0; }
+      h.ufw.out.push({ action: a[0], to, port: String(port) }); x.print(h.ufw.on ? "Rule added" : "Rules updated"); return 0;
+    }
+    if (a[0] === "status" && h.ufw.on && (h.ufw.out || []).length && x.root) {
+      const code = ufw1(x, a);
+      x.print(Sim.table(h.ufw.out.map(r => [r.to === "any" ? (r.port === "any" ? "Anywhere" : r.port) : r.to + (r.port !== "any" ? " " + r.port : ""), r.action.toUpperCase() + " OUT", "Anywhere"])));
+      return code;
+    }
+    return ufw1(x, a);
+  };
+  Sim.fw.blocksOut = (h, ip, port) => !!(h && h.ufw && h.ufw.on && (h.ufw.out || []).some(r => r.action !== "allow" && (r.to === "any" || Net.inCidr(ip, r.to)) && (r.port === "any" || r.port === String(port))));
+  const conn0 = Net.connect;
+  Net.connect = (w, from, ip, port) => Sim.fw.blocksOut(from, ip, port) ? { err: "timeout", fw: true } : conn0(w, from, ip, port);
+}
+
+/* ---------- the Docker API over TCP (the classic "someone exposed port 2375") ---------- */
+{
+  const dockerd0 = Sim.daemons["/usr/bin/dockerd"];
+  // drop-in files (docker.service.d/*.conf) can add "-H tcp://0.0.0.0:2375": the API on the network, with no password
+  Sim.dockerTcp = h => FS.ls(h, "/etc/systemd/system/docker.service.d").some(n => /\.conf$/.test(n) && /-H\s+tcp:\/\/(0\.0\.0\.0|\[::\]|)(:2375)?/.test(FS.read(h, "/etc/systemd/system/docker.service.d/" + n) || ""));
+  Sim.daemons["/usr/bin/dockerd"] = (w, h, u) => {
+    const r = dockerd0(w, h, u);
+    if (Sim.dockerTcp(h) && r.procs && r.procs[0]) { r.procs[0].cmd = "/usr/bin/dockerd -H fd:// -H tcp://0.0.0.0:2375"; r.procs[0].kind = "docker-api"; r.procs[0].listen = [{ port: 2375, addr: "0.0.0.0" }]; r.procs[0].banner = { svc: "docker", ver: "Docker 27.3.1 (API 1.47)" }; Sim.jlog(w, h, "docker", 'level=warning msg="Binding to IP address without --tlsverify is insecure and gives root access on this machine to everyone who has access to your network."'); Sim.jlog(w, h, "docker", 'level=info msg="API listen on [::]:2375"'); }
+    return r;
+  };
+  const json = (o, st = 200) => ({ status: st, headers: { "Content-Type": "application/json", Server: "Docker/27.3.1 (linux)", "Api-Version": "1.47" }, body: JSON.stringify(o) });
+  Net.handlers["docker-api"] = (w, h, p, req) => {
+    const path = req.path.replace(/^\/v1\.\d+/, ""), d = h && h.docker;
+    if (path === "/_ping") return { status: 200, headers: { "Content-Type": "text/plain", "Api-Version": "1.47" }, body: "OK" };
+    if (path === "/version") return json({ Platform: { Name: "Docker Engine - Community" }, Version: "27.3.1", ApiVersion: "1.47", MinAPIVersion: "1.24", Os: "linux", Arch: "amd64", KernelVersion: "6.8.0-49-generic" });
+    if (path === "/info") return json({ Containers: d ? Object.keys(d.ctrs).length : 0, Name: h.name, OperatingSystem: "Ubuntu 24.04.1 LTS", NCPU: h.cpus, MemTotal: h.mem.total, DockerRootDir: "/var/lib/docker" });
+    if (path.startsWith("/containers/json")) return json(d ? Object.values(d.ctrs).filter(c => c.state === "running" || /all=(1|true)/.test(req.path)).map(c => ({ Id: c.id, Names: ["/" + c.cname], Image: c.imageRef, Command: (c.cmd || []).join(" "), State: c.state, HostConfig: { Privileged: !!c.privileged }, Mounts: (c.mounts || []).filter(m => m.bind).map(m => ({ Type: "bind", Source: m.bind, Destination: m.target })) })) : []);
+    if (path === "/images/json") return json(d ? Object.values(d.images).map(i => ({ Id: "sha256:" + i.id, RepoTags: Sim.docker && Sim.docker.tagsOf ? Sim.docker.tagsOf(d, i.id) : [] })) : []);
+    return json({ message: "page not found" }, 404);
+  };
+}
+
+/* ---------- tcpdump: read a capture file, or watch live traffic ---------- */
+// A capture is a list of packets: { t, src, sport, dst, dport, proto: "tcp"|"udp"|"icmp", flags?, len, info?, data? }
+{
+  const fmtPkt = (p, nn) => {
+    const ep = (ip, port) => port != null ? `${ip}.${port}` : ip;
+    if (p.proto === "icmp") return `${p.t} IP ${p.src} > ${p.dst}: ICMP ${p.info || "echo request"}, length ${p.len || 64}`;
+    if (p.proto === "udp") return `${p.t} IP ${ep(p.src, p.sport)} > ${ep(p.dst, p.dport)}: ${p.info || "UDP, length " + (p.len || 0)}${p.info && p.dport === 53 ? ` (${p.len || 40})` : ""}`;
+    return `${p.t} IP ${ep(p.src, p.sport)} > ${ep(p.dst, p.dport)}: Flags [${p.flags || "P."}], ${p.flags === "S" || p.flags === "S." ? `seq ${p.seq || 1000}, win 64240, ` : p.flags === "R." ? "seq 0, ack 1, win 0, " : `seq 1:${(p.len || 0) + 1}, ack 1, win 501, `}length ${p.len || 0}${p.info ? ": " + p.info : ""}`;
+  };
+  // the filter language: tcp, udp, icmp, [src|dst] host IP, [src|dst] port N, net CIDR, joined with and / or / not
+  const compile = words => {
+    const toks = words.join(" ").replace(/[()]/g, " ").replace(/&&/g, " and ").replace(/\|\|/g, " or ").replace(/!/g, " not ").split(/\s+/).filter(Boolean);
+    if (!toks.length) return () => true;
+    let i = 0;
+    const prim = () => {
+      const t = toks[i++];
+      if (t === "not") { const f = prim(); return p => !f(p); }
+      if (["tcp", "udp", "icmp"].includes(t)) return p => p.proto === t;
+      if (t === "ip") return () => true;
+      let dir = null, k = t; if (t === "src" || t === "dst") { dir = t; k = toks[i++]; }
+      if (k === "host") { const v = toks[i++]; return p => (dir !== "dst" && p.src === v) || (dir !== "src" && p.dst === v); }
+      if (k === "net") { const v = toks[i++]; return p => (dir !== "dst" && Net.inCidr(p.src, v)) || (dir !== "src" && Net.inCidr(p.dst, v)); }
+      if (k === "port") { const v = Number(toks[i++]); return p => (dir !== "dst" && p.sport === v) || (dir !== "src" && p.dport === v); }
+      if (/^\d+\.\d+\.\d+\.\d+$/.test(k)) return p => (dir !== "dst" && p.src === k) || (dir !== "src" && p.dst === k);
+      throw new Error(`syntax error in filter expression: syntax error`);
+    };
+    // "udp port 53" = "udp and port 53": a word that starts a new primitive joins with an implicit and
+    const andE = () => { let f = prim(); while (toks[i] === "and" || (i < toks.length && toks[i] !== "or")) { if (toks[i] === "and") i++; const g = prim(), a = f; f = p => a(p) && g(p); } return f; };
+    const orE = () => { let f = andE(); while (toks[i] === "or") { i++; const g = andE(), a = f; f = p => a(p) || g(p); } return f; };
+    const f = orE(); if (i < toks.length) throw new Error("syntax error in filter expression: syntax error"); return f;
+  };
+  Sim.cmds.tcpdump = (x, a) => {
+    const [f, ops] = flags(a, "r: i: c: w: s:");
+    const live = !f.r;
+    if (live && !x.root) { x.error(`tcpdump: ${f.i || "eth0"}: You don't have permission to perform this capture on that device\n(socket: Operation not permitted)`); return 1; }
+    let pkts;
+    if (f.r) {
+      const p = Sim.resolvePath(x.f, f.r), n = FS.get(x.h, p);
+      if (!n) { x.error(`tcpdump: ${f.r}: No such file or directory`); return 1; }
+      if (!FS.can(x.h, x.user, p, 4)) { x.error(`tcpdump: ${f.r}: Permission denied`); return 1; }
+      if (!n.pcap) { x.error(`tcpdump: bad dump file format`); return 1; }
+      pkts = n.pcap;
+      x.error(`reading from file ${f.r}, link-type EN10MB (Ethernet), snapshot length 262144`);
+    } else {
+      pkts = (Sim.liveTraffic && Sim.liveTraffic(x.w, x.h)) || [];
+      x.error(`tcpdump: verbose output suppressed, use -v[v]... for full protocol decode\nlistening on ${f.i || "eth0"}, link-type EN10MB (Ethernet), snapshot length 262144 bytes`);
+    }
+    let match; try { match = compile(ops); } catch (e) { x.error("tcpdump: " + e.message); return 1; }
+    let hits = pkts.filter(match); const limit = Number(f.c) || 0; if (limit) hits = hits.slice(0, limit);
+    for (const p of hits) { x.print(fmtPkt(p, f.n || f.nn)); if (f.A && p.data) x.print(p.data.split("\n").map(l => "\t" + l).join("\n")); }
+    if (live) x.error(`${hits.length} packets captured\n${hits.length} packets received by filter\n0 packets dropped by kernel`);
+    return 0;
+  };
+}
+
+/* ---------- systemctl cat: show drop-in files too (they override the unit) ---------- */
+{
+  const sc0 = Sim.cmds.systemctl;
+  Sim.cmds.systemctl = (x, a) => {
+    const code = sc0(x, a);
+    if (a[0] === "cat" && a[1]) {
+      const name = a[1].replace(/\.service$/, ""), dir = `/etc/systemd/system/${name}.service.d`;
+      for (const n of FS.ls(x.h, dir).filter(n => n.endsWith(".conf"))) x.print(`\n# ${dir}/${n}\n${(FS.read(x.h, dir + "/" + n) || "").replace(/\n$/, "")}`);
+    }
+    return code;
   };
 }
