@@ -374,3 +374,30 @@ test("CI: a failing image push fails the job and the run; PR branch filters use 
   assert.match(run("git reset --hard origin/main"), /HEAD is now at/);
   assert.match(run("git status"), /up to date with 'origin\/main'/);
 });
+
+test("network security: redis password/bind, fail2ban bans and unbans, default-deny outgoing, tcpdump filters", () => {
+  const w = Sim.newWorld(14); Sim.startMission(w, "sec6");
+  const run = c => (Sim.runStep(w, c).out || []).map(Sim.strip).join("\n");
+  assert.match(run("redis-cli -h ledger-cache ping"), /PONG/);
+  for (const c of ["ssh deploy@ledger-cache", "sudo sed -i 's/^bind .*/bind 127.0.0.1 -::1/' /etc/redis/redis.conf", "echo 'requirepass Zt8vQ2mXr5pLw9yK3nB7' | sudo tee -a /etc/redis/redis.conf", "sudo systemctl restart redis-server"]) run(c);
+  assert.match(run("redis-cli ping"), /NOAUTH/);
+  assert.match(run("redis-cli -a Zt8vQ2mXr5pLw9yK3nB7 ping"), /PONG/);
+  run("exit"); assert.match(run("redis-cli -h ledger-cache ping"), /Connection refused/);
+
+  const w2 = Sim.newWorld(15); Sim.startMission(w2, "sec7");
+  const run2 = c => (Sim.runStep(w2, c).out || []).map(Sim.strip).join("\n");
+  for (const c of ["ssh deploy@bank-auth", "sudo apt install -y fail2ban", "printf '[sshd]\\nenabled = true\\nmaxretry = 5\\nignoreip = 127.0.0.1/8 198.51.100.7\\n' | sudo tee /etc/fail2ban/jail.local", "sudo systemctl enable --now fail2ban"]) run2(c);
+  assert.match(run2("sudo fail2ban-client status sshd"), /Banned IP list:.*45\.155\.205\.12/);
+  const h = w2.hosts["bank-auth"]; assert.ok(!Sim.fw.allows(h, 22, "45.155.205.12") && Sim.fw.allows(h, 22, "198.51.100.7"));
+  run2("sudo fail2ban-client set sshd unbanip 198.51.100.20"); Sim.tick(w2, 5);
+  assert.ok(!h.f2b.banned.includes("198.51.100.20"), "an unbanned address stays unbanned until it fails again");
+  for (const c of ["sudo ufw allow out 443/tcp", "sudo ufw default deny outgoing"]) run2(c);
+  assert.ok(Sim.fw.blocksOut(h, "203.0.113.250", 3333) && !Sim.fw.blocksOut(h, "203.0.113.250", 443));
+
+  const w3 = Sim.newWorld(16); Sim.startMission(w3, "sec5");
+  const run3 = c => (Sim.runStep(w3, c).out || []).map(Sim.strip).join("\n");
+  run3("ssh deploy@bank-gw");
+  const dns = run3("tcpdump -nn -r ~/captures/office.pcap udp port 53");
+  assert.ok(dns.split("\n").filter(l => /^\d\d:/.test(l)).every(l => /\.53[: ]|\.53$| > [\d.]+\.53:/.test(l)), "udp port 53 shows only DNS");
+  assert.match(run3("tcpdump -nn -r ~/captures/office.pcap 'src host 10.30.3.42 and tcp and not dst net 10.30.3.0/24'"), /203\.0\.113\.200\.8443/);
+});

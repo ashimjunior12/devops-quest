@@ -2478,6 +2478,11 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 .ac-where dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .ac-where code{font-size:12.5px}
 
+.ex-primer{border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:8px 14px;margin:6px 0 4px;max-width:90ch}
+.ex-primer summary{cursor:pointer;font-weight:600}
+.ex-primer ul{margin:8px 0 4px;padding-left:20px}
+.ex-primer li{margin:4px 0}
+
 </style>
 </head>
 <body>
@@ -2552,7 +2557,7 @@ body input[type="text"]:focus,body input[type="search"]:focus,body input:not([ty
 <div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
-<footer class="build-stamp">DevOps Quest · build 2026-12-14 22:22</footer>
+<footer class="build-stamp">DevOps Quest · build 2026-12-14 22:40</footer>
 
 <script>
 const PG_FILES = {"starter": {".gitignore": "node_modules/\n.env\n*.log\n.DS_Store\n", "README.md": "# 🐱 CatShop Mini\n\nA tiny web shop with **zero dependencies**. It's your practice project for the DevOps Quest 🧪 Playground.\n\n## Run it\n\n```bash\nnpm test     # 4 tests, uses Node's built-in test runner\nnpm start    # http://localhost:3000\n```\n\n| Route        | What it does                                                            |\n|--------------|-------------------------------------------------------------------------|\n| `/`          | The shop page                                                           |\n| `/api/toys`  | The toys as JSON                                                        |\n| `/health`    | `{\"status\":\"ok\",\"version\":\"...\"}`, used by health checks and the Playground |\n\nSettings come from environment variables:\n\n- `PORT` (default `3000`): cloud platforms set this for you.\n- `APP_VERSION` (default `dev`): your pipeline should set this to the Git commit SHA.\n\n## Your mission\n\nThere's no Dockerfile and no pipeline yet. That's your job:\n\n1. Push this to a **public** GitHub repo.\n2. Write a `Dockerfile` (non-root user, `APP_VERSION` build arg).\n3. Add GitHub Actions CI: run the tests on every push and pull request.\n4. Build and push an image tagged with the commit SHA.\n5. Deploy it to the cloud automatically on every push to `main`.\n6. Prove it: `/health` on your live URL shows the latest commit SHA.\n\nThe Playground checks your work for real, using the GitHub API and your live URL.\n", "package-lock.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"catshop-mini\",\n      \"version\": \"1.0.0\",\n      \"license\": \"MIT\",\n      \"engines\": {\n        \"node\": \">=20\"\n      }\n    }\n  }\n}\n", "package.json": "{\n  \"name\": \"catshop-mini\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A tiny web shop to practise CI/CD from scratch to the cloud\",\n  \"main\": \"server.js\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node server.js\",\n    \"test\": \"node --test\"\n  },\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"license\": \"MIT\"\n}\n", "server.js": "// CatShop Mini: a tiny web shop with zero dependencies (Node.js 20+).\n// Your Playground mission: take this from your laptop to a live URL with CI/CD.\nconst http = require(\"node:http\");\n\nconst VERSION = process.env.APP_VERSION || \"dev\"; // CI will set this to the Git commit SHA\nconst STARTED = Date.now();\n\nconst TOYS = [\n  { id: 1, name: \"Laser Pointer 3000\", price: 9.99, emoji: \"🔴\" },\n  { id: 2, name: \"Feather Wand\", price: 6.5, emoji: \"🪶\" },\n  { id: 3, name: \"Cardboard Castle\", price: 24.0, emoji: \"🏰\" },\n  { id: 4, name: \"Catnip Mouse\", price: 4.25, emoji: \"🐭\" }\n];\n\nfunction send(res, status, body, type, extra = {}) {\n  res.writeHead(status, { \"Content-Type\": type, \"Cache-Control\": \"no-store\", ...extra });\n  res.end(body);\n}\n\nfunction page() {\n  const items = TOYS.map(t => `<li><span>${t.emoji}<\/span> ${t.name} <b>$${t.price.toFixed(2)}<\/b><\/li>`).join(\"\");\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>CatShop Mini<\/title><style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;background:#fff8e6;color:#1f2547}\nh1{font-size:2.4rem;margin:0}ul{list-style:none;padding:0}li{background:#fff;border:3px solid #1f2547;border-radius:14px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:center}\nli b{margin-left:auto}small{color:#5a6194}<\/style><\/head><body>\n<h1>🐱 CatShop Mini<\/h1><p>Toys your cat will ignore in favour of the box.<\/p><ul>${items}<\/ul>\n<small>version <code>${VERSION}<\/code><\/small><\/body><\/html>`;\n}\n\nfunction handler(req, res) {\n  const url = new URL(req.url, \"http://localhost\");\n  if (req.method !== \"GET\" && req.method !== \"HEAD\") return send(res, 405, \"Method not allowed\", \"text/plain\");\n  if (url.pathname === \"/health\") {\n    // CORS is open on /health so the DevOps Quest Playground can check that your app is live.\n    return send(res, 200, JSON.stringify({ status: \"ok\", app: \"catshop-mini\", version: VERSION, uptime: Math.round((Date.now() - STARTED) / 1000) }),\n      \"application/json\", { \"Access-Control-Allow-Origin\": \"*\" });\n  }\n  if (url.pathname === \"/api/toys\") return send(res, 200, JSON.stringify(TOYS), \"application/json\");\n  if (url.pathname === \"/\") return send(res, 200, page(), \"text/html; charset=utf-8\");\n  return send(res, 404, \"Not found\", \"text/plain\");\n}\n\nfunction createServer() {\n  return http.createServer(handler);\n}\n\nif (require.main === module) {\n  const port = Number(process.env.PORT) || 3000; // clouds tell you the port with $PORT\n  const server = createServer().listen(port, () => console.log(`CatShop Mini ${VERSION} listening on :${port}`));\n  // Clouds stop containers with SIGTERM: finish open requests, then exit.\n  process.on(\"SIGTERM\", () => server.close(() => process.exit(0)));\n}\n\nmodule.exports = { createServer, TOYS };\n", "test/server.test.js": "const { test, before, after } = require(\"node:test\");\nconst assert = require(\"node:assert/strict\");\nconst { createServer, TOYS } = require(\"../server\");\n\nlet server, base;\nbefore(async () => {\n  server = createServer();\n  await new Promise(r => server.listen(0, r));\n  base = `http://127.0.0.1:${server.address().port}`;\n});\nafter(() => server.close());\n\ntest(\"GET /health says ok\", async () => {\n  const res = await fetch(base + \"/health\");\n  assert.equal(res.status, 200);\n  const body = await res.json();\n  assert.equal(body.status, \"ok\");\n  assert.equal(body.app, \"catshop-mini\");\n});\n\ntest(\"GET /api/toys lists every toy\", async () => {\n  const res = await fetch(base + \"/api/toys\");\n  assert.equal(res.status, 200);\n  assert.deepEqual(await res.json(), TOYS);\n});\n\ntest(\"GET / shows the shop\", async () => {\n  const html = await (await fetch(base + \"/\")).text();\n  assert.match(html, /CatShop Mini/);\n});\n\ntest(\"unknown pages return 404\", async () => {\n  const res = await fetch(base + \"/nope\");\n  assert.equal(res.status, 404);\n});\n"}, "solution": {".dockerignore": "node_modules\nnpm-debug.log\n.git\n.github\n.env\ntest\nDockerfile\nREADME.md\n", ".github/workflows/ci-cd-cloudrun.yml": "# Route B: GitHub Actions → Artifact Registry → Google Cloud Run\n# Keyless: GitHub's OIDC token is swapped for short-lived Google credentials (Workload Identity Federation).\n# Repo variables needed (Settings → Secrets and variables → Actions → Variables):\n#   GCP_PROJECT_ID, GCP_REGION (e.g. us-central1), GCP_WIF_PROVIDER, GCP_SERVICE_ACCOUNT\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\nenv:\n  SERVICE: catshop-mini\n  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/catshop/catshop-mini\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  deploy:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: production\n    permissions:\n      contents: read\n      id-token: write          # needed to request the OIDC token\n    steps:\n      - uses: actions/checkout@v5\n      - uses: google-github-actions/auth@v2\n        with:\n          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}\n          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}\n      - uses: google-github-actions/setup-gcloud@v2\n      - name: Build and push the image\n        run: |\n          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet\n          docker build --build-arg APP_VERSION=$GITHUB_SHA -t $IMAGE:$GITHUB_SHA .\n          docker push $IMAGE:$GITHUB_SHA\n      - id: run\n        uses: google-github-actions/deploy-cloudrun@v2\n        with:\n          service: ${{ env.SERVICE }}\n          region: ${{ vars.GCP_REGION }}\n          image: ${{ env.IMAGE }}:${{ github.sha }}\n          flags: --allow-unauthenticated --max-instances=2\n      - name: Smoke test\n        run: |\n          v=$(curl -fs \"${{ steps.run.outputs.url }}/health\" | jq -r .version)\n          echo \"live version: $v\"\n          test \"$v\" = \"$GITHUB_SHA\"\n", ".github/workflows/ci-cd-render.yml": "# Route A: GitHub Actions → GitHub Container Registry → Render (free web service)\n# Secrets needed (repo → Settings → Secrets and variables → Actions):\n#   RENDER_DEPLOY_HOOK_URL  the Deploy Hook URL from your Render service settings\n# Variables needed:\n#   LIVE_URL                e.g. https://catshop-mini.onrender.com\nname: ci-cd\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n\n  build:\n    needs: test\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read\n      packages: write          # push to ghcr.io with the built-in token\n    outputs:\n      image: ${{ steps.name.outputs.image }}\n    steps:\n      - uses: actions/checkout@v5\n      - id: name\n        run: echo \"image=ghcr.io/${GITHUB_REPOSITORY,,}\" >> \"$GITHUB_OUTPUT\"   # registry names must be lowercase\n      - uses: docker/setup-buildx-action@v3\n      - uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      - uses: docker/build-push-action@v6\n        with:\n          context: .\n          push: true\n          build-args: APP_VERSION=${{ github.sha }}\n          tags: |\n            ${{ steps.name.outputs.image }}:${{ github.sha }}\n            ${{ steps.name.outputs.image }}:latest\n\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - name: Tell Render to deploy this exact image\n        env:\n          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}\n          IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}\n        run: |\n          ENCODED=$(jq -rn --arg v \"$IMAGE\" '$v|@uri')\n          curl --fail --silent --show-error -X POST \"${HOOK}&imgURL=${ENCODED}\"\n      - name: Smoke test (wait until the new version is live)\n        env:\n          URL: ${{ vars.LIVE_URL }}\n        run: |\n          for i in $(seq 1 40); do\n            v=$(curl -fs \"$URL/health\" | jq -r .version || true)\n            echo \"try $i: live version = ${v:-none}\"\n            [ \"$v\" = \"$GITHUB_SHA\" ] && echo \"✅ $GITHUB_SHA is live\" && exit 0\n            sleep 15\n          done\n          echo \"❌ new version never went live\" && exit 1\n", ".github/workflows/ci.yml": "# Mission 4: CI only. Run the tests on every push and every pull request.\nname: ci\n\non:\n  push:\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - uses: actions/setup-node@v5\n        with:\n          node-version: 22\n      - run: npm ci\n      - run: npm test\n      - name: Image builds too\n        run: docker build --build-arg APP_VERSION=$GITHUB_SHA -t catshop-mini:$GITHUB_SHA .\n", "Dockerfile": "# CatShop Mini: small, non-root, versioned image\nFROM node:22-alpine\n\nWORKDIR /app\nENV NODE_ENV=production\n\n# 1) dependencies first, so this layer stays cached when only code changes\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\n\n# 2) then the code\nCOPY server.js ./\n\n# CI passes the commit SHA: docker build --build-arg APP_VERSION=$GITHUB_SHA .\nARG APP_VERSION=dev\nENV APP_VERSION=$APP_VERSION\n\n# never run as root (the node image ships a \"node\" user)\nUSER node\nEXPOSE 3000\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:${PORT:-3000}/health || exit 1\nCMD [\"node\", \"server.js\"]\n", "gcp-setup.sh": "#!/usr/bin/env bash\n# One-time Google Cloud setup for Route B (run it in Cloud Shell: https://shell.cloud.google.com).\n# It creates: an Artifact Registry repo, a deployer service account, and a Workload Identity\n# pool that trusts ONLY your GitHub repo. No JSON keys are created.\nset -euo pipefail\n\nGITHUB_REPO=\"${1:?usage: ./gcp-setup.sh <github-owner>/<repo>}\"   # e.g. octocat/catshop-mini\nPROJECT_ID=\"$(gcloud config get-value project)\"\nREGION=\"${REGION:-us-central1}\"\nPROJECT_NUMBER=\"$(gcloud projects describe \"$PROJECT_ID\" --format='value(projectNumber)')\"\nSA=\"github-deployer@${PROJECT_ID}.iam.gserviceaccount.com\"\n\ngcloud services enable run.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com\n\ngcloud artifacts repositories create catshop --repository-format=docker --location=\"$REGION\" || true\ngcloud iam service-accounts create github-deployer --display-name=\"GitHub Actions deployer\" || true\nfor role in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" --member=\"serviceAccount:$SA\" --role=\"$role\" --condition=None >/dev/null\ndone\n\ngcloud iam workload-identity-pools create github --location=global --display-name=\"GitHub\" || true\ngcloud iam workload-identity-pools providers create-oidc github-provider \\\n  --location=global --workload-identity-pool=github \\\n  --issuer-uri=\"https://token.actions.githubusercontent.com\" \\\n  --attribute-mapping=\"google.subject=assertion.sub,attribute.repository=assertion.repository\" \\\n  --attribute-condition=\"assertion.repository=='${GITHUB_REPO}'\" || true\n\ngcloud iam service-accounts add-iam-policy-binding \"$SA\" --role=roles/iam.workloadIdentityUser \\\n  --member=\"principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}\"\n\ncat <<EOF\n\n✅ Done. Add these as GitHub repo VARIABLES (Settings → Secrets and variables → Actions → Variables):\n  GCP_PROJECT_ID      = ${PROJECT_ID}\n  GCP_REGION          = ${REGION}\n  GCP_SERVICE_ACCOUNT = ${SA}\n  GCP_WIF_PROVIDER    = projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/providers/github-provider\n💡 Also set a budget alert: Billing → Budgets & alerts (e.g. \\$5/month).\nEOF\n"}};
@@ -10461,6 +10466,140 @@ Sim.cmds.getent = (x, a) => {
   };
 }
 
+/* ---------- Redis as a server service: bind, protected-mode, requirepass (read from /etc/redis/redis.conf) ---------- */
+{
+  const conf = h => { const t = FS.read(h, "/etc/redis/redis.conf") || ""; const get = k => { const m = new RegExp(`^\\s*${k}\\s+(.+?)\\s*$`, "mi").exec(t); return m ? m[1] : null; }; return { bind: (get("bind") || "127.0.0.1 -::1").split(/\s+/).filter(b => !b.startsWith("-") || b === "-::1").map(b => b.replace(/^-/, "")), port: Number(get("port") || 6379), pass: get("requirepass"), protectedMode: !/^no$/i.test(get("protected-mode") || "yes"), dir: get("dir") || "/var/lib/redis", dbfile: get("dbfilename") || "dump.rdb" }; };
+  Sim.redisConf = conf;
+  Sim.daemons["/usr/bin/redis-server"] = (w, h) => {
+    const c = conf(h); h.redisData = h.redisData || {};
+    const addrs = c.bind.filter(b => /^\d/.test(b)); const listen = (addrs.length ? addrs : ["127.0.0.1"]).map(a => ({ port: c.port, addr: a === "*" ? "0.0.0.0" : a }));
+    return { procs: [{ cmd: `/usr/bin/redis-server ${addrs.includes("0.0.0.0") || addrs.includes("*") ? "*" : addrs[0] || "127.0.0.1"}:${c.port}`, kind: "redis", user: "redis", listen, store: h.redisData, requirepass: c.pass, protectedMode: c.protectedMode, cfg: { dir: h.redisDir || c.dir, dbfilename: h.redisDbfile || c.dbfile, bind: c.bind.join(" "), "protected-mode": c.protectedMode ? "yes" : "no", requirepass: c.pass || "" }, banner: { svc: "redis", ver: "Redis key-value store 7.0.15" } }], log: [`Server initialized`, `Ready to accept connections tcp`] };
+  };
+  const cli0 = Sim.cmds["redis-cli"];
+  Sim.cmds["redis-cli"] = (x, a) => {
+    let host = "127.0.0.1", port = 6379, pass = null; const rest = [];
+    for (let i = 0; i < a.length; i++) { if (a[i] === "-h") host = a[++i]; else if (a[i] === "-p") port = Number(a[++i]); else if (a[i] === "-a") pass = a[++i]; else if (a[i] === "--no-auth-warning") continue; else rest.push(a[i]); }
+    const r = Net.resolve(x.w, x.h, host); const c = r.err ? null : Net.connect(x.w, x.h, r.ip, port);
+    const p = c && !c.err && c.listener && c.listener.kind === "redis" ? c.listener.proc : null;
+    if (!p) return cli0(x, a.filter((v, i) => v !== "-a" && a[i - 1] !== "-a" && v !== "--no-auth-warning"));
+    if (pass && !a.includes("--no-auth-warning")) x.error("Warning: Using a password with '-a' or '-u' option on the command line interface may not be safe.");
+    const local = r.ip.startsWith("127.") || r.ip === x.h.ip || r.ip === x.h.priv;
+    if (p.protectedMode && !p.requirepass && !local) { x.print("(error) DENIED Redis is running in protected mode because protected mode is enabled and no password is set for the default user. In this mode connections are only accepted from the loopback interface."); return 1; }
+    if (p.requirepass && pass !== p.requirepass) { x.print(pass ? "(error) WRONGPASS invalid username-password pair or user is disabled." : "(error) NOAUTH Authentication required."); return 1; }
+    const [cmd, ...args] = rest; const k = String(cmd || "").toLowerCase();
+    if (k === "config" && /^get$/i.test(args[0] || "")) { const key = String(args[1] || "").toLowerCase(); const keys = Object.keys(p.cfg || {}).filter(n => key === "*" || n === key); x.print(keys.length ? keys.flatMap((n, i) => [`${2 * i + 1}) "${n}"`, `${2 * i + 2}) "${p.cfg[n]}"`]).join("\n") : "(empty array)"); return 0; }
+    if (k === "config" && /^set$/i.test(args[0] || "")) { p.cfg = p.cfg || {}; p.cfg[String(args[1]).toLowerCase()] = args[2]; x.print("OK"); return 0; }
+    if (k === "info") { x.print(`# Server\nredis_version:7.0.15\nredis_mode:standalone\nos:Linux 6.8.0-49-generic x86_64\ntcp_port:${port}\nconfig_file:/etc/redis/redis.conf\n\n# Clients\nconnected_clients:2\n\n# Keyspace\ndb0:keys=${Object.keys(p.store || {}).length},expires=0`); return 0; }
+    return cli0(x, ["-h", host, "-p", String(port), ...rest]);
+  };
+  Sim.pkgs["redis-server"] = Sim.pkgs["redis-server"] || { v: "5:7.0.15-1build2", size: "1,710 kB" };
+}
+
+/* ---------- Elasticsearch: network.host and xpack security (read from elasticsearch.yml) ---------- */
+{
+  const yml = h => { const t = FS.read(h, "/etc/elasticsearch/elasticsearch.yml") || ""; const get = k => { const m = new RegExp(`^\\s*${k.replace(/\./g, "\\.")}\\s*:\\s*"?([^"\\n#]+?)"?\\s*$`, "mi").exec(t); return m ? m[1] : null; }; return { host: get("network.host") || "localhost", sec: /^true$/i.test(get("xpack.security.enabled") || "false") }; };
+  Sim.esConf = yml;
+  Sim.daemons["/usr/share/elasticsearch/bin/elasticsearch"] = (w, h) => {
+    const c = yml(h), addr = /^(localhost|127\.0\.0\.1|_local_)$/.test(c.host) ? "127.0.0.1" : "0.0.0.0";
+    return { procs: [{ cmd: "/usr/share/elasticsearch/jdk/bin/java -Xms1g -Xmx1g org.elasticsearch.bootstrap.Elasticsearch", kind: "elastic", user: "elasticsearch", listen: [{ port: 9200, addr }], esSec: c.sec, mem: 22, banner: { svc: "http", ver: "Elasticsearch REST API 8.15.3 (name: ledger-cache; cluster: pawbank; Lucene 9.11.1)" } }] };
+  };
+  const json = (o, st = 200) => ({ status: st, headers: { "Content-Type": "application/json", "X-elastic-product": "Elasticsearch" }, body: JSON.stringify(o, null, 2) });
+  Net.handlers.elastic = (w, h, p, req) => {
+    if (p.esSec) return json({ error: { type: "security_exception", reason: "missing authentication credentials for REST request [" + req.path + "]" }, status: 401 }, 401);
+    const idx = (h && h.esIndices) || {}, path = req.path.replace(/\?.*$/, "");
+    if (path === "/") return json({ name: h.name, cluster_name: "pawbank", version: { number: "8.15.3" }, tagline: "You Know, for Search" });
+    if (path === "/_cat/indices") return { status: 200, headers: { "Content-Type": "text/plain" }, body: (/v/.test(req.path.split("?")[1] || "") ? "health status index    docs.count store.size\n" : "") + Object.entries(idx).map(([n, d]) => `yellow open   ${n.padEnd(9)}${String(d.length).padStart(10)} ${(d.length * 2.1).toFixed(1)}kb`).join("\n") + "\n" };
+    const m = path.match(/^\/([\w-]+)\/_search$/); if (m) { const d = idx[m[1]]; if (!d) return json({ error: { type: "index_not_found_exception", reason: `no such index [${m[1]}]` }, status: 404 }, 404); return json({ hits: { total: { value: d.length }, hits: d.map((s, i) => ({ _index: m[1], _id: String(i + 1), _source: s })) } }); }
+    return json({ error: "Incorrect HTTP method or path", status: 405 }, 405);
+  };
+}
+
+/* ---------- fail2ban: ban IPs that keep failing SSH logins ---------- */
+{
+  const jail = h => {
+    const t = FS.read(h, "/etc/fail2ban/jail.local") || ""; let sec = null; const out = {};
+    for (const raw of t.split("\n")) { const l = raw.replace(/[#;].*$/, "").trim(); if (!l) continue; const s = l.match(/^\[(.+)\]$/); if (s) { sec = s[1]; out[sec] = out[sec] || {}; continue; } const kv = l.match(/^([\w.-]+)\s*=\s*(.*)$/); if (kv && sec) out[sec][kv[1]] = kv[2]; }
+    const d = out.DEFAULT || {}, s = out.sshd || {};
+    const pick = k => s[k] ?? d[k];
+    return { on: /^(true|yes|1)$/i.test(pick("enabled") || "false"), maxretry: Number(pick("maxretry") || 5), bantime: pick("bantime") || "10m", findtime: pick("findtime") || "10m", ignore: String(pick("ignoreip") || "127.0.0.1/8 ::1").split(/[\s,]+/).filter(Boolean) };
+  };
+  Sim.f2bJail = jail;
+  Sim.pkgs.fail2ban = { v: "1.0.2-3ubuntu0.1", size: "394 kB", install: (w, h) => {
+    FS.write(h, "/etc/fail2ban/jail.conf", "# Do not edit this file: put your changes in jail.local\n[DEFAULT]\nbantime  = 10m\nfindtime = 10m\nmaxretry = 5\n\n[sshd]\nport    = ssh\nlogpath = %(sshd_log)s\nbackend = %(sshd_backend)s\n");
+    FS.write(h, "/usr/bin/fail2ban-server", "ELF", { m: 0o755 });
+    FS.write(h, "/etc/systemd/system/fail2ban.service", "[Unit]\nDescription=Fail2Ban Service\nAfter=network.target\n\n[Service]\nExecStart=/usr/bin/fail2ban-server -xf start\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n");
+  } };
+  Sim.daemons["/usr/bin/fail2ban-server"] = (w, h) => { h.f2b = h.f2b || { banned: [], reset: {}, total: 0 }; return { procs: [{ cmd: "/usr/bin/python3 /usr/bin/fail2ban-server -xf start", kind: "fail2ban", mem: 1.1 }], log: ["Server ready"] }; };
+  const failsByIp = h => { const n = {}; for (const l of (FS.read(h, "/var/log/auth.log") || "").split("\n")) { const m = /(?:Failed password for (?:invalid user )?\S+|Invalid user \S+) from (\d+\.\d+\.\d+\.\d+)/.exec(l); if (m) n[m[1]] = (n[m[1]] || 0) + 1; } return n; };
+  const running = h => !!(h.units && h.units.fail2ban && h.units.fail2ban.active === "active");
+  Sim.f2bScan = (w, h) => {
+    if (!running(h) || !h.f2b) return; const j = jail(h); if (!j.on) return;
+    const n = failsByIp(h);
+    for (const [ip, c] of Object.entries(n)) {
+      if (j.ignore.some(r => r === ip || (r.includes("/") && Net.inCidr(ip, r)))) continue;
+      if (h.f2b.banned.includes(ip)) continue;
+      if (c - (h.f2b.reset[ip] || 0) >= j.maxretry) { h.f2b.banned.push(ip); h.f2b.total++; Sim.jlog(w, h, "fail2ban", `fail2ban.actions [${900 + h.f2b.total}]: NOTICE  [sshd] Ban ${ip}`); }
+    }
+  };
+  Sim.tickers.push({ name: "fail2ban", run(w) { for (const h of Object.values(w.hosts)) if (h.f2b) Sim.f2bScan(w, h); } });
+  // a banned address can't reach SSH (fail2ban adds a firewall rule in front of everything else)
+  const allows1 = Sim.fw.allows;
+  Sim.fw.allows = (h, port, src) => (h.f2b && running(h) && port === 22 && h.f2b.banned.includes(src)) ? false : allows1(h, port, src);
+  Sim.cmds["fail2ban-client"] = (x, a) => {
+    const h = x.h;
+    if (!h.pkgs.fail2ban) { x.error("Command 'fail2ban-client' not found, but can be installed with:\nsudo apt install fail2ban"); return 127; }
+    if (!x.root) { x.error("ERROR  Permission denied to socket: /var/run/fail2ban/fail2ban.sock, (you must be root)"); return 255; }
+    if (!running(h)) { x.error("ERROR  Failed to access socket path: /var/run/fail2ban/fail2ban.sock. Is fail2ban running?"); return 255; }
+    Sim.f2bScan(x.w, h);
+    const j = jail(h), f = h.f2b;
+    if (a[0] === "ping") { x.print("Server replied: pong"); return 0; }
+    if (a[0] === "status" && !a[1]) { x.print(`Status\n|- Number of jail:\t${j.on ? 1 : 0}\n\`- Jail list:\t${j.on ? "sshd" : ""}`); return 0; }
+    if (a[0] === "status" && a[1] === "sshd") {
+      if (!j.on) { x.error("Sorry but the jail 'sshd' does not exist"); return 255; }
+      const n = failsByIp(h), cur = Object.entries(n).filter(([ip]) => !f.banned.includes(ip)).length, tot = Object.values(n).reduce((t, v) => t + v, 0);
+      x.print(`Status for the jail: sshd\n|- Filter\n|  |- Currently failed:\t${cur}\n|  |- Total failed:\t${tot}\n|  \`- File list:\t/var/log/auth.log\n\`- Actions\n   |- Currently banned:\t${f.banned.length}\n   |- Total banned:\t${f.total}\n   \`- Banned IP list:\t${f.banned.join(" ")}`); return 0;
+    }
+    if (a[0] === "set" && a[1] === "sshd" && (a[2] === "unbanip" || a[2] === "banip")) {
+      const ip = a[3]; if (!ip) { x.error("ERROR  Wrong number of parameters"); return 255; }
+      if (a[2] === "unbanip") { if (!f.banned.includes(ip)) { x.error(`ERROR  IP ${ip} is not banned`); return 255; } f.banned = f.banned.filter(b => b !== ip); f.reset[ip] = (failsByIp(h)[ip] || 0); x.print("1"); return 0; }
+      if (!f.banned.includes(ip)) { f.banned.push(ip); f.total++; } x.print("1"); return 0;
+    }
+    if (a[0] === "unban" && a[1]) { const ips = a.slice(1).filter(v => f.banned.includes(v)); f.banned = f.banned.filter(b => !ips.includes(b)); ips.forEach(ip => (f.reset[ip] = failsByIp(h)[ip] || 0)); x.print(String(ips.length)); return 0; }
+    if (a[0] === "banned") { x.print(JSON.stringify([{ sshd: f.banned }])); return 0; }
+    x.error("ERROR  Invalid command"); return 255;
+  };
+}
+
+/* ---------- ufw default deny outgoing: only the traffic you allow may leave ---------- */
+{
+  const ufw2 = Sim.cmds.ufw;
+  Sim.cmds.ufw = (x, a) => {
+    if (a[0] === "default" && a[2] === "outgoing") { if (!x.root) Sim.die(1, "ERROR: You need to be root to run this script"); x.h.ufw.outDefault = a[1]; x.print(`Default outgoing policy changed to '${a[1]}'\n(be sure to update your rules accordingly)`); return 0; }
+    if (["allow", "deny", "reject"].includes(a[0]) && a[1] === "out" && a[2] && a[2] !== "to") return ufw2(x, [a[0], "out", String(a[2]).split("/")[0], ...a.slice(3)]);
+    return ufw2(x, a);
+  };
+  const bo = Sim.fw.blocksOut;
+  Sim.fw.blocksOut = (h, ip, port) => {
+    if (bo(h, ip, port)) return true;
+    if (!h || !h.ufw || !h.ufw.on || h.ufw.outDefault !== "deny") return false;
+    if (ip.startsWith("127.")) return false;
+    return !(h.ufw.out || []).some(r => r.action === "allow" && (r.to === "any" || Net.inCidr(ip, r.to)) && (r.port === "any" || r.port === String(port)));
+  };
+}
+
+// an attacker with several addresses: auth.log keeps filling until each one is blocked
+Sim.tickers.push({ name: "sec-brute-many", run(w) {
+  for (const h of Object.values(w.hosts)) {
+    const b = h.secBruteMany; if (!b || h.up === false) continue;
+    b.n = (b.n || 0) + 1; const ip = b.ips[b.n % b.ips.length];
+    if (!Sim.fw.allows(h, 22, ip)) continue;
+    const t = new Date(Sim.now(w)); const ts = t.toUTCString().slice(8, 11) + " " + String(t.getUTCDate()).padStart(2) + " " + t.toUTCString().slice(17, 25);
+    const user = ["root", "admin", "ubuntu", "test", "user"][b.n % 5];
+    const pw = !/^no$/i.test((Sim.sshd.eff(h) || {}).passwordauthentication || "yes");
+    FS.append(h, "/var/log/auth.log", pw ? `${ts} ${h.name} sshd[${5000 + b.n}]: Failed password for ${user === "root" ? "" : "invalid user "}${user} from ${ip} port ${30000 + (b.n * 7919) % 30000} ssh2\n` : `${ts} ${h.name} sshd[${5000 + b.n}]: Connection closed by authenticating user ${user} ${ip} port ${30000 + (b.n * 7919) % 30000} [preauth]\n`);
+  }
+} });
+
 /* ===================== Academy missions: stages 0–3 =====================
    Linux, servers & SSH, networking, containers. Every task is checked against the world's state
    (or, for "look around" tasks, against the commands you ran). */
@@ -15858,6 +15997,142 @@ Sim.exercises = [];
         "`sudo tcpdump -i eth0 -nn -c 20 host 10.30.3.42` (after blocking it)",
         ["ssh deploy@bank-gw", "sudo ufw insert 1 deny from 10.30.3.42", "sudo ufw deny out to 203.0.113.200", "sudo tcpdump -i eth0 -nn -c 20 host 10.30.3.42", "exit"],
         (w, H) => { const h = host(w, "bank-gw"); return !!h && !Sim.fw.allows(h, 53, LAN.hr) && out(H, /tcpdump\b.*-i\b.*10\.30\.3\.42/, /^0 packets captured/m, "bank-gw"); }, "s2-subnets")
+    ] });
+
+  /* ================= sec6: open databases (Redis and Elasticsearch on the internet) ================= */
+  const svcUnit = (w, h, name, exec, user, desc) => {
+    const t = `[Unit]\nDescription=${desc}\nAfter=network.target\n\n[Service]\nUser=${user}\nExecStart=${exec}\nRestart=always\n\n[Install]\nWantedBy=multi-user.target\n`;
+    FS.write(h, `/etc/systemd/system/${name}.service`, t);
+    const u = Sim.systemd.unit(h, name); u.loaded = Sim.hash(t); u.loadedText = t; u.enabled = true; Sim.systemd.start(w, h, name);
+  };
+  const strongPass = p => !!p && p.length >= 16 && !/^(redis|password|foobared|changeme)/i.test(p);
+  EX({ id: "sec6", stage: 11, sec: true, tag: "S6", icon: "🛡", title: "Security: databases open to the internet", base: [],
+    story: `\`ledger-cache\` runs Redis (a fast in-memory store) and Elasticsearch (a search database) for Paw Bank. Both were installed with settings that listen on **every** network address and ask for **no password**. Internet-wide studies keep finding the same thing: databases like these are among the most-scanned ports on the internet, and most of the ones left open get attacked. Bots found this one too: one wrote its own SSH key onto the server through Redis, another wiped the search data and left a ransom note. Investigate from your laptop first (like the attacker did), then fix it on the server with \`ssh deploy@ledger-cache\`.\n\n**The rule to remember:** a database should listen on \`127.0.0.1\` (only the same machine) or on a private address, and always have a password. Never \`0.0.0.0\` with no password.`,
+    why: "Redis on port 6379 and Elasticsearch on 9200 with no password are found by bots within hours. The Redis trick (make it save its data as /root/.ssh/authorized_keys) turns an open cache into a full server takeover.",
+    note: "Sandbox ready. Start from your laptop: `nmap -sV ledger-cache`.",
+    extra(w) {
+      Sim.ensure.home(w);
+      w.hosts.laptop.pkgs["redis-tools"] = true; // redis-cli on your laptop
+      const h = server(w, "ledger-cache", { ip: "203.0.113.85", priv: "10.30.5.10", vnet: "pawbank", label: "ledger-cache (Redis + search)" });
+      Sim.addUser(w, h, "redis", { shell: "/usr/sbin/nologin", noHome: true }); Sim.addUser(w, h, "elasticsearch", { shell: "/usr/sbin/nologin", noHome: true });
+      h.pkgs["redis-server"] = true; h.pkgs["redis-tools"] = true;
+      FS.write(h, "/etc/redis/redis.conf", "# Redis configuration (installed by the old setup script)\nbind 0.0.0.0\nport 6379\nprotected-mode no\n# requirepass foobared\ndir /var/lib/redis\ndbfilename dump.rdb\n", { o: "redis", g: "redis", m: 0o640 });
+      h.redisData = { "session:8f2a19": "{\"user\":\"ops\",\"exp\":1765000000}", "rate:login:198.51.100.40": "3", crackit: "\n\n\nssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC7sim0crackitRedisKey9xQ attacker@crackit\n\n\n" };
+      svcUnit(w, h, "redis-server", "/usr/bin/redis-server /etc/redis/redis.conf", "redis", "Advanced key-value store");
+      const rp = h.procs.find(p => p.kind === "redis"); if (rp) Object.assign(rp.cfg, { dir: "/root/.ssh", dbfilename: "authorized_keys" }); // the attacker's CONFIG SET, still active
+      FS.mkdir(h, "/root/.ssh", { m: 0o700 }); FS.append(h, "/root/.ssh/authorized_keys", "REDIS0011ú\tredis-ver\u00057.0.15ú\nredis-bitsÀ@\n\n\nssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC7sim0crackitRedisKey9xQ attacker@crackit\n\n\nÿ\n", { m: 0o600 });
+      FS.write(h, "/etc/elasticsearch/elasticsearch.yml", "cluster.name: pawbank\nnode.name: ledger-cache\npath.data: /var/lib/elasticsearch\n# listen everywhere so the app server can reach it\nnetwork.host: 0.0.0.0\nhttp.port: 9200\nxpack.security.enabled: false\n", { o: "root", g: "elasticsearch", m: 0o660 });
+      h.esIndices = { read_me: [{ message: "All your data is backed up. You must pay 0.0081 BTC to bc1q-sim-ransom-wallet to get it back. After paying, email recover@ransom.example with your server's IP. If you do not pay within 48 hours, your data will be published." }] };
+      svcUnit(w, h, "elasticsearch", "/usr/share/elasticsearch/bin/elasticsearch", "elasticsearch", "Elasticsearch");
+      Sim.jlog(w, h, "redis-server", "Accepted 198.51.100.66:41870"); Sim.jlog(w, h, "redis-server", "DB saved on disk"); Sim.jlog(w, h, "redis-server", "CONFIG REWRITE executed with success? no: dir changed to /root/.ssh by client 198.51.100.66");
+    },
+    drills: [
+      D("s6-scan", "Scanning", "Scan ledger-cache from your laptop, with versions. Which database ports does the whole internet see?",
+        "Look for anything beyond SSH: database ports like 6379 (Redis) and 9200 (Elasticsearch) should never show as open to the internet.",
+        "`nmap -sV ledger-cache`",
+        ["nmap -sV ledger-cache"], (w, H) => out(H, /^nmap\b/, /6379\/tcp\s+open/, "laptop") && out(H, /^nmap\b/, /9200\/tcp\s+open/, "laptop"), "s2-listening"),
+      D("s6-ping", "Databases", "Can a stranger talk to Redis? Send it a ping from your laptop, with no password",
+        "redis-cli can talk to a Redis server on another machine with -h. PONG means anyone can run commands.",
+        "`redis-cli -h ledger-cache ping`",
+        ["redis-cli -h ledger-cache ping"], (w, H) => out(H, /redis-cli\b.*ledger-cache/, /PONG/, "laptop"), "s3-netdocker"),
+      D("s6-keys", "Investigation", "List the keys stored in Redis. One of them isn't app data",
+        "KEYS * lists everything (fine for a small investigation, too slow for a big production database). Look for a name that doesn't look like sessions or rate limits.",
+        "`redis-cli -h ledger-cache keys '*'`, then `redis-cli -h ledger-cache get crackit`",
+        ["redis-cli -h ledger-cache keys '*'", "redis-cli -h ledger-cache get crackit"], (w, H) => out(H, /redis-cli\b.*keys/i, /crackit/, "laptop"), "s3-netdocker"),
+      D("s6-dir", "Investigation", "Find how the attacker used Redis to break in: where is Redis set to save its data right now?",
+        "Redis saves its data to a file named dbfilename in the folder dir. The attacker changed both, so Redis wrote their SSH key into root's login keys.",
+        "`redis-cli -h ledger-cache config get dir`, and `config get dbfilename`",
+        ["redis-cli -h ledger-cache config get dir", "redis-cli -h ledger-cache config get dbfilename"], (w, H) => out(H, /redis-cli\b.*config\s+get\s+dir/i, /\/root\/\.ssh/), "s1-keys"),
+      D("s6-es", "Databases", "Now Elasticsearch: list its indexes (tables) from your laptop. Where did the data go?",
+        "Elasticsearch answers plain HTTP on port 9200. _cat/indices lists the indexes; ?v adds a header line.",
+        "`curl -s 'http://ledger-cache:9200/_cat/indices?v'`",
+        ["curl -s 'http://ledger-cache:9200/_cat/indices?v'"], (w, H) => out(H, /curl\b.*9200.*_cat\/indices/, /read_me/), "s2-listening"),
+      D("s6-note", "Investigation", "Read the note the attacker left in the read_me index",
+        "_search returns the documents in an index. Never pay: there's no guarantee they even kept a copy. Restore from your own backups instead.",
+        "`curl -s http://ledger-cache:9200/read_me/_search`",
+        ["curl -s http://ledger-cache:9200/read_me/_search"], (w, H) => out(H, /curl\b.*read_me\/_search/, /BTC/), "s3-backup"),
+      D("s6-key", "Clean up", "On ledger-cache, remove the attacker's key that Redis wrote into root's authorized_keys",
+        "The file now contains Redis data with an SSH key in the middle. Find the key's line by its comment and delete it (or rewrite the file with only the keys you trust).",
+        "`sudo grep -n crackit /root/.ssh/authorized_keys`, then `sudo sed -i '/crackit/d' /root/.ssh/authorized_keys`",
+        ["ssh deploy@ledger-cache", "sudo grep -n crackit /root/.ssh/authorized_keys", "sudo sed -i '/crackit/d' /root/.ssh/authorized_keys", "exit"],
+        w => !anyFile(host(w, "ledger-cache"), "authorized_keys", /crackit/), "s1-keys"),
+      D("s6-redis", "Hardening", "Lock Redis down: listen only on 127.0.0.1, turn protected mode on, set a long random password, then restart it",
+        "All three settings live in /etc/redis/redis.conf. A restart also throws away the attacker's runtime CONFIG SET changes. Generate the password, don't invent it.",
+        "`sudo sed -i 's/^bind .*/bind 127.0.0.1 -::1/' /etc/redis/redis.conf`, `sudo sed -i 's/^protected-mode .*/protected-mode yes/' /etc/redis/redis.conf`, `echo \"requirepass $(openssl rand -hex 24)\" | sudo tee -a /etc/redis/redis.conf`, `sudo systemctl restart redis-server`",
+        ["ssh deploy@ledger-cache", "sudo sed -i 's/^bind .*/bind 127.0.0.1 -::1/' /etc/redis/redis.conf", "sudo sed -i 's/^protected-mode .*/protected-mode yes/' /etc/redis/redis.conf", "echo \"requirepass $(openssl rand -hex 24)\" | sudo tee -a /etc/redis/redis.conf", "sudo systemctl restart redis-server", "sudo ss -tlnp", "exit"],
+        w => { const h = host(w, "ledger-cache"); if (!h) return false; const c = Sim.redisConf(h), ls = Net.listeners(w, h).filter(l => l.kind === "redis"); return ls.length > 0 && ls.every(l => l.addr.startsWith("127.")) && c.protectedMode && strongPass(c.pass) && ls.every(l => l.proc.cfg.dir !== "/root/.ssh"); }, "s2-listening"),
+      D("s6-elastic", "Hardening", "Lock Elasticsearch down: listen only on localhost and turn its security (logins) on, then restart it",
+        "Both are settings in /etc/elasticsearch/elasticsearch.yml: network.host and xpack.security.enabled.",
+        "`sudo sed -i 's/^network.host:.*/network.host: 127.0.0.1/' /etc/elasticsearch/elasticsearch.yml`, `sudo sed -i 's/^xpack.security.enabled:.*/xpack.security.enabled: true/' /etc/elasticsearch/elasticsearch.yml`, `sudo systemctl restart elasticsearch`",
+        ["ssh deploy@ledger-cache", "sudo sed -i 's/^network.host:.*/network.host: 127.0.0.1/' /etc/elasticsearch/elasticsearch.yml", "sudo sed -i 's/^xpack.security.enabled:.*/xpack.security.enabled: true/' /etc/elasticsearch/elasticsearch.yml", "sudo systemctl restart elasticsearch", "exit"],
+        w => { const h = host(w, "ledger-cache"); if (!h) return false; const ls = Net.listeners(w, h).filter(l => l.kind === "elastic"); return ls.length > 0 && ls.every(l => l.addr.startsWith("127.") && l.proc.esSec); }, "s2-listening"),
+      D("s6-prove", "Scanning", "Prove it from your laptop: Redis must refuse you now",
+        "Try the same ping as before. \"Connection refused\" means nothing listens on the public address any more.",
+        "`redis-cli -h ledger-cache ping` and `nmap -p 6379,9200 ledger-cache` (after locking both down)",
+        ["ssh deploy@ledger-cache", "sudo sed -i 's/^bind .*/bind 127.0.0.1 -::1/' /etc/redis/redis.conf", "sudo systemctl restart redis-server", "exit", "redis-cli -h ledger-cache ping"],
+        (w, H) => out(H, /redis-cli\b.*ledger-cache|nmap\b.*ledger-cache/, /Connection refused|6379\/tcp\s+closed/, "laptop"), "s2-listening")
+    ] });
+
+  /* ================= sec7: stop brute force automatically (fail2ban, rate limits, outgoing rules) ================= */
+  const BOTS = ["45.155.205.12", "92.118.39.40", "185.220.101.4"], COWORKER = "198.51.100.20";
+  EX({ id: "sec7", stage: 11, sec: true, tag: "S7", icon: "🛡", title: "Security: stop brute force automatically", base: [],
+    story: `\`bank-auth\` must keep SSH reachable from anywhere (staff log in from home), so you can't just block everyone. Bots from several addresses guess passwords all day, and blocking them one by one by hand never ends. Set up the defences real servers use: a **rate limit** in the firewall, **fail2ban** to ban addresses that keep failing (without banning yourself), and **outgoing rules**, so that even if something bad gets in, it can't call home. Log in with \`ssh deploy@bank-auth\`.\n\n**Words:** *ingress* = traffic coming in, *egress* = traffic going out. Most firewalls only filter ingress; filtering egress too is what stops stolen data and crypto-miners.`,
+    why: "fail2ban plus a firewall rate limit are the standard answer to SSH brute force; egress filtering is the layer most people forget, and the one that stops a compromised machine from reaching its controller.",
+    note: "Sandbox ready. `ssh deploy@bank-auth`, then look at /var/log/auth.log.",
+    extra(w) {
+      Sim.ensure.home(w);
+      const h = server(w, "bank-auth", { ip: "203.0.113.95", priv: "10.30.6.10", vnet: "pawbank", label: "bank-auth (login server)" });
+      const r = rng(5), L = [];
+      for (let i = 0; i < 6; i++) L.push(`${ts(2, 8, 1, 10 + i * 5)} bank-auth sshd[${2100 + i}]: Failed password for alice from ${COWORKER} port ${51000 + i} ssh2`);
+      L.push(`${ts(2, 8, 2, 30)} bank-auth sshd[2110]: Accepted password for alice from ${COWORKER} port 51010 ssh2`);
+      for (let i = 0; i < 90; i++) { const ip = BOTS[i % 3], u = ["root", "admin", "ubuntu", "oracle", "test"][Math.floor(r() * 5)]; L.push(`${ts(2, 8, 10 + Math.floor(i / 3), Math.floor(r() * 60))} bank-auth sshd[${2200 + i}]: Failed password for ${u === "root" ? "" : "invalid user "}${u} from ${ip} port ${30000 + Math.floor(r() * 30000)} ssh2`); }
+      FS.write(h, "/var/log/auth.log", L.join("\n") + "\n", { m: 0o640, g: "adm" });
+      h.ufw = { on: true, in: "deny", rules: [{ action: "allow", ports: ["22"], label: "OpenSSH", from: "any" }] };
+      h.secBruteMany = { ips: BOTS };
+      // a machine on the internet the server should never talk to (a crypto-mining pool)
+      const pool = Sim.ensure.vm(w, "mine-pool", { ip: "203.0.113.250", vnet: "internet", label: "mining pool (not yours)" });
+      Sim.spawn(w, pool, { user: "root", cmd: "nginx: master process", kind: "static", listen: [{ port: 3333, addr: "0.0.0.0" }] });
+    },
+    drills: [
+      D("s7-who", "Reading logs", "Find every address that keeps failing to log in, with how many times each",
+        "Same tools as always: keep the Failed lines, pull out the IP, count. Note the one with only a few failures followed by a success: that's probably a person who mistyped.",
+        "`sudo grep \"Failed password\" /var/log/auth.log | grep -oE \"from [0-9.]+\" | sort | uniq -c | sort -rn`",
+        ["ssh deploy@bank-auth", "sudo grep \"Failed password\" /var/log/auth.log | grep -oE \"from [0-9.]+\" | sort | uniq -c | sort -rn", "exit"],
+        (w, H) => out(H, /Failed|lastb/, /45\.155\.205\.12/, "bank-auth") && out(H, /Failed|lastb/, /92\.118\.39\.40/, "bank-auth"), "s1-logs"),
+      D("s7-limit", "Firewall", "Rate-limit SSH in the firewall: an address that opens 6 or more connections within 30 seconds gets blocked",
+        "ufw's \"limit\" action does exactly that. It must be the FIRST rule for SSH: the existing \"allow OpenSSH\" would match first otherwise. Replace it.",
+        "`sudo ufw status numbered`, `sudo ufw delete allow OpenSSH`, `sudo ufw limit OpenSSH`",
+        ["ssh deploy@bank-auth", "sudo ufw status numbered", "sudo ufw delete allow OpenSSH", "sudo ufw limit OpenSSH", "sudo ufw status", "exit"],
+        w => { const h = host(w, "bank-auth"); const r = h && h.ufw.on && h.ufw.rules.find(q => q.ports.includes("22") && q.from === "any"); return !!r && r.action === "limit"; }, "s1-harden"),
+      D("s7-install", "fail2ban", "Install fail2ban",
+        "It's a normal Ubuntu package. It watches auth.log and bans addresses that fail too often.",
+        "`sudo apt update`, then `sudo apt install -y fail2ban`",
+        ["ssh deploy@bank-auth", "sudo apt update", "sudo apt install -y fail2ban", "exit"], w => !!(host(w, "bank-auth") || { pkgs: {} }).pkgs.fail2ban, "s1-harden"),
+      D("s7-jail", "fail2ban", "Configure fail2ban's SSH jail in /etc/fail2ban/jail.local: on, 5 tries within 10 minutes, ban for 1 hour, and never ban your own address (198.51.100.7)",
+        "Never edit jail.conf (updates overwrite it): put your settings in jail.local. ignoreip is your safety net so you can't lock yourself out.",
+        "`printf '[sshd]\\nenabled = true\\nmaxretry = 5\\nfindtime = 10m\\nbantime = 1h\\nignoreip = 127.0.0.1/8 ::1 198.51.100.7\\n' | sudo tee /etc/fail2ban/jail.local`",
+        ["ssh deploy@bank-auth", "sudo apt install -y fail2ban", "printf '[sshd]\\nenabled = true\\nmaxretry = 5\\nfindtime = 10m\\nbantime = 1h\\nignoreip = 127.0.0.1/8 ::1 198.51.100.7\\n' | sudo tee /etc/fail2ban/jail.local", "exit"],
+        w => { const h = host(w, "bank-auth"); if (!h) return false; const j = Sim.f2bJail(h); return j.on && j.maxretry <= 5 && j.ignore.includes(ME); }, "s1-harden"),
+      D("s7-start", "fail2ban", "Start fail2ban (and make it start at boot), then check which addresses it has banned",
+        "systemctl can enable and start in one go. fail2ban-client talks to the running fail2ban; it needs sudo.",
+        "`sudo systemctl enable --now fail2ban`, then `sudo fail2ban-client status sshd`",
+        ["ssh deploy@bank-auth", "sudo apt install -y fail2ban", "printf '[sshd]\\nenabled = true\\nmaxretry = 5\\nignoreip = 127.0.0.1/8 ::1 198.51.100.7\\n' | sudo tee /etc/fail2ban/jail.local", "sudo systemctl enable --now fail2ban", "sudo fail2ban-client status sshd", "exit"],
+        (w, H) => out(H, /fail2ban-client\s+status\s+sshd/, /Banned IP list:\s*\d/, "bank-auth"), "s1-harden"),
+      D("s7-unban", "fail2ban", "fail2ban also banned a coworker (198.51.100.20) who mistyped their password a few times. Unban them, and keep the bots banned",
+        "Look at the banned list. One address had a handful of failures and then a successful login: a person, not a bot. fail2ban-client can lift a single ban.",
+        "`sudo fail2ban-client set sshd unbanip 198.51.100.20`",
+        ["ssh deploy@bank-auth", "sudo apt install -y fail2ban", "printf '[sshd]\\nenabled = true\\nmaxretry = 5\\nignoreip = 127.0.0.1/8 ::1 198.51.100.7\\n' | sudo tee /etc/fail2ban/jail.local", "sudo systemctl enable --now fail2ban", "sudo fail2ban-client status sshd", "sudo fail2ban-client set sshd unbanip 198.51.100.20", "sudo fail2ban-client status sshd", "exit"],
+        w => { const h = host(w, "bank-auth"); return !!h && !!h.f2b && !h.f2b.banned.includes(COWORKER) && BOTS.every(b => h.f2b.banned.includes(b)) && !Sim.fw.allows(h, 22, BOTS[0]); }, "s1-harden"),
+      D("s7-egress", "Firewall", "Egress filtering: block ALL outgoing traffic by default, then allow only what the server needs: DNS (53), web (80, 443) and time (123)",
+        "Default deny outgoing, then add allow rules. A login server has no reason to connect anywhere else, so malware on it can't reach its controller or a mining pool.",
+        "`sudo ufw default deny outgoing`, `sudo ufw allow out 53`, `sudo ufw allow out 80/tcp`, `sudo ufw allow out 443/tcp`, `sudo ufw allow out 123/udp`",
+        ["ssh deploy@bank-auth", "sudo ufw allow out 53", "sudo ufw allow out 80/tcp", "sudo ufw allow out 443/tcp", "sudo ufw allow out 123/udp", "sudo ufw default deny outgoing", "exit"],
+        w => { const h = host(w, "bank-auth"); return !!h && h.ufw.on && h.ufw.outDefault === "deny" && !Sim.fw.blocksOut(h, "203.0.113.50", 443) && !Sim.fw.blocksOut(h, "10.30.6.1", 53) && Sim.fw.blocksOut(h, "203.0.113.250", 3333); }, "s2-subnets"),
+      D("s7-test", "Firewall", "Test the egress rules: from bank-auth, try to reach the mining pool at 203.0.113.250 on port 3333. It must fail now",
+        "Before the rule this connection works (try it first if you like). After default-deny outgoing, it should time out. -m 5 gives up after 5 seconds.",
+        "`curl -m 5 http://203.0.113.250:3333`",
+        ["ssh deploy@bank-auth", "sudo ufw allow out 53", "sudo ufw allow out 443/tcp", "sudo ufw default deny outgoing", "curl -m 5 http://203.0.113.250:3333", "exit"],
+        (w, H) => { const h = host(w, "bank-auth"); return !!h && h.ufw.outDefault === "deny" && out(H, /curl\b.*203\.0\.113\.250:3333/, /timed out|Failed to connect|Could not connect/i, "bank-auth"); }, "s2-subnets")
     ] });
 }
 
@@ -22411,7 +22686,19 @@ addEventListener("resize", () => { if (Academy.termEl && Academy.termEl.isConnec
     const sec = Sim.exercises.filter(x => x.sec);
     const secHead = h("div", { class: "ex-sec-head" }, h("h2", {}, "Security: find it, fix it"),
       h("p", { class: "ac-muted" }, "Hands-on security drills on servers where something is wrong. Read the logs to find who broke in, scan your own network with nmap to see what the internet can reach, and fix risky files and accounts. Everything is in plain English, and it all works the same way on real Linux servers."),
-      h("p", { class: "ex-sec-rule" }, h("b", {}, "The golden rule: "), "only scan, test or investigate machines you own or have written permission to test. Doing it to anyone else's systems can be a crime."));
+      h("p", { class: "ex-sec-rule" }, h("b", {}, "The golden rule: "), "only scan, test or investigate machines you own or have written permission to test. Doing it to anyone else's systems can be a crime."),
+      h("details", { class: "ex-primer" }, h("summary", {}, "Network security in plain English (read this first)"),
+        h("ul", {}, [
+          "- **IP address and port.** The IP is the building, the port is the door number. `22` SSH, `80` web, `443` secure web, `5432` Postgres, `6379` Redis, `9200` Elasticsearch, `2375` Docker's control port.",
+          "- **Listening.** A program waiting at a door. `0.0.0.0` means \"every door of the building, including the street\"; `127.0.0.1` means \"only from inside\". Databases should listen on `127.0.0.1` or a private address, never the street.",
+          "- **Open, closed, filtered.** What `nmap` reports: someone answers, nobody's home, or a firewall silently drops the knock. For anything private you want filtered.",
+          "- **Firewall, first match wins.** Rules are read top to bottom and the first one that fits decides. A block placed under an allow does nothing.",
+          "- **Ingress and egress.** Traffic in and traffic out. Most people only filter what comes in; filtering what goes out stops a hacked machine from calling home or sending your data away.",
+          "- **Segmentation.** Put things in separate networks and only allow the paths you need (web server to database, nothing else), so one break-in doesn't open everything.",
+          "- **Encryption.** HTTP, FTP and telnet send passwords as readable text that anyone on the path can capture. Use HTTPS, SFTP and SSH.",
+          "- **The usual break-ins.** Guessed passwords (stop with keys and fail2ban), forgotten open services (find with nmap, close with bind and firewall), and leaked secrets (keep them out of files, history and Git).",
+          "- **After a break-in.** Look before you fix, remove how they get back in (scheduled jobs, SSH keys, accounts) before you kill their programs, rotate every password they could have seen, and prove each fix from the outside."
+        ].map(t => h("li", { html: this.md(t.replace(/^- /, "")) })))));
     return h("div", { class: "ex-home" }, head, h("div", { class: "ex-grid" }, Sim.exercises.filter(x => !x.sec).map(card)), sec.length ? secHead : null, sec.length ? h("div", { class: "ex-grid" }, sec.map(card)) : null);
   };
   const picker0 = A.picker;

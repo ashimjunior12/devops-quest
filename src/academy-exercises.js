@@ -80,7 +80,19 @@
     const sec = Sim.exercises.filter(x => x.sec);
     const secHead = h("div", { class: "ex-sec-head" }, h("h2", {}, "Security: find it, fix it"),
       h("p", { class: "ac-muted" }, "Hands-on security drills on servers where something is wrong. Read the logs to find who broke in, scan your own network with nmap to see what the internet can reach, and fix risky files and accounts. Everything is in plain English, and it all works the same way on real Linux servers."),
-      h("p", { class: "ex-sec-rule" }, h("b", {}, "The golden rule: "), "only scan, test or investigate machines you own or have written permission to test. Doing it to anyone else's systems can be a crime."));
+      h("p", { class: "ex-sec-rule" }, h("b", {}, "The golden rule: "), "only scan, test or investigate machines you own or have written permission to test. Doing it to anyone else's systems can be a crime."),
+      h("details", { class: "ex-primer" }, h("summary", {}, "Network security in plain English (read this first)"),
+        h("ul", {}, [
+          "- **IP address and port.** The IP is the building, the port is the door number. `22` SSH, `80` web, `443` secure web, `5432` Postgres, `6379` Redis, `9200` Elasticsearch, `2375` Docker's control port.",
+          "- **Listening.** A program waiting at a door. `0.0.0.0` means \"every door of the building, including the street\"; `127.0.0.1` means \"only from inside\". Databases should listen on `127.0.0.1` or a private address, never the street.",
+          "- **Open, closed, filtered.** What `nmap` reports: someone answers, nobody's home, or a firewall silently drops the knock. For anything private you want filtered.",
+          "- **Firewall, first match wins.** Rules are read top to bottom and the first one that fits decides. A block placed under an allow does nothing.",
+          "- **Ingress and egress.** Traffic in and traffic out. Most people only filter what comes in; filtering what goes out stops a hacked machine from calling home or sending your data away.",
+          "- **Segmentation.** Put things in separate networks and only allow the paths you need (web server to database, nothing else), so one break-in doesn't open everything.",
+          "- **Encryption.** HTTP, FTP and telnet send passwords as readable text that anyone on the path can capture. Use HTTPS, SFTP and SSH.",
+          "- **The usual break-ins.** Guessed passwords (stop with keys and fail2ban), forgotten open services (find with nmap, close with bind and firewall), and leaked secrets (keep them out of files, history and Git).",
+          "- **After a break-in.** Look before you fix, remove how they get back in (scheduled jobs, SSH keys, accounts) before you kill their programs, rotate every password they could have seen, and prove each fix from the outside."
+        ].map(t => h("li", { html: this.md(t.replace(/^- /, "")) })))));
     return h("div", { class: "ex-home" }, head, h("div", { class: "ex-grid" }, Sim.exercises.filter(x => !x.sec).map(card)), sec.length ? secHead : null, sec.length ? h("div", { class: "ex-grid" }, sec.map(card)) : null);
   };
   const picker0 = A.picker;
