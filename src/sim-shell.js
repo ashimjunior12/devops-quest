@@ -325,7 +325,13 @@ Sim.runCommand = (x, words) => {
   if (!fn || ((x.f.ctr || x.f.k8s) && !Sim.ctrCmds.includes(key))) { x.error(`${x.f.ctr || x.f.k8s ? "sh" : "bash"}: ${name}: command not found`); const qm = x.w.active && Sim.mission(x.w.active); if (qm && qm.quiz && !(x.w.answers[qm.id] != null && Sim.quizOk(x.w, qm, x.w.answers[qm.id])) && /^[\w.%:/-]+$/.test(name) && !/^[a-z]+-?[a-z]*$/.test(name) || (qm && qm.quiz && words.length <= 3 && /^\d/.test(name))) x.error(C.yellow(`[academy] Answering the question? Type: submit ${words.join(" ")}`)); return 127; }
   x.cmdName = name;
   try { const r = fn(x, args); return typeof r === "number" ? r : 0; }
-  catch (e) { if (e && e.simExit != null) { if (e.msg) x.error(e.msg); return e.simExit; } throw e; }
+  catch (e) {
+    if (e && e.simExit != null) { if (e.msg) x.error(e.msg); return e.simExit; }
+    // break, return, exit... travel as errors with their own fields; a plain Error here means the command got arguments it can't read
+    if (!(e instanceof Error) || Object.keys(e).length || /^bash:/.test(e.message)) throw e;
+    if (Sim.onCrash) Sim.onCrash(e, words);
+    x.error(`${name}: can't read this command: a value is missing or misspelled\n  ${words.join(" ")}\nTry 'help ${name}' to see how it's used.`); return 2;
+  }
 };
 // Inside containers/pods only a minimal toolbox exists (like a slim image)
 Sim.ctrCmds = ["caddy", "ls", "cd", "pwd", "cat", "echo", "env", "printenv", "whoami", "id", "ps", "hostname", "exit", "head", "tail", "grep", "wc", "wget", "curl", "node", "psql", "pg_dump", "sh", "sleep", "true", "false", "df", "clear", "touch", "mkdir", "rm", "export", "history", "submit", "help", "date", "uname", "seq", "sort", "uniq", "cut", "nslookup", "host", "mv", "cp", "find"];
@@ -377,7 +383,7 @@ Sim.exec = (w, line) => {
   const x = Sim.ctx(w, f);
   let code;
   try { const list = Sim.parseLine(line); code = Sim.runList(x, list); }
-  catch (e) { if (e && e.simExit != null) { code = e.simExit; if (e.msg) x.error(e.msg); } else if (e instanceof Error && /^bash:/.test(e.message)) { x.error(e.message); code = 2; } else throw e; }
+  catch (e) { if (e && e.simExit != null) { code = e.simExit; if (e.msg) x.error(e.msg); } else if (e instanceof Error && /^bash:/.test(e.message)) { x.error(e.message); code = 2; } else if (e && (e.loopBreak || e.loopCont)) { x.error(`bash: ${e.message}: only meaningful in a \`for', \`while', or \`until' loop`); code = 0; } else if (e && e.fnReturn) { x.error("bash: return: can only `return' from a function or sourced script"); code = 2; } else throw e; }
   f.last = code;
   Sim.logCmd(w, f, line, code, x);
   Sim.tick(w, 1);

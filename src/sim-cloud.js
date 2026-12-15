@@ -125,7 +125,7 @@ Sim.tickers.push({ name: "alb-health", run(w) {
 
 /* ---------- Terraform ---------- */
 const TF = Sim.tf = {};
-const UNK = { unknown: true }; const isUnk = v => v && typeof v === "object" && v.unknown === true;
+const UNK = { unknown: true }; const isUnk = v => v && typeof v === "object" && v.unknown === true; const deepUnk = v => !!v && typeof v === "object" && (isUnk(v) || Object.values(v).some(deepUnk));
 TF.schemas = {
   aws_instance: { req: ["ami", "instance_type"], opt: ["key_name", "vpc_security_group_ids", "subnet_id", "user_data", "tags", "associate_public_ip_address", "iam_instance_profile"], computed: ["id", "arn", "public_ip", "private_ip", "public_dns"], replace: ["ami", "user_data", "subnet_id", "key_name"] },
   aws_security_group: { opt: ["name", "description", "vpc_id", "tags"], blocks: ["ingress", "egress"], computed: ["id", "arn"], replace: ["name", "vpc_id"] },
@@ -213,7 +213,7 @@ TF.eval = (v, ctx) => {
   if (Array.isArray(v)) return v.map(e => TF.eval(e, ctx));
   if (v.tpl) { const parts = v.tpl.map(p => typeof p === "string" ? p : TF.eval(p, ctx)); return parts.some(isUnk) ? UNK : parts.map(p => (p && typeof p === "object" ? JSON.stringify(p) : p)).join(""); }
   if (v.ref) return ctx.ref(v.ref);
-  if (v.fn) { const args = v.args.map(a => TF.eval(a, ctx)); if (args.some(isUnk)) return UNK; const f = TF.fn[v.fn]; if (!f) throw new Error(`Call to unknown function: There is no function named "${v.fn}".`); return f(ctx.x, ctx.dir, args); }
+  if (v.fn) { const args = v.args.map(a => TF.eval(a, ctx)); if (args.some(isUnk) || (/^(join|format|jsonencode|yamlencode|toset|sort|distinct|contains|templatefile|base64encode)$/.test(v.fn) && args.some(deepUnk))) return UNK; const f = TF.fn[v.fn]; if (!f) throw new Error(`Call to unknown function: There is no function named "${v.fn}".`); return f(ctx.x, ctx.dir, args); }
   if (v.op) { const l = TF.eval(v.l, ctx), r = TF.eval(v.r, ctx); if (isUnk(l) || isUnk(r)) return UNK; switch (v.op) { case "+": return l + r; case "-": return l - r; case "*": return l * r; case "/": return l / r; case "%": return l % r; case "==": return l === r; case "!=": return l !== r; case ">": return l > r; case "<": return l < r; case ">=": return l >= r; case "<=": return l <= r; case "&&": return l && r; case "||": return l || r; } }
   if (v.cond) { const c = TF.eval(v.cond, ctx); return isUnk(c) ? UNK : TF.eval(c ? v.a : v.b, ctx); }
   const o = {}; for (const [k, e] of Object.entries(v)) o[k] = TF.eval(e, ctx); return o;

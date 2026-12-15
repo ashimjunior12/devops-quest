@@ -411,3 +411,57 @@ test("saving into a missing folder reports which folder, and the suggested comma
   Sim.exec(w, "sudo mkdir -p /srv/catshop && sudo chown deploy:deploy /srv/catshop");
   assert.equal(Sim.writeFileAs(w, null, "/srv/catshop/Caddyfile", "x").ok, true);
 });
+
+/* ---------- playing the way people really play ---------- */
+const everySet = [...Sim.missions, ...Sim.reviews, ...Sim.exercises];
+const replay = (w, m, steps, ticked, change = c => c, after = x => x) => {
+  for (const s of steps) {
+    if (typeof s === "string" && !w.pending) Sim.exec(w, change(s)); else Sim.runStep(w, s);
+    w = after(w); for (const [k, v] of Object.entries(Sim.evaluate(w, m))) if (v) ticked[k] = true;
+  }
+  Sim.tick(w, 1); for (const [k, v] of Object.entries(Sim.evaluate(w, m))) if (v) ticked[k] = true;
+  return Array.from(m.tasks.filter(t => !ticked[t.id]), t => t.id);
+};
+test("reloading the page after every step doesn't break any mission, review or exercise", () => {
+  const bad = [];
+  for (const m of everySet) { const w = Sim.newWorld(42); Sim.startMission(w, m.id); const miss = replay(w, m, m.solution, {}, c => c, x => Sim.upgradeWorld(JSON.parse(JSON.stringify(x)))); if (miss.length) bad.push(`${m.id}: ${miss}`); }
+  assert.deepStrictEqual(bad, []);
+});
+test("coming back to a half-done mission keeps your work and what you already proved", () => {
+  const bad = [];
+  for (const m of Sim.missions) for (const part of [0.25, 0.5, 0.75]) {
+    const w = Sim.newWorld(42), ticked = {}, k = Math.floor(m.solution.length * part); Sim.startMission(w, m.id);
+    replay(w, m, m.solution.slice(0, k), ticked); if (w.pending) continue;
+    const sess = JSON.parse(JSON.stringify(w.sess));
+    Sim.startMission(w, m.id, { resume: true }); assert.equal(w.sess.stack.length, 1, "a new terminal on the laptop");
+    w.sess = sess; // the learner logs back in to where they were
+    const miss = replay(w, m, m.solution.slice(k), ticked); if (miss.length) bad.push(`${m.id} from step ${k}: ${miss}`);
+  }
+  assert.deepStrictEqual(bad, []);
+});
+test("other correct spellings of a command tick the same tasks", () => {
+  const outside = f => c => c.split(/('[^']*'|"[^"]*")/).map((p, i) => (i % 2 ? p : f(p))).join("");
+  const ways = {
+    "extra spaces": outside(p => p.replace(/ /g, "  ")), k: c => c.replace(/^kubectl /, "k "), "kubectl -n first": c => c.replace(/^kubectl ([^|"']*) -n (\S+)/, "kubectl -n $2 $1"),
+    "docker container": c => c.replace(/^docker ps\b/, "docker container ls").replace(/^docker (logs|exec|stop|start|rm|inspect|run) /, "docker container $1 "),
+    "docker-compose": c => c.replace(/^docker compose /, "docker-compose "), "git long": c => c.replace(/^git commit -m /, "git commit --message ").replace(/^git switch -c /, "git checkout -b "),
+    "push HEAD": c => c.replace(/^git push -u origin \S+/, "git push -u origin HEAD"), less: c => c.replace(/^cat (\S+)$/, "less $1"),
+    journalctl: c => c.replace(/journalctl -u (\S+)/, "journalctl --unit=$1"), "aws region": c => c.replace(/^aws /, "aws --region eu-central-1 "), mkdir: c => c.replace(/mkdir -p /, "mkdir --parents ")
+  }, bad = [];
+  for (const [name, f] of Object.entries(ways)) for (const m of everySet) {
+    if (!m.solution.some(s => typeof s === "string" && f(s) !== s)) continue;
+    const w = Sim.newWorld(42); Sim.startMission(w, m.id); const miss = replay(w, m, m.solution, {}, f); if (miss.length) bad.push(`[${name}] ${m.id}: ${miss}`);
+  }
+  assert.deepStrictEqual(bad, []);
+});
+test("a half-typed command gets a normal error, never a simulator crash", () => {
+  const S = loadSim(); S.onCrash = null; const w = S.newWorld();
+  S.startMission(w, "s3-box");
+  for (const c of ["docker run -p", "docker network create", "ln -s", "break", "return", "service", "curl -H"]) { const r = S.exec(w, c); assert.ok(Array.isArray(r.out) || r.out.length >= 0, c); }
+  assert.match(Array.from(S.exec(w, "docker run -p").out).join("\n"), /missing or misspelled/);
+});
+
+test("with several workflows, gh run watch/approve pick the deployment that's waiting; the Stage 4 review works after every mission", () => {
+  const w = Sim.newWorld(42);
+  for (const m of [...Sim.missions, Sim.reviews.find(r => r.id === "rv4")]) { Sim.startMission(w, m.id); const miss = replay(w, m, m.solution, {}); if (m.id === "rv4") assert.deepStrictEqual(miss, []); }
+});

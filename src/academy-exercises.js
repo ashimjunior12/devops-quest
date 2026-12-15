@@ -22,7 +22,7 @@
   A.leaveExWorld = function () { if (!this.mainW) return; this.saveExWorld(); this.w = this.mainW; this.mainW = null; this.lastFx = this.w.seq; };
   A.save = function () {
     clearTimeout(this._st);
-    this._st = setTimeout(() => { this._st = null; try { localStorage.setItem(this.key, JSON.stringify({ w: this.mainW || this.w, prog: this.prog })); } catch (e) { /* storage full or blocked */ } this.saveExWorld(); }, 300);
+    this._st = setTimeout(() => { this._st = null; this.store(); this.saveExWorld(); }, 300);
   };
   A.resetEx = function (id) {
     const s = exs(id); s.resets++; s.lv = {}; s.focus = null;

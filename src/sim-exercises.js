@@ -311,7 +311,7 @@ Sim.exercises = [];
         "Never push straight to main: branch, commit, then push with `-u` so Git remembers where the branch lives.",
         "`git switch -c lab/readme`, `echo '...' >> README.md`, `git commit -am '...'`, `git push -u origin lab/readme`",
         ["cd ~/catshop", "git switch -c lab/readme", "echo 'Practice line' >> README.md", "git commit -am 'Practice change'", "git push -u origin lab/readme"],
-        (w, H) => H.ran(/git\s+push\b.*lab\/readme/), "s4-gates"),
+        (w, H) => H.ran(/git\s+push\b.*lab\/readme/) || (H.ran(/git\s+push\b/) && !!(w.gh && w.gh.branches["lab/readme"])), "s4-gates"),
       D("e4-pr", "Pull requests", "Open a pull request for `lab/readme`, then watch its checks",
         "The gh CLI can open a PR with the commit message as its text, then follow the checks live.",
         "`gh pr create --fill`, then `gh pr checks --watch`",

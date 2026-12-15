@@ -676,7 +676,7 @@ Dk.compose = (x, a) => {
       if (!d.nets[net]) { d.nets[net] = { name: net, subnet: `172.${d.netSeq++}.0`, next: 2 }; line(`Network ${net}`, "Created"); }
       for (const v of P.vols) if (!d.vols[`${P.project}_${v}`]) { d.vols[`${P.project}_${v}`] = { name: `${P.project}_${v}`, created: w.tick, data: {} }; line(`Volume "${P.project}_${v}"`, "Created"); }
       // order by depends_on
-      const order = []; const seen = new Set(); const visit = n => { if (seen.has(n)) return; seen.add(n); P.svcs[n].deps.forEach(dd => visit(dd.name)); order.push(n); };
+      const order = []; const seen = new Set(); const visit = n => { if (seen.has(n)) return; if (!P.svcs[n]) Sim.die(1, `no such service: ${n}`); seen.add(n); P.svcs[n].deps.forEach(dd => visit(dd.name)); order.push(n); };
       (only.length ? only : Object.keys(P.svcs)).forEach(visit);
       const buildLogs = [];
       for (const n of order) {

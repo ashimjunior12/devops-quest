@@ -62,8 +62,8 @@ Object.assign(Sim.cmds, {
       }
       case "restore": { const st = r.includes("--staged"); for (const p of r.filter(s => !s.startsWith("-"))) { const rel = relOf(p); if (st) delete repo.staged[rel]; else if (rel in headFiles()) FS.write(h, dir + "/" + rel, headFiles()[rel]); } return 0; }
       case "commit": {
-        const [f] = flags(r, "m:"); const msg = f.m;
-        if (f.a) for (const [k, p] of changes().unstaged) repo.staged[p] = k === "deleted" ? null : work()[p];
+        const [f] = flags(r, "m: message:"); const msg = f.m || (typeof f.message === "string" ? f.message : "");
+        if (f.a || f.all) for (const [k, p] of changes().unstaged) repo.staged[p] = k === "deleted" ? null : work()[p];
         if (!msg) { x.error("Aborting commit due to empty commit message.\n" + C.dim("(use: git commit -m \"what you changed\")")); return 1; }
         const st = repo.staged; const hf = headFiles(); if (!Object.keys(st).some(p => st[p] !== hf[p])) { x.print(`On branch ${repo.branch}\nnothing to commit, working tree clean`); return 1; }
         const files = { ...hf }; for (const [p, c] of Object.entries(st)) { if (c === null) delete files[p]; else files[p] = c; }
@@ -210,7 +210,7 @@ Git.push = (x, repo, dir, r) => {
   const w = x.w; const gh = Sim.ensureGh(w);
   if (!repo.remote) { x.error("fatal: No configured push destination.\nEither specify the URL from the command-line or configure a remote repository using\n\n    git remote add <name> <url>\n\nand then push using the remote name\n\n    git push <name>"); return 128; }
   const ops = r.filter(s => !s.startsWith("-")); const force = r.includes("--force") || r.includes("-f");
-  const branch = (ops[1] || repo.branch).replace(/^HEAD:/, "").split(":").pop();
+  const branch = (!ops[1] || ops[1] === "HEAD" ? repo.branch : ops[1]).replace(/^HEAD:/, "").split(":").pop();
   const local = repo.branches[repo.branch]; if (!local) { x.error(`error: src refspec ${branch} does not match any\nerror: failed to push some refs to '${repo.remote.url}'`); return 1; }
   const remote = gh.branches[branch];
   Object.assign(gh.commits, JSON.parse(JSON.stringify(repo.commits)));
@@ -454,7 +454,8 @@ Object.assign(Sim.cmds, {
     if (!grp || grp === "--help") { x.print("Work seamlessly with GitHub from the command line.\n\nCORE COMMANDS\n  pr, run, secret, variable, workflow, repo, api, auth"); return 0; }
     if (grp === "auth") { x.print("github.com\n  ✓ Logged in to github.com account you (keyring)\n  - Active account: true\n  - Token scopes: 'repo', 'workflow'"); return 0; }
     if (!gh) { x.error("GraphQL: Could not resolve to a Repository with the name 'you/catshop'. (repository)\n" + C.dim("(push your code first: git remote add origin git@github.com:you/catshop.git && git push -u origin main)")); return 1; }
-    const run = id => id ? gh.runs.find(z => z.id === Number(id)) : gh.runs[0];
+    // without an ID: the newest commit may have started several workflows. Prefer one that's still going, then the biggest pipeline.
+    const run = id => { if (id) return gh.runs.find(z => z.id === Number(id)); const same = gh.runs.filter(z => z.sha === gh.runs[0].sha && z.event === gh.runs[0].event), live = same.filter(z => z.status !== "completed"); return (live.length ? live : same).reduce((a, b) => (b.jobs.length > a.jobs.length ? b : a), (live.length ? live : same)[0]); };
     switch (grp) {
       case "repo": x.print(`${gh.repo}\nCatShop: toys your cat will ignore\n\n${Object.keys(gh.branches).length} branches · ${gh.runs.length} workflow runs`); return 0;
       case "run": {
@@ -471,7 +472,7 @@ Object.assign(Sim.cmds, {
         if (verb === "view" && r.includes("--web")) { const z = run(r.find(v => !v.startsWith("-"))); if (!z) { x.error("run not found"); return 1; } x.print(`Opening https://github.com/${gh.repo}/actions/runs/${z.id} in your browser.\n${C.dim("[sim] There's no browser here: the Pipeline tab next to the terminal shows the same run.")}`); return 0; }
         if (verb === "cancel") { const z = run(r.find(v => !v.startsWith("-"))) ; if (!z) { x.error("run not found"); return 1; } if (z.status === "completed") { x.error(`X Run ${z.id} (${z.name}) cannot be cancelled: it has already completed`); return 1; } z.status = "completed"; z.conclusion = "cancelled"; z.jobs.forEach(j => { if (j.status !== "completed") { j.status = "completed"; j.conclusion = "cancelled"; } }); x.print(`✓ Request to cancel run ${z.id} submitted.`); return 0; }
         if (verb === "rerun") { const z = run(r.find(v => !v.startsWith("-"))); if (!z) { x.error("run not found"); return 1; } if (r.includes("--failed") && z.conclusion !== "failure") { x.error(`X Run ${z.id} has no failed jobs to rerun`); return 1; } GHA.trigger(w, z.event, z.branch, z.sha, { pr: z.pr }); x.print(`✓ Requested rerun of run ${z.id}`); return 0; }
-        if (verb === "approve") { const z = run(r[0]); if (!z || !GHA.approve(w, z.id)) { x.error("no deployments waiting for approval"); return 1; } x.print(`${C.dim("[sim] in GitHub this is the \"Review deployments\" button")}\n✓ Approved pending deployments for run ${z.id}`); return 0; }
+        if (verb === "approve") { const waits = q => q.jobs.some(j => j.status === "waiting"), z = r[0] ? run(r[0]) : gh.runs.find(waits); if (!z || !waits(z)) { x.error(`no deployments are waiting for approval${(z || gh.runs[0] || {}).status === "in_progress" ? ". The pipeline is still running: wait for it with gh run watch, then approve" : ""}`); return 1; } GHA.approve(w, z.id); x.print(`${C.dim("[sim] in GitHub this is the \"Review deployments\" button")}\n✓ Approved pending deployments for run ${z.id}`); return 0; }
         x.error(`unknown command "${verb}" for "gh run"`); return 1;
       }
       case "workflow": {

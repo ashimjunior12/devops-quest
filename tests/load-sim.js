@@ -9,6 +9,7 @@ function loadSim() {
   const ctx = { console, btoa: s => Buffer.from(s, "binary").toString("base64"), atob: s => Buffer.from(s, "base64").toString("binary") };
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: "sim.js" });
+  ctx.Sim.onCrash = e => { throw e; }; // tests want the real error, not the friendly message
   return ctx.Sim;
 }
 module.exports = { loadSim, ORDER };

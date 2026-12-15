@@ -167,14 +167,20 @@ Sim.fx = (w, e) => { w.fx.push({ ...e, t: w.tick, id: ++w.seq }); if (w.fx.lengt
 // Solution steps: "a shell command" | { run: w => "a command worked out now" } | { edit: path, text, host? } | { answer } | { tick: n } | { approve: true }
 Sim.quizOk = (w, m, ans) => { ans = String(ans).trim(); return m.quiz.check ? !!m.quiz.check(w, ans) : m.quiz.a.test(ans); };
 Sim.mission = id => Sim.missions.find(m => m.id === id);
-Sim.startMission = (w, id) => {
+// o.resume: the learner comes back to a mission they already started. Setup would put the original problem back and
+// overwrite their work, and many checks read the command history ("you deleted a pod, then ..."), so neither is reset:
+// they only get a new terminal on the laptop. (Options → Re-run setup still restores the starting point.)
+Sim.startMission = (w, id, o = {}) => {
   const m = Sim.mission(id); if (!m) return;
   w.active = id; w.pending = null;
+  if (o.resume && w.mstart[id] != null) { Sim.ensure.home(w); return null; }
   const note = m.setup ? m.setup(w) : null;
   // the mission clock starts after setup, so setup's own actions never count as the learner's
   w.mstart[id] = w.seq; (w.mtick = w.mtick || {})[id] = w.tick;
   return note || null;
 };
+// "ssh deploy@vps1" and friends: the logins a mission's own steps use
+Sim.sshTargets = m => [...new Set((m.solution || []).filter(s => typeof s === "string" && /^ssh\s+(-i\s+\S+\s+)?[\w.-]+@[\w.-]+$/.test(s)))].slice(0, 3);
 Sim.helpers = (w, m) => {
   const since = w.mstart[m.id] ?? 0;
   const logs = () => w.log.filter(l => l.seq > since);
