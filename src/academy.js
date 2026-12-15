@@ -718,9 +718,27 @@ const Academy = {
     const flash = (t, bad) => { msg.textContent = `[ ${t} ]`; msg.className = "ac-nano-msg" + (bad ? " bad" : " ok"); msg.dataset.sticky = "1"; clearTimeout(this.nanoMsgT); this.nanoMsgT = setTimeout(() => { delete msg.dataset.sticky; lintNow(); }, 2200); };
     const refresh = () => { const n = ta.value.split("\n").length; gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); gutter.scrollTop = ta.scrollTop; modTag.textContent = ta.value !== (saved ?? orig) || saved === null && ta.value ? "Modified" : ""; lintNow(); };
     let asking = false;
+    // The file's folder is missing: say so until it's fixed, and offer the real commands that create it
+    const noFolder = dir => {
+      clearTimeout(this.nanoMsgT); msg.dataset.sticky = "1"; msg.className = "ac-nano-msg ask"; msg.innerHTML = "";
+      msg.append(`Can't save yet: the folder ${dir} doesn't exist on ${host.cname || host.name}. `);
+      if (ed.ctr) return;
+      const user = Sim.frame(w).user, mk = `mkdir -p ${dir}`;
+      let up = Sim.dirname(dir); while (up !== "/" && !FS.get(host, up)) up = Sim.dirname(up);
+      const cmd = FS.can(host, user, up, 2) ? mk : `sudo ${mk} && sudo chown ${user}:${user} ${dir}`;
+      msg.append(h("button", { type: "button", class: "ac-nano-yn", title: cmd, onclick: () => {
+        const ask = w.pending; w.pending = null; // an unanswered prompt in the terminal must not swallow the command
+        const r = Sim.exec(w, cmd); w.pending = ask; w.editor = ed;
+        this.print([`\x1b[2m[${prog}] ran: ${cmd}\x1b[0m`, ...(r.out || [])]);
+        delete msg.dataset.sticky;
+        if (FS.isDir(host, dir)) save(); else flash(`Could not create ${dir}. Exit and run: ${cmd}`, true);
+        ta.focus();
+      } }, "Create it and save"), h("div", {}, `Runs: ${cmd}`));
+    };
     const save = () => {
       w.editor = ed;
       const r = Sim.writeFileAs(w, ed.ctr ? null : ed.host, path, ta.value, { user: ed.user });
+      if (r.noDir) { noFolder(r.noDir); Sfx.play("bad"); return false; }
       if (!r.ok) { flash(r.err.replace(/^"[^"]*" /, ""), true); Sfx.play("bad"); return false; }
       saved = ta.value; const lines = ta.value.split("\n").length; flash(`Wrote ${lines} line${lines === 1 ? "" : "s"}`); Sfx.play("pop");
       this.print([`\x1b[2m[${prog}] saved ${path}\x1b[0m`]); if (w.say && w.say.length) this.print(w.say.splice(0));
@@ -769,6 +787,7 @@ const Academy = {
     else openOverlay(box, () => {});
     refresh();
     if (prefill != null && prefill !== existing) { msg.dataset.sticky = "1"; msg.className = "ac-nano-msg ask"; msg.textContent = "[ Filled in from the solution. Not saved yet: press Ctrl+S to save, then Ctrl+X to exit ]"; }
+    if (host && !FS.isDir(host, Sim.dirname(path))) noFolder(Sim.dirname(path));
     setTimeout(() => { ta.focus({ preventScroll: true }); ta.setSelectionRange(0, 0); }, 30);
   },
 
