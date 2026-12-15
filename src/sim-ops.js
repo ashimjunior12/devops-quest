@@ -15,7 +15,7 @@ Sim._now = SIM_BASE;
   const nw0 = Sim.newWorld;
   Sim.newWorld = (...args) => { Sim._now = SIM_BASE; const w = nw0(...args); Sim._now = Sim.now(w); return w; };
   const start0 = Sim.startMission;
-  Sim.startMission = (w, id) => { Sim._now = Sim.now(w); return start0(w, id); };
+  Sim.startMission = (w, id, o) => { Sim._now = Sim.now(w); return start0(w, id, o); };
 }
 Sim.fileAgeDays = (w, n) => (Sim.now(w) - (n.mt ?? SIM_BASE)) / 86400000;
 Sim.lsDate = ms => { const d = new Date(ms); return `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`; };

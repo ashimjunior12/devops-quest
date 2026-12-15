@@ -38,7 +38,21 @@ E.vm = (w, name, o) => {
   return h;
 };
 // saved worlds from older versions: bring their servers up to what new ones get
-Sim.upgradeWorld = w => { Object.values(w.hosts || {}).forEach(h => { if (h.kind !== "laptop" && h.pkgs) h.pkgs.dnsutils = true; }); return w; };
+Sim.upgradeWorld = w => { Object.values(w.hosts || {}).forEach(h => { if (h.kind !== "laptop" && h.pkgs) h.pkgs.dnsutils = true; }); Sim.relink(w); return w; };
+// Saving the world as JSON turns one shared object into two copies: a running database and its volume would drift apart,
+// and the data would be gone after the next restart. After loading, join them again (the running process has the newest data).
+Sim.relink = w => {
+  for (const h of Object.values(w.hosts || {})) {
+    for (const c of Object.values((h.docker && h.docker.ctrs) || {})) for (const p of c.procs || []) if (p.kind === "pg" && p.pg && p.pg.vol) {
+      const v = Sim.db.vol(w, h, c) || (c.anonVol = c.anonVol || p.pg.vol); v.data = p.pg.vol.data; p.pg.vol = v;
+    }
+    if (h.redisData) for (const p of h.procs || []) if (p.kind === "redis" && p.store) h.redisData = p.store;
+  }
+  for (const c of Object.values((w.k8s && w.k8s.clusters) || {})) for (const p of K.list(c, "Pod", "*")) {
+    const pr = p.status && p.status.proc; if (!pr || pr.kind !== "redis" || !pr.persisted) continue;
+    const v = K.mountedVol(c, p, "/data"); if (v) v.redis = pr.store;
+  }
+};
 // web1: a fresh VPS from the (fictional) provider Nimbus, exactly as their welcome email describes it
 E.web1 = w => {
   const fresh = !w.hosts.web1;

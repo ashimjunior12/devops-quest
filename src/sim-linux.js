@@ -597,7 +597,6 @@ Object.assign(Sim.cmds, {
       return 0;
     }
     if (verb === "enable") {
-      if (h.ufw.on) { x.print("Firewall is active and enabled on system startup"); return 0; }
       x.ask("Command may disrupt existing ssh connections. Proceed with operation (y|n)? ", "ufwEnable", { cmd: "ufw enable" }); return 0;
     }
     if (verb === "disable") { h.ufw.on = false; x.print("Firewall stopped and disabled on system startup"); return 0; }

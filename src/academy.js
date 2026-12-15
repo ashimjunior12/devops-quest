@@ -11,7 +11,19 @@ const Academy = {
     this.w = d && d.w && d.w.v === 1 ? Sim.upgradeWorld(d.w) : Sim.newWorld(1000 + this.prog.resets);
     this.lastFx = this.w.seq;
   },
-  save() { clearTimeout(this._st); this._st = setTimeout(() => { this._st = null; try { localStorage.setItem(this.key, JSON.stringify({ w: this.w, prog: this.prog })); } catch (e) { /* storage full or blocked: keep playing */ } }, 300); },
+  save() { clearTimeout(this._st); this._st = setTimeout(() => { this._st = null; this.store(); }, 300); },
+  // Save the main world and your progress. If the browser's storage is full, make room step by step: progress is never dropped silently.
+  store() {
+    const w = this.mainW || this.w, put = d => { try { localStorage.setItem(this.key, JSON.stringify(d)); return true; } catch (e) { return false; } };
+    if (put({ w, prog: this.prog })) return true;
+    const slim = { ...w, log: w.log.slice(-200).map(l => ({ ...l, out: (l.out || "").slice(0, 1500) })) };
+    if (put({ w: slim, prog: this.prog })) return true;
+    try { localStorage.removeItem("devopsquest.academy.ex.v1"); } catch (e) { /* blocked */ }
+    if (put({ w: slim, prog: this.prog })) return true;
+    const ok = put({ prog: this.prog });
+    if (!this._full) { this._full = true; toast(ok ? "Your browser's storage is full. Your progress and XP are saved, but the simulated servers start fresh after a reload. Options → Reset the sandbox frees space." : "Your browser is blocking storage, so progress can't be saved in this window."); }
+    return ok;
+  },
   resetSandbox() {
     this.prog.resets++; this.w = Sim.newWorld(1000 + this.prog.resets); this.lastFx = this.w.seq; this.prog.lines = [];
     if (this.cur) this.note(Sim.startMission(this.w, this.cur));
@@ -148,12 +160,19 @@ const Academy = {
     this.cur = id; this.solPtr = 0;
     this.tab = this.prog.learnFirst !== false && !this.prog.done[id] && !(this.prog.read || {})[id] && !Object.keys(this.prog.tasks[id] || {}).length ? "learn" : "practice";
     acHash("#academy/" + id);
-    const note = Sim.startMission(this.w, id);
+    // coming back to a mission that's only half done: keep what you did, and (if nothing else was opened since) your terminal session too
+    const m = Sim.mission(id), st = this.prog.tasks[id] || {}, w = this.w;
+    const begun = !this.prog.done[id] && w.mstart[id] != null && (w.active === id || m.tasks.some(t => st[t.id]));
+    if (begun && w.active === id) {
+      w.pending = null; this.render(); this.note("Welcome back. Everything is as you left it."); this.evaluate(); this.save(); window.scrollTo(0, 0); return;
+    }
+    const wasAway = begun && Sim.sshTargets(m);
+    const note = Sim.startMission(w, id, { resume: begun });
     this.prog.lines = [];
     this.render();
-    const m = Sim.mission(id);
     this.print([`\x1b[1m${m.title}\x1b[0m`]);
     this.note(note);
+    if (begun) this.note(`Welcome back: your work is still there, in a new terminal on your laptop.${wasAway && wasAway.length ? ` To carry on working on a server, log in again: ${wasAway.map(c => "`" + c + "`").join(" or ")}.` : ""} If another mission changed something you need, use Options → Re-run setup.`);
     this.print(["\x1b[2mType help for tips. Tab completes, ↑/↓ for history.\x1b[0m"]);
     this.evaluate(); this.save(); window.scrollTo(0, 0);
   },
@@ -523,7 +542,10 @@ const Academy = {
       h("div", { class: "pg-ask-btns" }, h("button", { class: "ac-btn small primary", type: "button", onclick: () => { this.prog.peek[m.id] = 1; this.save(); show(); this.renderPanelXp(); } }, "Show me anyway"), h("button", { class: "ac-btn small", type: "button", onclick: () => { this.askEl.hidden = true; } }, "Not yet")));
   },
   renderPanelXp() { const m = Sim.mission(this.cur), t = this.panel.querySelector(".ac-xp"); if (t && !this.prog.done[m.id]) t.textContent = `${this.missionXp(m)} XP`; },
+  // a step like "yes" or a password only makes sense while the terminal is asking for it
+  isReply(s) { return typeof s === "string" && !this.w.pending && s !== "" && /^\S+$/.test(s) && !s.includes("/") && !Sim.cmds[s] && !Sim.cmds[Sim.cmdAlias[s]]; },
   useStep(s) {
+    if (this.isReply(s)) { toast("That step answers a question, and the terminal isn't asking one right now. Go on to the next step."); return; }
     if (typeof s === "string") { this.setInput(s); this.input.focus(); return; }
     if (s.run) { this.setInput(s.run(this.w)); this.input.focus(); return; }
     if (s.edit) {
@@ -535,7 +557,9 @@ const Academy = {
     if (s.answer != null) { this.setInput("submit " + (typeof s.answer === "function" ? s.answer(this.w) : s.answer)); this.input.focus(); }
   },
   runNextStep() {
-    const m = Sim.mission(this.cur); const s = m.solution[this.solPtr % m.solution.length]; this.solPtr++;
+    if (this.busy) return;
+    const m = Sim.mission(this.cur); let s = m.solution[this.solPtr % m.solution.length]; this.solPtr++;
+    for (let i = 0; i < m.solution.length && this.isReply(s); i++) { s = m.solution[this.solPtr % m.solution.length]; this.solPtr++; }
     if (typeof s === "string" || s.answer != null) { const line = typeof s === "string" ? s : "submit " + (typeof s.answer === "function" ? s.answer(this.w) : s.answer); this.run(line); return; }
     if (s.edit) { const r = Sim.runStep(this.w, s); this.print([`\x1b[2m[academy] wrote ${s.edit}\x1b[0m`, ...(r.out || [])]); this.after(); }
   },
