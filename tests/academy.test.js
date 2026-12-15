@@ -401,3 +401,13 @@ test("network security: redis password/bind, fail2ban bans and unbans, default-d
   assert.ok(dns.split("\n").filter(l => /^\d\d:/.test(l)).every(l => /\.53[: ]|\.53$| > [\d.]+\.53:/.test(l)), "udp port 53 shows only DNS");
   assert.match(run3("tcpdump -nn -r ~/captures/office.pcap 'src host 10.30.3.42 and tcp and not dst net 10.30.3.0/24'"), /203\.0\.113\.200\.8443/);
 });
+
+test("saving into a missing folder reports which folder, and the suggested command fixes it", () => {
+  const Sim = loadSim(), w = Sim.newWorld();
+  Sim.startMission(w, "s5-vps");
+  Sim.exec(w, "ssh deploy@vps1"); if (w.pending) Sim.exec(w, "yes");
+  const r = Sim.writeFileAs(w, null, "/srv/catshop/Caddyfile", "x");
+  assert.equal(r.ok, false); assert.equal(r.noDir, "/srv/catshop");
+  Sim.exec(w, "sudo mkdir -p /srv/catshop && sudo chown deploy:deploy /srv/catshop");
+  assert.equal(Sim.writeFileAs(w, null, "/srv/catshop/Caddyfile", "x").ok, true);
+});

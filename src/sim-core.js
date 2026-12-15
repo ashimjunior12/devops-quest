@@ -223,7 +223,7 @@ Sim.writeFileAs = (w, hostName, path, text, o = {}) => {
   const user = o.user || (ed && ed.user) || f.user;
   const p = path.startsWith("/") ? Sim.norm(path) : Sim.resolvePath(f, path);
   const exists = FS.get(h, p);
-  if (!FS.isDir(h, Sim.dirname(p))) return { ok: false, err: `"${path}" E212: Can't open file for writing (folder ${Sim.dirname(p)} doesn't exist)` };
+  if (!FS.isDir(h, Sim.dirname(p))) return { ok: false, noDir: Sim.dirname(p), err: `"${path}" E212: Can't open file for writing (folder ${Sim.dirname(p)} doesn't exist)` };
   if (!(exists ? FS.can(h, user, p, 2) : FS.can(h, user, Sim.dirname(p), 2))) return { ok: false, err: `"${path}" E212: Can't open file for writing: Permission denied (open it with sudo, e.g. sudo nano ${path})` };
   const owner = exists ? exists.o : user;
   FS.write(h, p, text.endsWith("\n") ? text : text + "\n", { o: owner, g: exists ? exists.g : owner });
